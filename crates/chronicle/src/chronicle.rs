@@ -38,23 +38,20 @@ impl Chronicle {
     }
 
     /// Checks every line of a chronicle's text, carrying on past faults so that all of them are reported along with the header
-    /// and events that did parse. The rules that span lines run once every line has parsed.
+    /// and events that did parse. The rules that span lines run over whatever parsed.
     fn parse(text: &str) -> Parsed {
         let (header_text, event_lines) = split_header(text);
         let header = parse_line(1, header_text, Header::parse);
-        let (events, event_faults): (Vec<_>, Vec<_>) = event_lines.map(|(line, text)| parse_event(line, text)).partition(Result::is_ok);
-        let events: Vec<_> = events.into_iter().filter_map(Result::ok).collect();
-        let faults: Vec<_> = header
+        let (events, line_faults): (Vec<_>, Vec<_>) = event_lines.map(|(line, text)| parse_event(line, text)).partition(Result::is_ok);
+        let (events, rule_faults) = rules::check(header.as_ref().ok(), events.into_iter().filter_map(Result::ok).collect());
+        let faults = header
             .as_ref()
             .err()
             .cloned()
             .into_iter()
-            .chain(event_faults.into_iter().filter_map(Result::err))
+            .chain(line_faults.into_iter().filter_map(Result::err))
+            .chain(rule_faults)
             .collect();
-        let (events, faults) = match &header {
-            Ok(header) if faults.is_empty() => rules::check(header, events).map_or_else(|f| (Vec::new(), f), |e| (e, Vec::new())),
-            _ => (events, faults),
-        };
         Parsed {
             header: header.ok(),
             events,
@@ -63,7 +60,8 @@ impl Chronicle {
     }
 }
 
-/// What parsing a chronicle's text yields: the header if it parsed, the events that parsed, and the faults on the other lines.
+/// What parsing a chronicle's text yields: the header if it parsed, the events that parsed, and the faults on the lines that
+/// didn't or that broke a rule.
 struct Parsed {
     header: Option<Header>,
     events: Vec<(usize, Event)>,
@@ -186,7 +184,7 @@ mod tests {
 
     #[test]
     fn reports_faults_on_three_lines() {
-        let text = chronicle(&[HEADER, MARKER, "", MESSAGE, "[1, 2]", MARKER, r#"{"t": 5, "kind": "dance"}"#]);
+        let text = chronicle(&[HEADER, MARKER, "", MESSAGE, "[1, 2]", MESSAGE, r#"{"t": 5, "kind": "dance"}"#]);
         assert_eq!(fault_lines(&text), [3, 5, 7]);
     }
 
@@ -199,6 +197,23 @@ mod tests {
     #[test]
     fn applies_the_rules_that_span_lines() {
         assert_eq!(fault_lines(&chronicle(&[HEADER, MARKER, MARKER, MESSAGE])), [3]);
+    }
+
+    #[test]
+    fn reports_a_syntax_fault_and_a_reused_id_together() {
+        assert_eq!(fault_lines(&chronicle(&[HEADER, MARKER, "not json", MARKER])), [3, 4]);
+    }
+
+    #[test]
+    fn reports_a_syntax_fault_and_a_time_going_back_together() {
+        let later = MESSAGE.replace(r#""t": 1"#, r#""t": 5"#);
+        assert_eq!(fault_lines(&chronicle(&[HEADER, &later, "not json", MESSAGE])), [3, 4]);
+    }
+
+    #[test]
+    fn reports_a_time_going_back_below_a_broken_header() {
+        let later = MESSAGE.replace(r#""t": 1"#, r#""t": 5"#);
+        assert_eq!(fault_lines(&chronicle(&[r#"{"kinesmith": 2}"#, &later, MARKER])), [1, 3]);
     }
 
     #[test]

@@ -177,7 +177,7 @@ impl EventKind {
         }
     }
 
-    /// The `conversation` field, for the kinds that belong to a conversation; `None` for the kinds that don't.
+    /// The `conversation` field: `None` for a kind that belongs to no conversation, `Some(None)` for one whose line left it out.
     pub(crate) fn conversation(&self) -> Option<&Option<ConversationId>> {
         match self {
             Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) | Self::PollAnswer(_) => None,

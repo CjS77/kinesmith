@@ -4,13 +4,16 @@ use std::collections::BTreeMap;
 
 use crate::{ChronicleFault, ConversationId, Event, EventId, Header};
 
-/// Applies the rules to events that each parsed, filling in a left-out `conversation` when the header has only one. Returns the
-/// events, or every fault sorted by line.
-pub(crate) fn check(header: &Header, mut events: Vec<(usize, Event)>) -> Result<Vec<(usize, Event)>, Vec<ChronicleFault>> {
-    fill_left_out_conversation(header, &mut events);
-    let mut faults = [time_order(&events), unique_ids(&events), who_and_where(header, &events)].concat();
-    faults.sort_by_key(|f| f.line);
-    if faults.is_empty() { Ok(events) } else { Err(faults) }
+/// Applies the rules to the events that parsed, whatever else in the file failed. Time order and unique ids need only the
+/// events; who and where need the header, so they run only when it parsed, after a left-out `conversation` is filled in with
+/// the header's only one. Returns the events and the faults found, in no particular order.
+pub(crate) fn check(header: Option<&Header>, mut events: Vec<(usize, Event)>) -> (Vec<(usize, Event)>, Vec<ChronicleFault>) {
+    if let Some(header) = header {
+        fill_left_out_conversation(header, &mut events);
+    }
+    let header_faults = header.map(|header| who_and_where(header, &events)).unwrap_or_default();
+    let faults = [time_order(&events), unique_ids(&events), header_faults].concat();
+    (events, faults)
 }
 
 /// An event that leaves out its conversation belongs to the header's only one, when there is only one.
@@ -118,14 +121,20 @@ mod tests {
         )
     }
 
-    /// Checks a test chronicle of a header and event lines, numbering the events from line 2.
+    /// Checks a test chronicle of a header and event lines, numbering the events from line 2. Fails with the faults, sorted by
+    /// line, when there are any.
     fn check_lines(header: &str, lines: &[&str]) -> Result<Vec<(usize, Event)>, Vec<ChronicleFault>> {
         let header = Header::parse(&header.replace('\n', "")).unwrap();
-        let events = (2..)
+        let (events, mut faults) = check(Some(&header), events(lines));
+        faults.sort_by_key(|f| f.line);
+        if faults.is_empty() { Ok(events) } else { Err(faults) }
+    }
+
+    fn events(lines: &[&str]) -> Vec<(usize, Event)> {
+        (2..)
             .zip(lines)
             .map(|(line, text)| (line, Event::parse(line, text).unwrap()))
-            .collect();
-        check(&header, events)
+            .collect()
     }
 
     fn faults(header: &str, lines: &[&str]) -> Vec<ChronicleFault> {
