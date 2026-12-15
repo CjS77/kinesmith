@@ -2,7 +2,7 @@
 
 |            |                                                                                     |
 |------------|-------------------------------------------------------------------------------------|
-| **Status** | Draft 0.1, 2026-12-15. Drawn from the spec, the mission, the two schemas and the epics |
+| **Status** | Draft 0.1, 2026-12-15. Drawn from the spec, the mission, the two schemas, the context map and the epics |
 
 This file names things for kinesmith, in docs and in code alike. A new concept enters here before it enters the code.
 
@@ -45,7 +45,7 @@ The account of what happened, and the published language between a recorder and 
 | `avatar` | An actor's optional picture, a path in `assets/`. Initials are drawn when it is left out. | chronicle §1.1 |
 | check: `kinesmith check` | The command that loads a chronicle or a storyboard and reports every fault with its line number, or the scene and field. Not: verification. | spec §5; EP-2, EP-3 |
 | chronicle: `<name>.chronicle.jsonl` / `Chronicle` | The account of what happened: a header line, then one event per line, in time order. Recorded by a program, written by hand, or both. | spec §3; chronicle §1; mission |
-| chronicle fault / `ChronicleFault` | A fault in a chronicle, placed by its line number. The chronicle context's own fault type, shared with no other context. | context map §3.1; EP-2 |
+| chronicle fault / `ChronicleFault` *(proposed)* | A fault in a chronicle, placed by its line number. The chronicle context's own fault type, shared with no other context. | context map §3.1; EP-2 |
 | chronicle time: `t` / `ChronicleTime` | Seconds from the header's `started`. Every event has one, and it never goes backwards. Not to be confused with video time. | chronicle §1.2 |
 | conversation: `conversation`, `conversations` / `Conversation`, `ConversationId` | A place where things are said, such as a chat or a mailbox. The header's `conversations` maps an id to a conversation; an event's `conversation` names where it happened, and may be left out when there is only one. Whether it is drawn as chat or mail is the scene's choice. | chronicle §1.1, §1.2 |
 | duration: `duration_s` (chronicle) | The chronicle's span in chronicle time. The last event's `t` if left out. A card shows it as `{duration}`. | chronicle §1.1 |
@@ -53,7 +53,7 @@ The account of what happened, and the published language between a recorder and 
 | `edit` / `Edit` | An event kind: a new whole text for a message, given in `text`. It always names the first message in `replaces`, never an earlier edit. Drawn as a streamed edit. | chronicle §1.3; spec §8 |
 | event / `Event` | Every line of a chronicle after the header: something that happened at a chronicle time `t`. Not: line (a line is a place in the file, used in fault reports). | chronicle §1, §1.2 |
 | event kind: `kind` / `EventKind` | What sort of event a line is. One of ten: `marker`, `message`, `edit`, `redaction`, `typing`, `poll`, `poll_answer`, `file`, `tool_call`, `terminal`. Any other kind is refused at load. | chronicle §1.3; spec §3 |
-| fault | A problem a check finds in a chronicle or a storyboard, plus where it was found. A check reports every fault it finds. Each context that checks has its own fault type: a chronicle fault or a storyboard fault, which share the word and nothing else. A fault is not an error: an error is kinesmith failing to run, such as Chrome not being found or ffmpeg missing an encoder. | context map §3.1; EP-2, EP-3 |
+| fault *(proposed)* | A problem a check finds in a chronicle or a storyboard, plus where it was found. A check reports every fault it finds. Each context that checks has its own fault type: a chronicle fault or a storyboard fault, which share the word and nothing else. A fault is not an error: an error is kinesmith failing to run, such as Chrome not being found or ffmpeg missing an encoder. | context map §3.1; EP-2, EP-3 |
 | `file` / `File` | An event kind: a file put into a conversation. Fields: `path`, `mime`, `name` (optional) and `attached_to` (optional). | chronicle §1.3 |
 | `handle` | An actor's optional address or number, shown with the name, such as `+351 912 345 678`. | chronicle §1.1 |
 | header / `Header` | Line 1 of a chronicle: its format version, `title`, `started`, `time_zone`, `duration_s`, `actors` and `conversations`. | chronicle §1.1; spec §3 |
@@ -140,7 +140,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `slide` / `Slide` | A transition kind: the scene moves in or out in `direction` over `duration_s`. | storyboard §4 |
 | `still` / `Still` | A scene kind: one picture, such as a screenshot, with an optional `label`, lasting `seconds`. | storyboard §3 |
 | storyboard: `<print>.storyboard.toml` / `Storyboard` | How to tell a chronicle: one TOML file naming its chronicle, layout, voice, pace, scenes and music cues. Each storyboard makes one print. | storyboard §1; spec §4 |
-| storyboard fault / `StoryboardFault` | A fault in a storyboard, placed by its scene and field. The storyboard context's own fault type, shared with no other context. | context map §3.1; EP-3 |
+| storyboard fault / `StoryboardFault` *(proposed)* | A fault in a storyboard, placed by its scene and field. The storyboard context's own fault type, shared with no other context. | context map §3.1; EP-3 |
 | tap: `tap` | The id of a file or message the viewer touches as a `chat` or `mail` scene ends, leading into the next scene. Drawn as a touch. | storyboard §3; spec §8 |
 | `terminal` (scene kind) / `Terminal` | A scene kind: an asciicast `file`, played through asciinema-player. | storyboard §3; spec §2, §4 |
 | `text` (card) | A card's text. May hold `{duration}` and `{length}`. | storyboard §3 |
