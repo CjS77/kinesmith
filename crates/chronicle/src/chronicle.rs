@@ -5,6 +5,7 @@ use std::{fs, io, path::Path};
 use crate::{
     ChronicleFault, Event, Header,
     asset::{asset_path, check_shape},
+    rules,
 };
 
 /// A whole chronicle, valid by construction: its header, and its events in file order, each with its line number.
@@ -37,20 +38,28 @@ impl Chronicle {
     }
 
     /// Checks every line of a chronicle's text, carrying on past faults so that all of them are reported along with the header
-    /// and events that did parse.
+    /// and events that did parse. The rules that span lines run once every line has parsed.
     fn parse(text: &str) -> Parsed {
         let (header_text, event_lines) = split_header(text);
-        let mut faults = Vec::new();
-        let header = parse_line(1, header_text, Header::parse).map_err(|f| faults.push(f)).ok();
-        let events = event_lines
-            .filter_map(|(line, text)| {
-                parse_line(line, text, |t| Event::parse(line, t))
-                    .map(|e| (line, e))
-                    .map_err(|f| faults.push(f))
-                    .ok()
-            })
+        let header = parse_line(1, header_text, Header::parse);
+        let (events, event_faults): (Vec<_>, Vec<_>) = event_lines.map(|(line, text)| parse_event(line, text)).partition(Result::is_ok);
+        let events: Vec<_> = events.into_iter().filter_map(Result::ok).collect();
+        let faults: Vec<_> = header
+            .as_ref()
+            .err()
+            .cloned()
+            .into_iter()
+            .chain(event_faults.into_iter().filter_map(Result::err))
             .collect();
-        Parsed { header, events, faults }
+        let (events, faults) = match &header {
+            Ok(header) if faults.is_empty() => rules::check(header, events).map_or_else(|f| (Vec::new(), f), |e| (e, Vec::new())),
+            _ => (events, faults),
+        };
+        Parsed {
+            header: header.ok(),
+            events,
+            faults,
+        }
     }
 }
 
@@ -74,6 +83,11 @@ impl Parsed {
             _ => Err(faults),
         }
     }
+}
+
+/// Parses one event line, keeping its line number with it.
+fn parse_event(line: usize, text: &str) -> Result<(usize, Event), ChronicleFault> {
+    parse_line(line, text, |t| Event::parse(line, t)).map(|event| (line, event))
 }
 
 /// Refuses every event whose asset path breaks the shape rule or names no file in `folder`. A path that breaks the shape rule
@@ -180,6 +194,11 @@ mod tests {
     fn reports_a_bad_event_line_below_a_broken_header() {
         let text = chronicle(&[r#"{"kinesmith": 2}"#, MARKER, "not json"]);
         assert_eq!(fault_lines(&text), [1, 3]);
+    }
+
+    #[test]
+    fn applies_the_rules_that_span_lines() {
+        assert_eq!(fault_lines(&chronicle(&[HEADER, MARKER, MARKER, MESSAGE])), [3]);
     }
 
     #[test]

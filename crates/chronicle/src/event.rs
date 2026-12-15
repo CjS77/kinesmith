@@ -8,7 +8,8 @@ use crate::{ActorId, ChronicleFault, ConversationId, EventId, fault::without_pos
 
 /// One event line, valid by construction.
 ///
-/// `conversation` is optional on every kind that takes one: whether it may be left out depends on the header.
+/// `conversation` is optional on every kind that takes one: whether it may be left out depends on the header. In a loaded
+/// `Chronicle` it is always set, to the header's only conversation where the line left it out.
 /// `flatten` lets unknown fields through this struct, but each kind's struct denies them.
 #[derive(Debug, Deserialize)]
 pub struct Event {
@@ -142,6 +143,64 @@ impl Event {
     /// Reads one event line into an event, or the fault that stops it.
     pub fn parse(line: usize, text: &str) -> Result<Self, ChronicleFault> {
         serde_json::from_str(text).map_err(|e| ChronicleFault::new(line, without_position(&e)))
+    }
+}
+
+impl EventKind {
+    /// The event's id, when it has one.
+    pub(crate) fn id(&self) -> Option<&EventId> {
+        match self {
+            Self::Marker(marker) => Some(&marker.id),
+            Self::Poll(poll) => Some(&poll.id),
+            Self::Message(Message { id, .. })
+            | Self::Edit(Edit { id, .. })
+            | Self::Redaction(Redaction { id, .. })
+            | Self::Typing(Typing { id, .. })
+            | Self::PollAnswer(PollAnswer { id, .. })
+            | Self::File(File { id, .. })
+            | Self::ToolCall(ToolCall { id, .. })
+            | Self::Terminal(Terminal { id, .. }) => id.as_ref(),
+        }
+    }
+
+    /// Who did it, for the kinds that have an `actor`.
+    pub(crate) fn actor(&self) -> Option<&ActorId> {
+        match self {
+            Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) => None,
+            Self::Poll(poll) => Some(&poll.actor),
+            Self::Message(Message { actor, .. })
+            | Self::Typing(Typing { actor, .. })
+            | Self::PollAnswer(PollAnswer { actor, .. })
+            | Self::File(File { actor, .. })
+            | Self::ToolCall(ToolCall { actor, .. })
+            | Self::Terminal(Terminal { actor, .. }) => Some(actor),
+        }
+    }
+
+    /// The `conversation` field, for the kinds that belong to a conversation; `None` for the kinds that don't.
+    pub(crate) fn conversation(&self) -> Option<&Option<ConversationId>> {
+        match self {
+            Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) | Self::PollAnswer(_) => None,
+            Self::Message(Message { conversation, .. })
+            | Self::Typing(Typing { conversation, .. })
+            | Self::Poll(Poll { conversation, .. })
+            | Self::File(File { conversation, .. })
+            | Self::ToolCall(ToolCall { conversation, .. })
+            | Self::Terminal(Terminal { conversation, .. }) => Some(conversation),
+        }
+    }
+
+    /// The `conversation` field to fill in, for the kinds that belong to a conversation.
+    pub(crate) fn conversation_mut(&mut self) -> Option<&mut Option<ConversationId>> {
+        match self {
+            Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) | Self::PollAnswer(_) => None,
+            Self::Message(Message { conversation, .. })
+            | Self::Typing(Typing { conversation, .. })
+            | Self::Poll(Poll { conversation, .. })
+            | Self::File(File { conversation, .. })
+            | Self::ToolCall(ToolCall { conversation, .. })
+            | Self::Terminal(Terminal { conversation, .. }) => Some(conversation),
+        }
     }
 }
 

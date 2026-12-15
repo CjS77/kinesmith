@@ -6,6 +6,7 @@ mod event;
 mod fault;
 mod header;
 mod ids;
+mod rules;
 
 pub use chronicle::Chronicle;
 pub use event::{Edit, Event, EventKind, File, Marker, Message, Poll, PollAnswer, Redaction, Terminal, ToolCall, Typing};
