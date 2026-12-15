@@ -32,6 +32,14 @@ pub(crate) fn check_shape(line: usize, path: &str) -> Result<(), ChronicleFault>
 mod tests {
     use super::*;
 
+    fn refusal(path: &str) -> String {
+        check_shape(2, path).unwrap_err().message
+    }
+
+    fn expected(path: &str) -> String {
+        format!("the path \"{path}\" must be relative, inside assets/, and without \"..\"")
+    }
+
     #[test]
     fn accepts_a_path_inside_assets() {
         assert!(check_shape(2, "assets/a.pdf").is_ok());
@@ -40,24 +48,25 @@ mod tests {
 
     #[test]
     fn refuses_an_absolute_path() {
-        assert!(check_shape(2, "/assets/a.pdf").is_err());
+        assert_eq!(refusal("/assets/a.pdf"), expected("/assets/a.pdf"));
     }
 
     #[test]
     fn refuses_a_path_outside_assets() {
-        assert!(check_shape(2, "other/a.pdf").is_err());
-        assert!(check_shape(2, "./assets/a.pdf").is_err());
+        assert_eq!(refusal("other/a.pdf"), expected("other/a.pdf"));
+        assert_eq!(refusal("./assets/a.pdf"), expected("./assets/a.pdf"));
     }
 
     #[test]
     fn refuses_a_parent_escape() {
-        assert!(check_shape(2, "assets/../secret.txt").is_err());
+        assert_eq!(refusal("assets/../secret.txt"), expected("assets/../secret.txt"));
     }
 
     #[test]
     fn the_fault_names_the_path_on_its_line() {
-        let fault = check_shape(7, "/etc/passwd").unwrap_err();
-        assert_eq!(fault.line, 7);
-        assert!(fault.message.contains("/etc/passwd"));
+        assert_eq!(
+            check_shape(7, "/etc/passwd").unwrap_err(),
+            ChronicleFault::new(7, expected("/etc/passwd"))
+        );
     }
 }

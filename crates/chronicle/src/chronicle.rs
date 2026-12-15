@@ -16,23 +16,15 @@ pub struct Chronicle {
 
 impl Chronicle {
     /// Reads the chronicle at `path`. The outer `Err` is the file failing to read (missing, or not UTF-8); the inner one holds
-    /// every fault in the file, sorted by line. Asset paths are checked once every line parses.
+    /// every fault in the file, sorted by line. Asset paths are checked on every event that parsed, whatever else failed.
     pub fn load(path: impl AsRef<Path>) -> io::Result<Result<Self, Vec<ChronicleFault>>> {
         let path = path.as_ref();
         let folder = path.parent().unwrap_or(Path::new(""));
-        fs::read_to_string(path).map(|text| Self::parse(&text).and_then(|chronicle| chronicle.with_assets_in(folder)))
-    }
-
-    /// Refuses every event whose asset path breaks the shape rule or names no file in `folder`. A path that breaks the shape
-    /// rule is never looked up on disk.
-    fn with_assets_in(self, folder: &Path) -> Result<Self, Vec<ChronicleFault>> {
-        let faults: Vec<_> = self
-            .events
-            .iter()
-            .filter_map(|(line, event)| asset_path(event).map(|path| (*line, path)))
-            .filter_map(|(line, path)| check_shape(line, path).and_then(|()| check_exists(line, folder, path)).err())
-            .collect();
-        if faults.is_empty() { Ok(self) } else { Err(faults) }
+        fs::read_to_string(path).map(|text| {
+            let parsed = Self::parse(&text);
+            let asset_faults = asset_faults(&parsed.events, folder);
+            parsed.into_chronicle(asset_faults)
+        })
     }
 
     pub fn header(&self) -> &Header {
@@ -44,8 +36,9 @@ impl Chronicle {
         &self.events
     }
 
-    /// Checks every line of a chronicle's text, carrying on past faults so that all of them are reported.
-    fn parse(text: &str) -> Result<Self, Vec<ChronicleFault>> {
+    /// Checks every line of a chronicle's text, carrying on past faults so that all of them are reported along with the header
+    /// and events that did parse.
+    fn parse(text: &str) -> Parsed {
         let (header_text, event_lines) = split_header(text);
         let mut faults = Vec::new();
         let header = parse_line(1, header_text, Header::parse).map_err(|f| faults.push(f)).ok();
@@ -57,12 +50,40 @@ impl Chronicle {
                     .ok()
             })
             .collect();
+        Parsed { header, events, faults }
+    }
+}
+
+/// What parsing a chronicle's text yields: the header if it parsed, the events that parsed, and the faults on the other lines.
+struct Parsed {
+    header: Option<Header>,
+    events: Vec<(usize, Event)>,
+    faults: Vec<ChronicleFault>,
+}
+
+impl Parsed {
+    /// Builds the `Chronicle` when neither parsing nor `more` found a fault; otherwise returns all the faults, sorted by line.
+    fn into_chronicle(self, more: Vec<ChronicleFault>) -> Result<Chronicle, Vec<ChronicleFault>> {
+        let mut faults: Vec<_> = self.faults.into_iter().chain(more).collect();
         faults.sort_by_key(|f| f.line);
-        match header {
-            Some(header) if faults.is_empty() => Ok(Self { header, events }),
+        match self.header {
+            Some(header) if faults.is_empty() => Ok(Chronicle {
+                header,
+                events: self.events,
+            }),
             _ => Err(faults),
         }
     }
+}
+
+/// Refuses every event whose asset path breaks the shape rule or names no file in `folder`. A path that breaks the shape rule
+/// is never looked up on disk.
+fn asset_faults(events: &[(usize, Event)], folder: &Path) -> Vec<ChronicleFault> {
+    events
+        .iter()
+        .filter_map(|(line, event)| asset_path(event).map(|path| (*line, path)))
+        .filter_map(|(line, path)| check_shape(line, path).and_then(|()| check_exists(line, folder, path)).err())
+        .collect()
 }
 
 /// Splits a chronicle's text into line 1 and the numbered lines after it. A final newline ends the last line; it doesn't start
@@ -111,8 +132,12 @@ mod tests {
         lines.iter().map(|line| format!("{}\n", line.replace('\n', ""))).collect()
     }
 
+    fn from_text(text: &str) -> Result<Chronicle, Vec<ChronicleFault>> {
+        Chronicle::parse(text).into_chronicle(Vec::new())
+    }
+
     fn fault_lines(text: &str) -> Vec<usize> {
-        Chronicle::parse(text)
+        from_text(text)
             .expect_err("the chronicle was accepted")
             .iter()
             .map(|f| f.line)
@@ -134,15 +159,15 @@ mod tests {
 
     #[test]
     fn keeps_events_in_file_order_with_their_lines() {
-        let chronicle = Chronicle::parse(&chronicle(&[HEADER, MARKER, MESSAGE])).unwrap();
+        let chronicle = from_text(&chronicle(&[HEADER, MARKER, MESSAGE])).unwrap();
         let lines: Vec<_> = chronicle.events().iter().map(|(line, event)| (*line, event.t)).collect();
         assert_eq!(lines, [(2, 0.0), (3, 1.0)]);
     }
 
     #[test]
     fn a_final_newline_is_not_an_empty_line() {
-        assert!(Chronicle::parse(&chronicle(&[HEADER, MARKER])).is_ok());
-        assert!(Chronicle::parse(&chronicle(&[HEADER, MARKER]).replace("}\n", "}\r\n")).is_ok());
+        assert!(from_text(&chronicle(&[HEADER, MARKER])).is_ok());
+        assert!(from_text(&chronicle(&[HEADER, MARKER]).replace("}\n", "}\r\n")).is_ok());
     }
 
     #[test]
@@ -159,7 +184,7 @@ mod tests {
 
     #[test]
     fn an_empty_line_is_a_fault() {
-        let faults = Chronicle::parse(&format!("{}\n\n{MARKER}\n", HEADER.replace('\n', ""))).unwrap_err();
+        let faults = from_text(&format!("{}\n\n{MARKER}\n", HEADER.replace('\n', ""))).unwrap_err();
         assert_eq!(
             faults,
             [ChronicleFault::new(2, "the line is empty, but every line must be one JSON object")]
@@ -200,6 +225,16 @@ mod tests {
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
         assert_eq!(faults.iter().map(|f| f.line).collect::<Vec<_>>(), [3, 4, 5, 6]);
         assert!(faults[3].message.contains("assets/missing.cast"));
+    }
+
+    #[test]
+    fn reports_a_syntax_fault_and_a_bad_asset_path_together() {
+        let bad_asset = file_at("/tmp/a.pdf");
+        let path = on_disk("syntax-and-asset", &[HEADER, "not json", &bad_asset]);
+        let faults = Chronicle::load(&path).unwrap().unwrap_err();
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+        assert_eq!(faults.iter().map(|f| f.line).collect::<Vec<_>>(), [2, 3]);
+        assert!(faults[1].message.contains("/tmp/a.pdf"));
     }
 
     #[test]
