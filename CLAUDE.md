@@ -57,13 +57,7 @@ what the business means, parts with one clear job, rules that are hard to break 
 
 - **Ubiquitous language.** `design/glossary.md` names things, in docs and code alike: one
   name per concept, defined once. A new concept enters the glossary before the code.
-  ZeroClaw's terms come first; flag any clash.
-- **Bounded contexts.** Each component (input screen, action check, items, store) has its
-  own model and crate; don't reach into another's internals.
-- **Context maps.** Conform to ZeroClaw; put a translation layer in front of outside
-  systems (Gmail, WhatsApp, customer records, Venice); use small versioned contracts
-  between separately released parts.
-- **Core domain first.** Effort goes where Naomi is distinctive; plumbing stays plain.
+- **Bounded contexts.** Each component has its own model and crate; don't reach into another's internals.
 - **Tactical patterns only where they earn their place:** value objects as newtypes valid
   on construction, entities by id, aggregates as consistency boundaries,
   domain events in the past tense. Keep domain logic pure, with I/O at the edges, and name
