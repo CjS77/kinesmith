@@ -20,7 +20,7 @@ This file names things for kinesmith, in docs and in code alike. A new concept e
 |------------------|-----------------------------------------------------------------------------------------|
 | spec §n          | `design/kinesmith-spec.md`                                                              |
 | mission          | `design/mission.md`                                                                     |
-| chronicle §n     | `schema/chronical.md` (the file name is misspelled; see [Clashes](#clashes-and-proposals)) |
+| chronicle §n     | `schema/chronicle.md`                                                                   |
 | storyboard §n    | `schema/storyboard.md`                                                                  |
 | EP-n             | The epic of that number on the board                                                    |
 
@@ -43,7 +43,7 @@ The account of what happened, and the published language between a recorder and 
 | `attached_to` | A `file` event's optional reference to a message: the file belongs to that message, as a mail's attachment or a picture sent with a message's text. Without it the file stands alone. | chronicle §1.3 |
 | `avatar` | An actor's optional picture, a path in `assets/`. Initials are drawn when it is left out. | chronicle §1.1 |
 | check: `kinesmith check` | The command that loads a chronicle or a storyboard and reports every fault with its line number, or the scene and field. Not: verification. | spec §5; EP-2, EP-3 |
-| chronicle: `<name>.chronicle.jsonl` / `Chronicle` | The account of what happened: a header line, then one event per line, in time order. Recorded by a program, written by hand, or both. Not: chronical. | spec §3; chronicle §1; mission |
+| chronicle: `<name>.chronicle.jsonl` / `Chronicle` | The account of what happened: a header line, then one event per line, in time order. Recorded by a program, written by hand, or both. | spec §3; chronicle §1; mission |
 | chronicle time: `t` / `ChronicleTime` | Seconds from the header's `started`. Every event has one, and it never goes backwards. Not to be confused with video time. | chronicle §1.2 |
 | conversation: `conversation`, `conversations` / `Conversation`, `ConversationId` | A place where things are said, such as a chat or a mailbox. The header's `conversations` maps an id to a conversation; an event's `conversation` names where it happened, and may be left out when there is only one. Whether it is drawn as chat or mail is the scene's choice. | chronicle §1.1, §1.2 |
 | duration: `duration_s` (chronicle) | The chronicle's span in chronicle time. The last event's `t` if left out. A card shows it as `{duration}`. | chronicle §1.1 |
@@ -155,7 +155,7 @@ Pure timing: how a checked chronicle and storyboard, with each clip's length, be
 | length / `Length` | A span of video time: a scene's, a transition's, or the whole print's. A card shows the print's as `{length}`. Not: duration. | storyboard §3; EP-4 |
 | pacing | Applying a storyboard's `[pace]` to a scene's events: cutting each wait longer than the idle limit down to it. | spec §2, §4; EP-4 |
 | running order / `RunningOrder` *(proposed)* | The timing of one print. For every scene: its start and end in video time, how chronicle time maps to video time inside it, and where its skips fall; also when transitions, chapters and the thumbnail happen. Written as a small versioned JSON document, the contract between the Rust side and the player. | EP-4 |
-| scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration has finished. | storyboard §2 |
+| scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration has finished. | storyboard §2; EP-4 |
 | skip / `Skip` | A wait in chronicle time longer than the idle limit, cut down to it in video time. Each skip keeps the duration that really passed, for the skip chip. Not: time-skip. | storyboard §1; spec §2; EP-4 |
 | video time: `t` / `VideoTime` | Seconds from the start of the print. The player draws the frame for a video time. Not to be confused with chronicle time. | spec §1, §5; EP-4 |
 
@@ -231,10 +231,10 @@ changed by this file.
 
 | # | Clash | Proposal |
 |---|-------|----------|
-| 1 | **"cut"** is a transition kind in the storyboard schema, and also a version of the video in the mission ("a 75-second marketing cut") and the spec ("a vertical cut", `<cut>.storyboard.toml`). | Keep `cut` for the transition only. Call one storyboard's video a **print**, and name storyboard files `<print>.storyboard.toml`. |
+| 1 | **"cut"** is a transition kind in the storyboard schema, and also a version of the video in the mission ("many cuts") and the spec ("a 75-second marketing cut", "a vertical cut", `<cut>.storyboard.toml`). | Keep `cut` for the transition only. Call one storyboard's video a **print**, and name storyboard files `<print>.storyboard.toml`. |
 | 2 | **Marker.** asciinema's `m` events carry only a label, have no id, and are used to jump to or pause at a point. | Ours is the event kind `marker`: it always has an id, its `label` is optional, it belongs to no conversation, and it is what storyboards anchor on (`from`, `to`). It draws nothing. |
-| 3 | **Duration vs length.** `{duration}` is the chronicle's span and `{length}` the video's, but the storyboard's transition field is also called `duration_s` though it is a span of video time. | "Duration" for chronicle time only, "length" for video time only. Rename the transition field to `length_s` when the storyboard schema is next changed. |
-| 4 | **"chronical"** in the file name `schema/chronical.md` is a misspelling. | Always "chronicle". The file is renamed by its own ticket. |
+| 3 | **Duration vs length.** `{duration}` is the chronicle's span and `{length}` the video's, but the storyboard's transition field is also called `duration_s` though it is a span of video time. The schemas also call the chronicle's span its "length": chronicle §1.1 (`duration_s`, "The length of the account") and storyboard §3 (`card`, "the chronicle's length"). | "Duration" for chronicle time only, "length" for video time only. Rename the transition field to `length_s` when the storyboard schema is next changed, and say "duration" for the chronicle's span in both schema texts. |
+| 4 | **"chronical"** was a misspelling in the chronicle schema's file name. | Always "chronicle". Resolved: renamed to `schema/chronicle.md` by K-3. |
 | 5 | **`t`** is chronicle time in the chronicle, and video time in the player and frame stepper. | Name the two **chronicle time** and **video time**, in code too (`ChronicleTime`, `VideoTime`). The running order maps one to the other. Plain `t` is fine inside a context, never across one. |
 | 6 | **"clip"** is the sound of a narration in the spec's pipeline, and a video in the mission ("a vertical clip"). | "Clip" means sound only. The mission's vertical clip is a print. |
 | 7 | **"line"** means a line of a file (fault reports, "an earlier line"), and a narration ("only changed lines are spoken again", "narration lines"). | "Line" for a line of a file only. Say **event** for a chronicle's line after the header, and **narration** for what is spoken. |
