@@ -68,7 +68,7 @@ pub enum Position {
 }
 
 /// A span of video time in seconds, zero or more.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
 #[serde(try_from = "f64")]
 pub struct Length(f64);
 
@@ -89,7 +89,7 @@ impl TryFrom<f64> for Length {
 }
 
 /// A span of video time in seconds, more than zero.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(try_from = "f64")]
 pub struct PositiveLength(f64);
 
@@ -105,12 +105,12 @@ impl TryFrom<f64> for PositiveLength {
     fn try_from(seconds: f64) -> Result<Self, Self::Error> {
         (seconds.is_finite() && seconds > 0.0)
             .then_some(Self(seconds))
-            .ok_or_else(|| format!("a duration_s must be more than zero seconds, not {seconds}"))
+            .ok_or_else(|| format!("a length must be more than zero seconds, not {seconds}"))
     }
 }
 
 /// A `zoom`'s scale at its small end, strictly between 0 and 1.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(try_from = "f64")]
 pub struct ZoomFactor(f64);
 
