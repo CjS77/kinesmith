@@ -1,0 +1,77 @@
+kinesmith = 1
+chronicle = "ua-5.chronicle.jsonl"
+layout = "16:9"
+voice = "narrator"
+
+[pace]
+idle_limit_s = 2.0
+
+[[scene]]
+kind = "card"
+text = "One meeting, from request to rescheduling."
+seconds = 4
+transition_in = { kind = "fade", duration_s = 0.5 }
+transition_out = { kind = "fade", duration_s = 0.5 }
+
+[[scene]]
+kind = "chat"
+conversation = "hq"
+viewer = "owner"
+from = "part-1"
+to = "part-1.done"
+chapter = "Setting it up"
+narration = "Rita asks for a meeting. Naomi finds a time, sets out the details, and waits for her approval."
+
+[[scene]]
+kind = "mail"
+conversation = "charlie-mail"
+viewer = "charlie"
+device = "browser"
+from = "part-1"
+to = "part-2"
+transition_in = { kind = "slide", direction = "left", duration_s = 0.6 }
+narration = "Google sends Charlie the invitation."
+
+[[scene]]
+kind = "mail"
+conversation = "dana-mail"
+viewer = "dana"
+device = "browser"
+from = "part-1"
+to = "part-2"
+transition_in = { kind = "slide", direction = "left", duration_s = 0.6 }
+narration = "And Dana gets hers."
+
+[[scene]]
+kind = "chat"
+conversation = "hq"
+viewer = "owner"
+from = "part-2"
+to = "part-2.done"
+chapter = "Moving it"
+transition_in = { kind = "slide", direction = "right", duration_s = 0.6 }
+narration = "Charlie can't make ten, so Rita moves it. Naomi asks again before she changes anything."
+thumbnail_s = 3.0
+
+[[scene]]
+kind = "still"
+file = "assets/calendar.png"
+label = "Rita's calendar, Friday 18 December"
+seconds = 4
+narration = "On Rita's calendar, the review now sits at eleven."
+
+[[scene]]
+kind = "mail"
+conversation = "charlie-mail"
+viewer = "charlie"
+device = "browser"
+from = "part-2"
+to = "part-2.charlie.ics"
+narration = "And Charlie's inbox has the new time."
+
+[[scene]]
+kind = "card"
+text = "Real session: {duration}. Shown in {length}."
+seconds = 4
+transition_in = { kind = "fade", duration_s = 0.5 }
+transition_out = { kind = "fade", duration_s = 1.0 }

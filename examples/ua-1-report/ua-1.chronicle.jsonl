@@ -1,0 +1,25 @@
+{"kinesmith": 1, "title": "A report on our standard template", "started": "2026-12-14T09:12:03Z", "time_zone": "Europe/Lisbon", "actors": {"owner": {"name": "Rita"}, "naomi": {"name": "Naomi"}}, "conversations": {"hq": {"title": "HQ"}}}
+{"t": 0.0, "kind": "marker", "id": "turn-1", "label": "The request"}
+{"t": 0.4, "kind": "message", "id": "turn-1.ask", "actor": "owner", "text": "Write a two-page report on the harbour café pilot, on our standard template. The notes are in `pilot-notes.md`."}
+{"t": 2.1, "kind": "typing", "actor": "naomi", "on": true}
+{"t": 6.8, "kind": "tool_call", "actor": "naomi", "tool": "read_file", "summary": "read templates/standard.typ", "ok": true}
+{"t": 7.5, "kind": "tool_call", "actor": "naomi", "tool": "read_file", "summary": "read pilot-notes.md", "ok": true}
+{"t": 48.2, "kind": "tool_call", "actor": "naomi", "tool": "write_file", "summary": "wrote report.typ", "ok": true, "duration_s": 39.6}
+{"t": 51.0, "kind": "tool_call", "actor": "naomi", "tool": "shell", "summary": "typst compile report.typ: unknown variable: accent", "ok": false, "duration_s": 1.1}
+{"t": 58.3, "kind": "tool_call", "actor": "naomi", "tool": "write_file", "summary": "imported accent from the template", "ok": true}
+{"t": 60.1, "kind": "tool_call", "actor": "naomi", "tool": "shell", "summary": "typst compile report.typ", "ok": true, "duration_s": 1.2}
+{"t": 61.0, "kind": "typing", "actor": "naomi", "on": false}
+{"t": 61.4, "kind": "message", "id": "turn-1.reply", "actor": "naomi", "text": "Here is the report: two pages, on the standard template."}
+{"t": 61.6, "kind": "file", "id": "turn-1.pdf", "actor": "naomi", "path": "assets/report-v1.pdf", "mime": "application/pdf", "name": "report.pdf", "attached_to": "turn-1.reply"}
+{"t": 95.0, "kind": "marker", "id": "turn-2", "label": "Adding pictures"}
+{"t": 95.3, "kind": "message", "id": "turn-2.ask", "actor": "owner", "text": "Good. Add the two photos from `shared/pilot/`, one on each page."}
+{"t": 96.8, "kind": "typing", "actor": "naomi", "on": true}
+{"t": 98.2, "kind": "tool_call", "actor": "naomi", "tool": "list_files", "summary": "found 2 photos in shared/pilot/", "ok": true}
+{"t": 124.7, "kind": "tool_call", "actor": "naomi", "tool": "write_file", "summary": "added 2 figures to report.typ", "ok": true}
+{"t": 126.5, "kind": "tool_call", "actor": "naomi", "tool": "shell", "summary": "typst compile report.typ", "ok": true, "duration_s": 1.4}
+{"t": 127.0, "kind": "typing", "actor": "naomi", "on": false}
+{"t": 127.2, "kind": "message", "id": "turn-2.reply", "actor": "naomi", "text": "Done."}
+{"t": 127.9, "kind": "edit", "replaces": "turn-2.reply", "text": "Done. Each page now has a photo"}
+{"t": 128.5, "kind": "edit", "replaces": "turn-2.reply", "text": "Done. Each page now has a photo, with a caption."}
+{"t": 128.7, "kind": "file", "id": "turn-2.pdf", "actor": "naomi", "path": "assets/report-v2.pdf", "mime": "application/pdf", "name": "report.pdf", "attached_to": "turn-2.reply"}
+{"t": 140.2, "kind": "message", "id": "turn-2.thanks", "actor": "owner", "text": "Perfect, thanks."}

@@ -1,0 +1,55 @@
+kinesmith = 1
+chronicle = "ua-1.chronicle.jsonl"
+layout = "16:9"
+voice = "narrator"
+
+[pace]
+idle_limit_s = 2.0
+
+[[scene]]
+kind = "card"
+text = "A finished report, from one message."
+seconds = 4
+transition_in = { kind = "fade", duration_s = 0.5 }
+transition_out = { kind = "fade", duration_s = 0.5 }
+
+[[scene]]
+kind = "chat"
+viewer = "owner"
+from = "turn-1"
+to = "turn-1.pdf"
+tap = "turn-1.pdf"
+chapter = "The request"
+narration = "Rita asks Naomi for a report on the company's own template."
+
+[[scene]]
+kind = "pages"
+file = "assets/report-v1.pdf"
+move = "pan"
+callouts = [{ page = 1, text = "The standard template", at = [0.5, 0.06] }]
+seconds = 6
+narration = "Two pages, in the house style, a minute later."
+
+[[scene]]
+kind = "chat"
+viewer = "owner"
+from = "turn-2"
+to = "turn-2.pdf"
+tap = "turn-2.pdf"
+chapter = "Adding pictures"
+narration = "Then she asks for the photos from the pilot."
+thumbnail_s = 2.0
+
+[[scene]]
+kind = "pages"
+file = "assets/report-v2.pdf"
+before = "assets/report-v1.pdf"
+seconds = 8
+narration = "Each page, before and after."
+
+[[scene]]
+kind = "card"
+text = "Real session: {duration}. Shown in {length}."
+seconds = 4
+transition_in = { kind = "fade", duration_s = 0.5 }
+transition_out = { kind = "fade", duration_s = 1.0 }
