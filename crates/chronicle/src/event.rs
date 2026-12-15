@@ -146,6 +146,22 @@ impl Event {
 }
 
 impl EventKind {
+    /// The kind's name, as a line writes it in `kind`.
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::Marker(_) => "marker",
+            Self::Message(_) => "message",
+            Self::Edit(_) => "edit",
+            Self::Redaction(_) => "redaction",
+            Self::Typing(_) => "typing",
+            Self::Poll(_) => "poll",
+            Self::PollAnswer(_) => "poll_answer",
+            Self::File(_) => "file",
+            Self::ToolCall(_) => "tool_call",
+            Self::Terminal(_) => "terminal",
+        }
+    }
+
     /// The event's id, when it has one.
     pub(crate) fn id(&self) -> Option<&EventId> {
         match self {
