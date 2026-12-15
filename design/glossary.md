@@ -108,10 +108,10 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `cut` (transition) | A transition kind: a hard change, with no fields. The default when a scene gives no transition. Only this meaning of "cut" is used; see [Clashes](#clashes-and-proposals). | storyboard §4; spec §4 |
 | device: `device` / `Device` | What a `chat` or `mail` scene is drawn on: `"phone"` (the default), `"tablet"` or `"browser"`. It belongs to the scene's viewer. Set for the storyboard, and per scene. | storyboard §1, §3; spec §8 |
 | `direction` (music) | A music cue's note in words on how the track sits in the mix. kinesmith doesn't read it. Not: director's note. | storyboard §1; spec §4 |
-| `direction` (slide) | Which way a `slide` moves: `"left"`, `"right"`, `"up"` or `"down"`. | storyboard §4 |
+| `direction` (slide) / `SlideDirection` | Which way a `slide` moves: `"left"`, `"right"`, `"up"` or `"down"`. | storyboard §4 |
 | `{duration}` | A placeholder in a card's `text`, filled with the chronicle's duration. | storyboard §3; spec §4 |
-| `duration_s` (transition) | How long a `fade`, `slide` or `zoom` plays. A span of video time; see [Clashes](#clashes-and-proposals). | storyboard §4 |
-| `factor` | A `zoom`'s scale at its small end, between 0 and 1. | storyboard §4 |
+| `duration_s` (transition) / `PositiveLength` | How long a `fade`, `slide` or `zoom` plays: a length of more than zero, so a span of video time; see [Clashes](#clashes-and-proposals). | storyboard §4 |
+| `factor` / `ZoomFactor` | A `zoom`'s scale at its small end, between 0 and 1. | storyboard §4 |
 | `fade` / `Fade` | A transition kind: from black on the way in, to black on the way out, over `duration_s`. | storyboard §4 |
 | `file` (music) | A music cue's sound file. | storyboard §1 |
 | `file` (scene) | The file a scene shows: a PDF for `pages`, an asciicast for `terminal`, a picture for `still`. | storyboard §3 |
@@ -122,16 +122,17 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `kinesmith` (storyboard) | The storyboard field giving the storyboard format's version: `1`. | storyboard §1 |
 | `label` (still) | A `still` scene's optional text, drawn with the picture. | storyboard §3 |
 | layout: `layout` / `Layout` | The print's shape: `"16:9"` or `"9:16"`. Each has its own stylesheet; a 9:16 print is rendered, not cropped from a 16:9 one. | storyboard §1; spec §5, §6 |
+| length / `Length` | A span of video time, zero or more: a scene's, a transition's, or the whole print's. A card shows the print's as `{length}`. Not: duration. | storyboard §3; EP-4 |
 | `{length}` | A placeholder in a card's `text`, filled with the print's length. | storyboard §3; spec §4 |
 | `mail` / `Mail` | A scene kind: a range of one conversation drawn as a thread of mails with sender, subject and attachments. Fields as `chat`, without `trim`. | storyboard §3; spec §4 |
-| `move` | How a `pages` scene moves over its pages: `"none"` (the default), `"pan"` or `"zoom"`. Not a transition. | storyboard §3 |
+| `move` / `Move` | How a `pages` scene moves over its pages: `"none"` (the default), `"pan"` or `"zoom"`. Not a transition. | storyboard §3 |
 | music cue: `[[music]]` / `MusicCue` | A sound file mixed under the print, with `file`, `from`, `to` and `direction`. The music itself is made elsewhere. | storyboard §1; spec §4 |
 | narration: `narration` / `Narration` | The text spoken over a scene in the storyboard's voice; captions are made from it. Not: narration line, line. | storyboard §2; spec §4 |
 | `overlap_s` | How long a `zoom` plays its two scenes on stage together before growing or shrinking. 0 if left out. | storyboard §4 |
 | pace: `[pace]` / `Pace` | The storyboard's table of pacing settings: `idle_limit_s` and `show_skips`. | storyboard §1; spec §4 |
 | `pages` (field) | The page numbers of a PDF a `pages` scene shows. All of them if left out. | storyboard §3 |
 | `pages` (scene kind) / `Pages` | A scene kind: a document's pages, from a PDF or `images`, with `before`, `move`, `callouts`, lasting `seconds`. | storyboard §3; spec §4 |
-| `position` | Where a `zoom`'s small scene sits: `"center"`, a side, or a corner such as `"bottom-right"`. | storyboard §4 |
+| `position` / `ZoomPosition` | Where a `zoom`'s small scene sits: `"center"`, a side, or a corner such as `"bottom-right"`. | storyboard §4 |
 | print / `Print` *(proposed)* | One video made from a chronicle by one storyboard, such as a 75-second marketing print or a vertical print. Not: cut, clip, version. | mission (as "cut"); spec intro |
 | scene: `[[scene]]` / `Scene` | One part of a storyboard, shown in order. Every scene has a `kind` and may have `narration`, `chapter`, `transition_in`, `transition_out` and `thumbnail_s`. | storyboard §2 |
 | scene kind: `kind` / `SceneKind` | What a scene shows. One of six: `chat`, `mail`, `pages`, `terminal`, `card`, `still`. | storyboard §3; spec §4 |
@@ -157,7 +158,6 @@ Pure timing: how a checked chronicle and storyboard, with each clip's length, be
 
 | Term | Meaning | Defined in |
 |------|---------|------------|
-| length / `Length` | A span of video time: a scene's, a transition's, or the whole print's. A card shows the print's as `{length}`. Not: duration. | storyboard §3; EP-4 |
 | pacing | Applying a storyboard's `[pace]` to a scene's events: cutting each wait longer than the idle limit down to it. | spec §2, §4; EP-4 |
 | running order / `RunningOrder` *(proposed)* | The timing of one print. For every scene: its start and end in video time, how chronicle time maps to video time inside it, and where its skips fall; also when transitions, chapters and the thumbnail happen. Written as a small versioned JSON document, the contract between the Rust side and the player. | EP-4 |
 | scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration has finished. | storyboard §2; EP-4 |

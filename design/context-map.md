@@ -35,13 +35,13 @@ the contexts fit together, not how any one of them works inside.
 - **Job:** loads a storyboard and checks it, by itself, against its chronicle and against the files it names, reporting every fault
   with its scene and field.
 - **Owns:** the glossary's Storyboard section: storyboard, print, layout, voice, pace, idle limit, scene, scene kind (all six),
-  narration, chapter, transition (all four kinds), viewer, device, trim, tap, callout and music cue.
+  narration, chapter, transition (all four kinds), length, viewer, device, trim, tap, callout and music cue.
 - **Lives in:** `crates/storyboard`, package `kinesmith-storyboard`.
 
 ### Running order
 
 - **Job:** works out the timing of one print from a checked chronicle and storyboard and each clip's length, as pure logic with no I/O.
-- **Owns:** the glossary's Running order section: running order, video time, length, scene length, pacing and skip.
+- **Owns:** the glossary's Running order section: running order, video time, scene length, pacing and skip.
 - **Lives in:** `crates/running-order`, package `kinesmith-running-order`.
 
 ### Player
@@ -112,8 +112,8 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | `kinesmith`               | every crate above                                                        |
 
 Speech is downstream of the running order: it needs each scene's start for its captions. The running order also needs each clip's
-length, but takes it as its own `Length`, handed in by the CLI, so it never depends on the speech crate and the crate graph has no
-cycle.
+length, but takes it as the storyboard's `Length`, handed in by the CLI, so it never depends on the speech crate and the crate graph
+has no cycle.
 
 ---
 
@@ -152,7 +152,7 @@ Upstream on the left, downstream on the right.
 - **Storyboard to speech: conformist.** Speech takes the narration and the voice as the storyboard states them.
 - **Running order to speech: conformist.** Captions are in step with their clips, so speech places them at the scene times the running
   order gives. A scene is held until its narration has finished, so speech also measures each clip, and the CLI hands that length to
-  the running order as the running order's own `Length`. Until speech can, EP-4 uses a stand-in estimate.
+  the running order as the storyboard's `Length`. Until speech can, EP-4 uses a stand-in estimate.
 - **Chronicle to player: published language.** The player reads the chronicle and its assets in the published format, so the same facts
   don't need a second format.
 - **Running order to player: published language.** The running order's JSON is the contract between the Rust side and the player. It
