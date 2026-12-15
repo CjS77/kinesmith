@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn keeps_events_in_file_order_with_their_lines() {
         let chronicle = from_text(&chronicle(&[HEADER, MARKER, MESSAGE])).unwrap();
-        let lines: Vec<_> = chronicle.events().iter().map(|(line, event)| (*line, event.t)).collect();
+        let lines: Vec<_> = chronicle.events().iter().map(|(line, event)| (*line, event.t.seconds())).collect();
         assert_eq!(lines, [(2, 0.0), (3, 1.0)]);
     }
 

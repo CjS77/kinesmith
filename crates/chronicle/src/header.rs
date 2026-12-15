@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use jiff::{Timestamp, tz::TimeZone};
 use serde::Deserialize;
 
-use crate::{ActorId, ChronicleFault, ConversationId, fault::without_position};
+use crate::{ActorId, ChronicleFault, ChronicleTime, ConversationId, fault::without_position};
 
 /// The only chronicle format version this kinesmith reads.
 const FORMAT_VERSION: u64 = 1;
@@ -20,7 +20,7 @@ pub struct Header {
     title: String,
     started: Timestamp,
     time_zone: TimeZone,
-    duration_s: Option<f64>,
+    duration_s: Option<ChronicleTime>,
     actors: BTreeMap<ActorId, Actor>,
     conversations: BTreeMap<ConversationId, Conversation>,
 }
@@ -61,8 +61,8 @@ impl Header {
         &self.time_zone
     }
 
-    /// The chronicle's span in seconds, when the header gives one.
-    pub fn duration_s(&self) -> Option<f64> {
+    /// The chronicle's span, from `started`, when the header gives one.
+    pub fn duration_s(&self) -> Option<ChronicleTime> {
         self.duration_s
     }
 
@@ -83,7 +83,7 @@ struct RawHeader {
     title: String,
     started: String,
     time_zone: Option<String>,
-    duration_s: Option<f64>,
+    duration_s: Option<ChronicleTime>,
     actors: BTreeMap<ActorId, Actor>,
     conversations: BTreeMap<ConversationId, Conversation>,
 }
@@ -196,6 +196,18 @@ mod tests {
     fn refuses_an_unknown_zone() {
         let fault = refusal(&MINIMAL.replace(r#""title": "T","#, r#""title": "T", "time_zone": "Europe/Atlantis","#));
         assert!(fault.message.contains("Europe/Atlantis"), "{fault}");
+    }
+
+    #[test]
+    fn reads_duration_s_as_chronicle_time() {
+        let header = Header::parse(&MINIMAL.replace(r#""title": "T","#, r#""title": "T", "duration_s": 90.5,"#)).unwrap();
+        assert_eq!(header.duration_s().map(ChronicleTime::seconds), Some(90.5));
+    }
+
+    #[test]
+    fn refuses_a_negative_duration_s() {
+        let fault = refusal(&MINIMAL.replace(r#""title": "T","#, r#""title": "T", "duration_s": -1,"#));
+        assert!(fault.message.contains("zero or more, not -1"), "{fault}");
     }
 
     #[test]

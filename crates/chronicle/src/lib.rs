@@ -2,6 +2,7 @@
 
 mod asset;
 mod chronicle;
+mod chronicle_time;
 mod event;
 mod fault;
 mod header;
@@ -9,6 +10,7 @@ mod ids;
 mod rules;
 
 pub use chronicle::Chronicle;
+pub use chronicle_time::ChronicleTime;
 pub use event::{Edit, Event, EventKind, File, Marker, Message, Poll, PollAnswer, Redaction, Terminal, ToolCall, Typing};
 pub use fault::ChronicleFault;
 pub use header::{Actor, Conversation, Header};

@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use serde::Deserialize;
 
-use crate::{ActorId, ChronicleFault, ConversationId, EventId, fault::without_position};
+use crate::{ActorId, ChronicleFault, ChronicleTime, ConversationId, EventId, fault::without_position};
 
 /// One event line, valid by construction.
 ///
@@ -13,8 +13,7 @@ use crate::{ActorId, ChronicleFault, ConversationId, EventId, fault::without_pos
 /// `flatten` lets unknown fields through this struct, but each kind's struct denies them.
 #[derive(Debug, Deserialize)]
 pub struct Event {
-    /// Seconds from the header's `started`.
-    pub t: f64,
+    pub t: ChronicleTime,
     #[serde(flatten)]
     pub kind: EventKind,
 }
@@ -323,7 +322,7 @@ mod tests {
     #[test]
     fn reads_t_and_the_kind_fields() {
         let event = Event::parse(1, EACH_KIND[8]).unwrap();
-        assert_eq!(event.t, 8.0);
+        assert_eq!(event.t.seconds(), 8.0);
         let EventKind::ToolCall(call) = event.kind else {
             panic!("{:?}", event.kind)
         };
@@ -445,6 +444,13 @@ mod tests {
     #[test]
     fn refuses_a_missing_t() {
         assert_refused(r#"{"kind": "redaction", "redacts": "m1"}"#, "missing field `t`");
+    }
+
+    #[test]
+    fn refuses_a_negative_t_on_its_line() {
+        let fault = refusal(r#"{"t": -0.5, "kind": "redaction", "redacts": "m1"}"#);
+        assert_eq!(fault.line, 7);
+        assert!(fault.message.contains("zero or more, not -0.5"), "{fault}");
     }
 
     #[test]
