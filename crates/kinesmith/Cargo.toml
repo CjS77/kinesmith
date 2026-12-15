@@ -5,3 +5,8 @@ edition.workspace = true
 
 [dependencies]
 clap = { workspace = true }
+kinesmith-chronicle = { path = "../chronicle" }
+
+[dev-dependencies]
+assert_cmd = { workspace = true }
+predicates = { workspace = true }

@@ -1,0 +1,4 @@
+{"kinesmith": 1, "title": "Broken", "started": "2026-12-14T09:00:00Z", "actors": {"ana": {"name": "Ana"}}, "conversations": {"chat": {"title": "Chat"}}}
+{"t": 0.0, "kind": "marker", "id": "start", "label": "Hello"}
+{"t": 1.0, "kind": "dance", "id": "m1"}
+not json

@@ -50,7 +50,8 @@ Tests run with `cargo test`. The formatting check uses nightly rustfmt: `cargo +
 
 ## Hello world
 
-This is the intended flow: today `kinesmith check`, `preview` and `render` print "not built yet" and exit with code 2.
+This is the intended flow. Today `kinesmith check` works on a chronicle; checking a storyboard, `preview` and `render`
+are not built yet (`preview` and `render` print "not built yet" and exit with code 2).
 
 A chronicle, `hello.chronicle.jsonl`, is one JSON object per line: a header, then events at chronicle time `t`
 (seconds):
