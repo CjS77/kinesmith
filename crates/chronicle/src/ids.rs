@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 /// An event's name, unique in the file: letters, digits, `.`, `-` and `_` (chronicle §1.2).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(try_from = "String")]
 pub struct EventId(String);
 

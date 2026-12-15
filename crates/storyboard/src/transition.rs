@@ -4,7 +4,7 @@
 
 use serde::Deserialize;
 
-/// How a scene arrives or leaves: an inline table whose `kind` is `cut`, `fade`, `slide` or `zoom`.
+/// How a scene arrives or leaves: an inline table whose `kind` is `cut`, `fade`, `slide` or `zoom`. A cut if left out.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Transition {
@@ -13,6 +13,12 @@ pub enum Transition {
     Fade(Fade),
     Slide(Slide),
     Zoom(Zoom),
+}
+
+impl Default for Transition {
+    fn default() -> Self {
+        Self::Cut {}
+    }
 }
 
 /// From black on the way in, to black on the way out.
