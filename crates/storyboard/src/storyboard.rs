@@ -110,7 +110,8 @@ struct StoryboardTable {
 impl Storyboard {
     /// Reads the storyboard at `path`. The outer result is the file failing to be read, which is an error, not a fault; the inner
     /// one is the storyboard, or the first fault that stops it.
-    pub fn load(path: &Path) -> io::Result<Result<Self, StoryboardFault>> {
+    pub fn load(path: impl AsRef<Path>) -> io::Result<Result<Self, StoryboardFault>> {
+        let path = path.as_ref();
         let text = fs::read_to_string(path)?;
         Ok(Self::parse(&text, path.parent().unwrap_or(Path::new(""))))
     }
@@ -163,7 +164,7 @@ impl Storyboard {
         let own = match &scene.kind {
             SceneKind::Chat(chat) => chat.device,
             SceneKind::Mail(mail) => mail.device,
-            _ => None,
+            SceneKind::Pages(_) | SceneKind::Terminal(_) | SceneKind::Card(_) | SceneKind::Still(_) => None,
         };
         own.or(self.device).unwrap_or_default()
     }
@@ -207,26 +208,30 @@ fn scene(number: usize, table: Table) -> Result<Scene, StoryboardFault> {
     })
 }
 
-/// serde names the field in an unknown, missing or duplicate field's message, but not in a bad value's: the kind's fields are
-/// flattened into the scene, which loses where the value was. The field is the one that gives the same message when it is the only
-/// one beside `kind`, since serde reads fields in order and reports a missing field only after reading them all. `kind` is tried on
-/// its own first, so a bad kind is named as such.
+/// serde names the field in an unknown or missing field's message, but not in a bad value's, nor in any fault inside a nested table
+/// such as `transition_out`: the kind's fields are flattened into the scene, which loses where the fault was. The field is the one that
+/// gives the same message when it is the only one beside `kind`; `kind` is tried on its own first, so a bad kind is named as such. The
+/// field is named in front of the message unless the message already names it.
 fn naming_its_field(table: &Table, message: &str) -> String {
-    if message.contains("field `") {
-        return message.to_string();
-    }
     std::iter::once("kind")
         .chain(table.keys().map(String::as_str).filter(|key| *key != "kind"))
         .find(|key| message_with_only(table, key).is_some_and(|alone| alone == message))
+        .filter(|key| !message.contains(&format!("`{key}`")))
         .map_or_else(|| message.to_string(), |key| format!("`{key}`: {message}"))
 }
 
-/// The message reading `table` gives when it holds only `kind` and `key`, if it gives one.
+/// A key no scene takes. It sorts after every field's name, so serde, reading a table's fields in order, reaches it last.
+const REFUSED_LAST: &str = "~";
+
+/// The message reading `table` gives when it holds only `kind`, `key` and [`REFUSED_LAST`], if it gives one. The refused key fails the
+/// probe once every field before it has been read, so only a fault in `key` or `kind` comes out of it: never a missing field, nor a
+/// rule a kind checks across its fields after reading them all, which would otherwise be pinned on whichever field the probe held.
 fn message_with_only(table: &Table, key: &str) -> Option<String> {
     let only = table
         .iter()
         .filter(|(name, _)| *name == "kind" || *name == key)
         .map(|(name, value)| (name.clone(), value.clone()))
+        .chain(std::iter::once((REFUSED_LAST.to_string(), Value::Boolean(true))))
         .collect();
     Scene::deserialize(Value::Table(only)).err().map(|e| e.message().to_string())
 }
@@ -248,7 +253,7 @@ mod tests {
     }
 
     fn example(file: &str) -> Storyboard {
-        Storyboard::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(file))
+        Storyboard::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(file))
             .expect("the example is read")
             .expect("the example is a storyboard")
     }
@@ -271,7 +276,7 @@ mod tests {
 
     #[test]
     fn a_missing_file_is_an_error_not_a_fault() {
-        assert!(Storyboard::load(Path::new("no/such.storyboard.toml")).is_err());
+        assert!(Storyboard::load("no/such.storyboard.toml").is_err());
     }
 
     #[test]
@@ -374,6 +379,22 @@ mod tests {
     #[test]
     fn an_unknown_kind_is_named_as_the_kind() {
         assert!(refusal(&format!("{TOP}{}", CARD.replace("card", "slideshow"))).starts_with("scene 1 (slideshow): `kind`: "));
+    }
+
+    #[test]
+    fn a_rule_across_a_kinds_fields_is_pinned_on_no_field() {
+        assert_eq!(
+            refusal(&format!("{TOP}[[scene]]\nkind = \"pages\"\nseconds = 3\n")),
+            "scene 1 (pages): a pages scene needs `file` or `images`"
+        );
+    }
+
+    #[test]
+    fn a_fault_in_a_nested_table_names_its_field() {
+        assert_eq!(
+            refusal(&format!("{TOP}{CARD}transition_out = {{ kind = \"fade\" }}\n")),
+            "scene 1 (card): `transition_out`: missing field `duration_s`"
+        );
     }
 
     #[test]
