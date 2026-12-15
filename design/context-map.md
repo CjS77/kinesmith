@@ -10,11 +10,12 @@ the contexts fit together, not how any one of them works inside.
 
 **Patterns** are Evans's, from *Domain-Driven Design*:
 
-- **Published language (PL):** a documented, versioned format that both sides read and write.
+- **Published language (PL):** a documented, versioned format that one side writes and the other reads.
 - **Conformist (CF):** the downstream context uses the upstream context's model as it is, with no translation.
 - **Customer/supplier (C/S):** the downstream context (the customer) states what it needs, and the upstream context (the supplier)
   delivers it.
 - **Anti-corruption layer (ACL):** a translation layer that keeps an outside system's model out of ours.
+- **Shared kernel:** a part of the model that two contexts share and change only together.
 
 **Upstream and downstream.** Upstream is the side whose model the other side depends on. Arrows point downstream.
 
@@ -26,7 +27,7 @@ the contexts fit together, not how any one of them works inside.
 
 - **Job:** loads a chronicle into a model that is valid by construction, or reports every fault in it with its line number.
 - **Owns:** the glossary's Chronicle section: chronicle, header, event, event kind (all ten), id, anchor, marker, actor, conversation,
-  asset, reference and chronicle time.
+  asset, reference, chronicle time and duration.
 - **Lives in:** `crates/chronicle`, package `kinesmith-chronicle`.
 
 ### Storyboard
@@ -75,7 +76,8 @@ the contexts fit together, not how any one of them works inside.
 
 ### Licensing (later)
 
-- **Job:** the watermark, the license that switches it off, and `kinesmith verify`, which reads it back.
+- **Job:** decides whether a print carries the watermark, which a valid license switches off, and reads the license back with
+  `kinesmith verify`.
 - **Owns:** the glossary's Licensing section: community edition, community notice, license, license terms, verify and watermark.
 - **Lives in:** no crate yet. EP-14 adds it, following the same convention as the other Rust contexts.
 
@@ -109,9 +111,9 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | `kinesmith-assembly`      | `kinesmith-running-order`, `kinesmith-speech`, `kinesmith-frame-stepper` |
 | `kinesmith`               | every crate above                                                        |
 
-Speech and the running order each use something of the other's: the running order needs each clip's length, and speech needs each
-scene's start for its captions. The running order takes the lengths as its own `Length`, handed in by the CLI, so it never depends on
-the speech crate and the crate graph has no cycle.
+Speech is downstream of the running order: it needs each scene's start for its captions. The running order also needs each clip's
+length, but takes it as its own `Length`, handed in by the CLI, so it never depends on the speech crate and the crate graph has no
+cycle.
 
 ---
 
@@ -125,7 +127,6 @@ Upstream on the left, downstream on the right.
 | Chronicle                     | Storyboard    | CF      | The chronicle model: ids, actors, conversations, events       |
 | Chronicle                     | Running order | CF      | Events and their chronicle times                              |
 | Storyboard                    | Running order | CF      | Scenes, pace, transitions, chapters and `thumbnail_s`         |
-| Speech                        | Running order | C/S     | Each scene's clip length                                      |
 | Storyboard                    | Speech        | CF      | Each scene's narration, and the voice                         |
 | Running order                 | Speech        | CF      | Each scene's start in video time, for its captions            |
 | Chronicle                     | Player        | PL      | The chronicle format, and the assets it names                 |
@@ -148,11 +149,10 @@ Upstream on the left, downstream on the right.
   telling stay separate (mission, principle 1).
 - **Chronicle and storyboard to running order: conformist.** The running order reads both models as they are, for the same reason: each
   is fixed by its own file format.
-- **Speech to running order: customer/supplier.** The running order is the customer: a scene is held until its narration has finished,
-  so it needs each clip's length, and speech must measure and hand it over. Until speech can, EP-4 uses a stand-in estimate.
 - **Storyboard to speech: conformist.** Speech takes the narration and the voice as the storyboard states them.
 - **Running order to speech: conformist.** Captions are in step with their clips, so speech places them at the scene times the running
-  order gives.
+  order gives. A scene is held until its narration has finished, so speech also measures each clip, and the CLI hands that length to
+  the running order as the running order's own `Length`. Until speech can, EP-4 uses a stand-in estimate.
 - **Chronicle to player: published language.** The player reads the chronicle and its assets in the published format, so the same facts
   don't need a second format.
 - **Running order to player: published language.** The running order's JSON is the contract between the Rust side and the player. It
@@ -171,6 +171,8 @@ Upstream on the left, downstream on the right.
   - the **speech provider**, in speech: the rest of kinesmith asks for a narration in a voice and gets a clip;
   - **ffmpeg**, in assembly: kinesmith builds the command lines and reads ffmpeg's failures back as its own.
 - **The CLI.** The CLI isn't related to the contexts in Evans's sense; it calls each context, and passes each one's results to the next.
+  `kinesmith render` runs in this order: speech makes the clips, the running order takes their lengths, the frame stepper captures
+  the frames and speech makes the captions, then assembly joins them.
 - **Licensing (later).** Licensing will be upstream of the player, which draws the watermark, and of assembly, which writes the
   license or the community notice into each output's metadata. Its relations are drawn when EP-14 starts.
 
@@ -222,7 +224,6 @@ flowchart LR
     chr -->|CF| ro
     stb -->|CF| ro
     stb -->|CF| spe
-    spe -->|C/S: clip lengths| ro
     ro -->|CF: scene times| spe
     chr -->|PL: chronicle format| ply
     ro -->|PL: running order JSON| ply
@@ -245,7 +246,10 @@ flowchart LR
 These need deciding in the epics named; each changes a relation above.
 
 - **How the player gets the storyboard's scene content,** such as a card's text, a chat scene's viewer and device, and a pages
-  scene's callouts. The running order is pure timing, and the player reads only the chronicle and the running order. EP-4 and EP-5
-  must decide whether the running order carries them or the player reads them from somewhere else.
+  scene's callouts. The running order is pure timing. Spec §5's pipeline has the storyboard feeding the player, but EP-5 says the
+  player reads only the chronicle and the running order. EP-4 and EP-5 must decide whether the running order carries them or the
+  player reads them from somewhere else.
+- **How assembly gets the storyboard's music cues and layout.** Assembly may not depend on the storyboard crate, yet `[[music]]`
+  and `layout`, which decides whether the vertical output is written, live there. EP-13 must decide how they reach it.
 - **Turning PDF pages into pictures** (EP-9) has no owning context yet. If it uses an outside program, such as `pdftoppm`, that program
   needs an anti-corruption layer in whichever context owns it.
