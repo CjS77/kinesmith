@@ -32,7 +32,7 @@ pub struct Fade {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Slide {
-    pub direction: Direction,
+    pub direction: SlideDirection,
     pub duration_s: PositiveLength,
 }
 
@@ -42,7 +42,7 @@ pub struct Slide {
 #[serde(deny_unknown_fields)]
 pub struct Zoom {
     pub factor: ZoomFactor,
-    pub position: Position,
+    pub position: ZoomPosition,
     pub duration_s: PositiveLength,
     #[serde(default)]
     pub overlap_s: Length,
@@ -51,7 +51,7 @@ pub struct Zoom {
 /// Which way a `slide` moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Direction {
+pub enum SlideDirection {
     Left,
     Right,
     Up,
@@ -61,7 +61,7 @@ pub enum Direction {
 /// Where a `zoom`'s small scene sits: the center, a side or a corner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Position {
+pub enum ZoomPosition {
     Center,
     Top,
     Bottom,
@@ -175,7 +175,7 @@ mod tests {
         assert_eq!(
             slide,
             Transition::Slide(Slide {
-                direction: Direction::Up,
+                direction: SlideDirection::Up,
                 duration_s: PositiveLength(1.0)
             })
         );
@@ -186,7 +186,7 @@ mod tests {
         let zoom = parse(r#"{ kind = "zoom", factor = 0.25, position = "bottom-right", duration_s = 2.0, overlap_s = 5.0 }"#).unwrap();
         let expected = Zoom {
             factor: ZoomFactor(0.25),
-            position: Position::BottomRight,
+            position: ZoomPosition::BottomRight,
             duration_s: PositiveLength(2.0),
             overlap_s: Length(5.0),
         };
