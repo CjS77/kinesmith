@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+kinesmith-chronicle = { path = "../chronicle" }
 serde.workspace = true
 
 [dev-dependencies]

@@ -216,6 +216,7 @@ version = "0.1.0"
 name = "kinesmith-storyboard"
 version = "0.1.0"
 dependencies = [
+ "kinesmith-chronicle",
  "serde",
  "toml",
 ]
