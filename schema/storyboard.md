@@ -25,11 +25,11 @@
 
 | Field            | Type       | Meaning                                                                      |
 |------------------|------------|------------------------------------------------------------------------------|
-| `kind`           | string     | Needed. One of the kinds in §3                                             |
+| `kind`           | string     | Needed. One of the kinds in §3                                               |
 | `narration`      | string     | The line spoken over the scene, and its caption                              |
 | `chapter`        | string     | Starts a chapter with this name                                              |
-| `transition_in`  | transition | How the scene arrives (§4). A cut if left out                              |
-| `transition_out` | transition | How the scene leaves. A cut if left out                                      |
+| `transition_in`  | transition | How the scene arrives (§4). A cut if left out                                |
+| `transition_out` | transition | How the scene leaves. A cut if left out                                        |
 | `thumbnail_s`    | number     | Seconds into this scene of the thumbnail and poster frame. On one scene only |
 
 **How long a scene lasts.** A `chat`, `mail` or `terminal` scene lasts as long as its events
