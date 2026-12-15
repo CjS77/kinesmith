@@ -60,9 +60,10 @@ never happened written from scratch. kinesmith doesn't care which.
 {"kinesmith": 1, "title": "Report on our standard template",
  "started": "2026-12-14T09:12:03Z", "time_zone": "Europe/Lisbon", "duration_s": 512.4,
  "actors": {
-   "owner": {"name": "Rita", "avatar": "assets/rita.png", "side": "right"},
-   "naomi": {"name": "Naomi", "avatar": "assets/naomi.png", "side": "left"}
- }}
+   "owner": {"name": "Rita", "avatar": "assets/rita.png"},
+   "naomi": {"name": "Naomi", "avatar": "assets/naomi.png"}
+ },
+ "conversations": {"hq": {"title": "HQ"}}}
 ```
 
 **Every further line is one event,** with its time in seconds from the start, `t`:
@@ -86,6 +87,11 @@ never happened written from scratch. kinesmith doesn't care which.
 - **Files are paths into `assets/`.** The chronicle never holds bytes.
 - **Unknown kinds and fields are refused at load,** with the line number, so a mistake
   isn't silently dropped.
+- **A chronicle may hold several conversations,** such as a chat with the owner and a
+  customer's mail. Each event names its own; with one conversation, as here, it may be left
+  out.
+
+Every field is in [schemas.md](schemas.md) §1.
 
 ## 4. Storyboards
 
@@ -93,6 +99,7 @@ never happened written from scratch. kinesmith doesn't care which.
 order.
 
 ```toml
+kinesmith = 1
 chronicle = "ua-1.chronicle.jsonl"
 layout = "16:9"                 # or "9:16" for a vertical cut, from the same chronicle
 voice = "narrator"              # a voice named in the project's settings
@@ -108,6 +115,7 @@ seconds = 5
 
 [[scene]]
 kind = "chat"
+viewer = "owner"                # whose device this is
 from = "turn-1"                 # a marker, or an event id
 to = "e8"
 narration = "Rita asks for a report on the company's own template."
@@ -133,7 +141,8 @@ direction = "in the background, for mood; never drowns out speech"
 ```
 
 - **Scene kinds in v1:**
-  - `chat`: a range of the chronicle, drawn as a conversation;
+  - `chat`: a range of one conversation, drawn as a chat on a device;
+  - `mail`: the same, drawn as a thread of mails;
   - `pages`: a PDF's pages or images, with pan, zoom and before/after;
   - `terminal`: an asciicast, through asciinema-player;
   - `card`: title and end cards, which may show `{duration}` from the chronicle and
@@ -144,8 +153,20 @@ direction = "in the background, for mood; never drowns out speech"
 - **Music cues** carry a director's note in words, saying how the track should sit in the
   mix. The music itself is made elsewhere; kinesmith mixes it.
 - **Chapters** come from scenes that have a `chapter = "…"`.
-- **Trimming** a message for a short cut is done in the storyboard (`trim = "…"`), never by
+- **Trimming** a message for a short cut is done in the storyboard (`trim = { e7 = "…" }`), never by
   editing the chronicle.
+- **Transitions** define how the video moves from one scene to the next. A scene can define `transition_in`, `transition_out`, or 
+  both. If omitted, `cut` is the default transition.
+  - `cut` - a hard cut in- or out. 
+  - `fade` - a fade to, or from black. Takes `duration_s` as a parameter, seconds.
+  - `zoom` - overlays the two scenes and zooms the scene in or out. Parameters include `factor`, the start (for zoom in) or end zoom (for 
+    zoom out) factor -- less than one, `position` is where the zoomed scene is positioned (`bottom-right`, `center` etc), `duration_s` is the 
+    time from full to zoom factor, `overlap_s` is how many seconds the 2 scenes overlap. This lets you have a chat start in the bottom-right 
+    corner for 5 seconds, for example, while you see the previous slide generation scene complete and then zoom the chat in over 2 seconds 
+    as the transition.
+  - `slide` a slide-in/out transition, with `direction` and `duration_s` as parameters.
+
+Every field is in [schemas.md](schemas.md) §2.
 
 ## 5. The pipeline
 
@@ -159,7 +180,7 @@ music cues ───────────────────────
 
 - **`kinesmith` is a Rust CLI:** `kinesmith check` validates a chronicle and its
   storyboards; `kinesmith preview` serves the player with a time slider; `kinesmith render`
-  writes the outputs.
+  writes the outputs; `kinesmith verify` reads a video's license (§9).
 - **The player** is HTML, CSS and TypeScript with no framework, and the same page in
   preview and in render. Two stylesheets, 16:9 and 9:16. Fonts are loaded from files kept
   beside it, so a render doesn't depend on what the machine has installed.
@@ -186,13 +207,119 @@ music cues ───────────────────────
 - **Lip-synced avatars** (a portrait that speaks the narration). They are wanted later.
   When they come they are most likely a scene that places a clip made by a separate
   generation step. The spec only needs room for new scene kinds.
-- **Other languages.** Narration is kept as one file per language, so they can be added.
+- **Other languages.** Narration is kept as one file per language, so they can be added independently. The narration field will switch to 
+  `#id` rather than pure text at that point, with language choice specified in the `render` command. 
 - **Upload automation.** kinesmith writes the files, and people upload them.
 - A timeline editor, 60 fps, model-made edits, and screen-recording of real applications.
 
-## 8. Open
+## 8. How a chat is drawn
 
-- The exact chronicle and storyboard schemas, versioned by the header's `kinesmith` field.
-- How a `chat` scene draws streamed edits, polls and file chips.
-- The speech provider (its licence for commercial use decides it), and the voice.
-- The repository, licence and the first video to build against.
+**A `chat` or `mail` scene is drawn on a device:** a phone, a tablet or a browser window,
+named in the storyboard (`device`). The device's screen is live: messages arrive, the view
+scrolls, and typing shows.
+
+The device belongs to one actor, the scene's **`viewer`**. Their messages sit on the right.
+
+- **Streamed edits.** An `edit` replaces its message's text in place, at the edit's time.
+  The old text is deleted and the new text is drawn as any message's is: no "edited" tag and
+  nothing struck out. The bubble changes size to fit. A reply that streams in as a run of
+  edits so reads as a reply being written.
+- **Polls.** A poll is a card in the conversation: its question, then one button for each
+  option. When a `poll_answer` arrives, the chosen option fills and the others dim.
+- **File chips.** A file with an image `mime` is drawn as a picture in the bubble. Any other
+  file is a chip: an icon for its type, and its name. A file `attached_to` a message is
+  drawn inside that message's bubble, or as that mail's attachment.
+- **Touches.** A blue hotspot ripple is drawn where the viewer touches the screen: on the
+  send button when they send a message, on the option when they answer a poll, and on the
+  chip or message a scene names in `tap`. Nobody else's touches are drawn. The ripple is the
+  same on every device.
+
+## 9. License
+
+**What is wanted:**
+
+- A "Created by Kinesmith vNN.nn" watermark is overlaid on every video. Creating videos
+  without the watermark requires a commercial license.
+- "Created by Kinesmith", the license terms and the website go in every video file's
+  metadata.
+- A commercial render's metadata carries the license, signed by the developer.
+- `kinesmith verify <file>` reads it back.
+
+### 9.1 The license terms
+
+The Kinesmith license is based on **the Elastic License 2.0 (ELv2), for one edition of the code.** The watermark is
+the thing a license key switches off.
+
+- Kinesmith is not open source. The free edition is called the **community edition**.
+- The license forbids three things: 
+  1. disabling or getting round the license key, or removing what the key protects; 
+  2. removing the licensor's notices;
+  3. and offering the software to others as a hosted service. 
+  Everything else is allowed, commercial use with the watermark included.
+- Commercially licensed versions will produce videos without the watermark, and have a signature for the license in the video metadata.
+
+**What kinesmith builds on:**
+
+- **asciinema-player** is Apache-2.0, and can be shipped inside the player under any of
+  these.
+- **agg is GPL-3.0.** kinesmith may run it as a separate program, but may not take its code
+  in. v1 needs only asciinema-player.
+- **ffmpeg** is run as the copy installed on the machine, not shipped with kinesmith: builds that encode H.264 with x264 are GPL.
+
+### 9.2 The license key
+
+- **A license is a small file:** the licensee's name, contact, a license id and the date it runs to,
+  signed by the developer. kinesmith carries the public key.
+- **`kinesmith render` with a valid license** leaves the watermark off, and writes the license, its signature and the render's date into 
+  the file's metadata. Without one, it draws the watermark and writes the community notice.
+- **The check is offline.** kinesmith does not call home.
+- **A video rendered within the license's dates stays licensed** after the license runs out.
+
+### 9.3 `kinesmith verify <file>`
+
+| It finds                                  | It says                                   |
+|-------------------------------------------|-------------------------------------------|
+| A license whose signature is the developer's | `Ok, licensed to XYZ until dd mmm YYYY` |
+| A license whose signature isn't            | `Invalid license signature`               |
+| No license, and the watermark              | `Community edition`                       |
+| No license, and no watermark               | `No license and no watermark found`       |
+
+**A missing signature can't mean "community edition" by itself.** Metadata is lost whenever
+a file is re-encoded, and video sites re-encode what is uploaded to them. A file with neither
+license nor watermark may be a licensed video that lost its metadata, a community video that
+was cropped, or not kinesmith's at all.
+
+**Can it check that the watermark is there? Yes, on a file as kinesmith wrote it.** kinesmith
+drew the watermark, so it knows the words, the place and the size for each layout. `verify`
+decodes a few frames and compares that corner with the watermark drawn afresh.
+
+- It compares only the words "Created by Kinesmith", since the version may be unknown once
+  the metadata is gone.
+- Cropping, scaling and heavy compression weaken the match. The answer is a hint, not proof.
+
+**What the scheme doesn't do:**
+
+- **The signature proves the license is real, not whose video it is.** A license can be
+  copied from one file's metadata into another's. Tying it to the video would need each
+  licensee to sign their renders with a key of their own, named in the license. On the roadmap.
+- **A changed build can leave the watermark off.** The license forbids it; nothing in the
+  code can prevent it.
+- **The render's date is the licensee's own clock.**
+
+So the watermark is an advertisement and an honest nudge, and `verify` is for confirming a
+customer's file. Neither catches someone set on cheating.
+
+### 9.4 When a violation is found
+
+A violation is a video known to be kinesmith's, with no watermark, from someone with no
+license.
+
+1. **Make sure.** Run `verify` on the original file if it can be had. Look the maker up
+   among the licensees: a lapsed customer, or an agency rendering for a licensed client, is
+   not a violation. Keep the address, the date and a copy.
+2. **Write privately, assuming a mistake,** and offer a license that covers the videos
+   already made. Most cases should end here, with a customer.
+3. **If that fails, and the case is worth it,** send formal notice and take it to a lawyer.
+   ELv2 ends a license on a breach, and gives 30 days from the notice to put it right (to
+   check against its text).
+
