@@ -91,7 +91,7 @@ never happened written from scratch. kinesmith doesn't care which.
   customer's mail. Each event names its own; with one conversation, as here, it may be left
   out.
 
-Every field is in [schemas.md](schemas.md) §1.
+Every field is in [the chronicle schema](../schema/chronicle.md).
 
 ## 4. Storyboards
 
@@ -166,7 +166,7 @@ direction = "in the background, for mood; never drowns out speech"
     as the transition.
   - `slide` a slide-in/out transition, with `direction` and `duration_s` as parameters.
 
-Every field is in [schemas.md](schemas.md) §2.
+Every field is in [the storyboard schema](../schema/storyboard.md).
 
 ## 5. The pipeline
 

@@ -39,7 +39,7 @@ marker belongs to one.
 |---------|--------|--------|--------------------------------------------|
 | `title` | string | yes    | The name shown in the device's title bar   |
 
-A conversation doesn't say whether it is chat or mail. The scene that draws it does (§2.3).
+A conversation doesn't say whether it is chat or mail. The scene that draws it does (`storyboard.md` §3).
 
 ```json
 {

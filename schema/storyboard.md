@@ -25,10 +25,10 @@
 
 | Field            | Type       | Meaning                                                                      |
 |------------------|------------|------------------------------------------------------------------------------|
-| `kind`           | string     | Needed. One of the kinds in §2.3                                             |
+| `kind`           | string     | Needed. One of the kinds in §3                                             |
 | `narration`      | string     | The line spoken over the scene, and its caption                              |
 | `chapter`        | string     | Starts a chapter with this name                                              |
-| `transition_in`  | transition | How the scene arrives (§2.4). A cut if left out                              |
+| `transition_in`  | transition | How the scene arrives (§4). A cut if left out                              |
 | `transition_out` | transition | How the scene leaves. A cut if left out                                      |
 | `thumbnail_s`    | number     | Seconds into this scene of the thumbnail and poster frame. On one scene only |
 
@@ -122,7 +122,7 @@ thumbnail_s = 4.0
 
 ---
 
-## 3. Checked against the first videos
+## 5 Checked against the first videos
 
 The first videos are of the eight user acceptance tests of the project kinesmith came from Naomi's UA tests. kinesmith's code knows
 nothing of that project; the tests are here only as the cases the formats must cover.
