@@ -1,2 +1,4 @@
 target/
 .kanban/
+player/dist/
+player/node_modules/
