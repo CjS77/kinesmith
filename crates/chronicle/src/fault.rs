@@ -23,3 +23,10 @@ impl fmt::Display for ChronicleFault {
         write!(f, "line {}: {}", self.line, self.message)
     }
 }
+
+/// serde_json ends its messages with a position inside the JSON text; a fault already names the line.
+pub(crate) fn without_position(error: &serde_json::Error) -> String {
+    let message = error.to_string();
+    let position = format!(" at line {} column {}", error.line(), error.column());
+    message.strip_suffix(&position).unwrap_or(&message).to_string()
+}

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use jiff::{Timestamp, tz::TimeZone};
 use serde::Deserialize;
 
-use crate::{ActorId, ChronicleFault, ConversationId};
+use crate::{ActorId, ChronicleFault, ConversationId, fault::without_position};
 
 /// The only chronicle format version this kinesmith reads.
 const FORMAT_VERSION: u64 = 1;
@@ -133,13 +133,6 @@ fn is_utc(raw: &str) -> bool {
 
 fn iana_zone(name: &str) -> Result<TimeZone, String> {
     TimeZone::get(name).map_err(|_| format!("`time_zone` `{name}` is not a known IANA zone name, such as `Europe/Lisbon`"))
-}
-
-/// serde_json ends its messages with a position inside the JSON text; a fault already names the line.
-fn without_position(error: &serde_json::Error) -> String {
-    let message = error.to_string();
-    let position = format!(" at line {} column {}", error.line(), error.column());
-    message.strip_suffix(&position).unwrap_or(&message).to_string()
 }
 
 #[cfg(test)]
