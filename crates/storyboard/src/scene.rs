@@ -65,9 +65,10 @@ pub struct Mail {
 }
 
 /// What a `chat` or `mail` scene is drawn on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Device {
+    #[default]
     Phone,
     Tablet,
     Browser,
