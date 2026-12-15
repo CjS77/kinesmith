@@ -223,7 +223,7 @@ mod tests {
     /// One valid line of each kind, giving every field the kind takes.
     const EACH_KIND: [&str; 10] = [
         r#"{"t": 0, "kind": "marker", "id": "part-1", "label": "Start"}"#,
-        r#"{"t": 1, "kind": "message", "id": "m1", "actor": "owner", "conversation": "hq", "text": "Hi", "subject": "S", "reply_to": "m0"}"#,
+        r#"{"t": 1, "kind": "message", "id": "m1", "actor": "ana", "conversation": "hq", "text": "Hi", "subject": "S", "reply_to": "m0"}"#,
         r#"{"t": 2, "kind": "edit", "id": "e1", "replaces": "m1", "text": "Hello"}"#,
         r#"{"t": 3, "kind": "redaction", "id": "r1", "redacts": "m1"}"#,
         r#"{"t": 4, "kind": "typing", "id": "y1", "actor": "naomi", "conversation": "hq", "on": true}"#,
