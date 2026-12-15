@@ -1,10 +1,12 @@
 //! Chronicle: loads a chronicle into a model that is valid by construction, or reports every fault in it with its line number.
 
+mod chronicle;
 mod event;
 mod fault;
 mod header;
 mod ids;
 
+pub use chronicle::Chronicle;
 pub use event::{Edit, Event, EventKind, File, Marker, Message, Poll, PollAnswer, Redaction, Terminal, ToolCall, Typing};
 pub use fault::ChronicleFault;
 pub use header::{Actor, Conversation, Header};
