@@ -6,7 +6,7 @@ text, without a timeline editor.**
 ## Mission
 
 A **chronicle** records the facts once. Each **storyboard** says how to tell them. From one chronicle come many
-prints: a 75-second marketing video, a 4-minute training video, a vertical clip, all rebuilt with one command whenever
+prints: a 75-second marketing video, a 4-minute training video, a vertical video, all rebuilt with one command whenever
 the facts or the telling change.
 
 Videos of real sessions (a user acceptance test, an agent at work, a terminal session) are slow to make by hand and go
