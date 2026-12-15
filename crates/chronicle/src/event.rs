@@ -3,17 +3,18 @@
 use std::collections::HashSet;
 
 use serde::Deserialize;
-use serde_json::{Map, Value};
 
 use crate::{ActorId, ChronicleFault, ConversationId, EventId, fault::without_position};
 
 /// One event line, valid by construction.
 ///
 /// `conversation` is optional on every kind that takes one: whether it may be left out depends on the header.
-#[derive(Debug)]
+/// `flatten` lets unknown fields through this struct, but each kind's struct denies them.
+#[derive(Debug, Deserialize)]
 pub struct Event {
     /// Seconds from the header's `started`.
     pub t: f64,
+    #[serde(flatten)]
     pub kind: EventKind,
 }
 
@@ -140,18 +141,8 @@ pub struct Terminal {
 impl Event {
     /// Reads one event line into an event, or the fault that stops it.
     pub fn parse(line: usize, text: &str) -> Result<Self, ChronicleFault> {
-        read_event(text).map_err(|message| ChronicleFault::new(line, message))
+        serde_json::from_str(text).map_err(|e| ChronicleFault::new(line, without_position(&e)))
     }
-}
-
-/// `t` is taken off before the rest is read as its kind, because serde's `flatten` would let unknown fields through.
-fn read_event(text: &str) -> Result<Event, String> {
-    let mut fields: Map<String, Value> = serde_json::from_str(text).map_err(|e| without_position(&e))?;
-    let t = fields.remove("t").ok_or("missing field `t`")?;
-    Ok(Event {
-        t: f64::deserialize(t).map_err(|e| format!("`t`: {e}"))?,
-        kind: EventKind::deserialize(Value::Object(fields)).map_err(|e| e.to_string())?,
-    })
 }
 
 impl Poll {
@@ -248,11 +239,9 @@ mod tests {
     }
 
     fn parses_every_event_line(chronicle: &str) {
-        chronicle
-            .lines()
-            .enumerate()
-            .skip(1)
-            .for_each(|(index, text)| assert!(Event::parse(index + 1, text).is_ok(), "{:?}", Event::parse(index + 1, text)));
+        chronicle.lines().enumerate().skip(1).for_each(|(index, text)| {
+            Event::parse(index + 1, text).unwrap_or_else(|fault| panic!("{fault}"));
+        });
     }
 
     #[test]
@@ -267,9 +256,9 @@ mod tests {
 
     #[test]
     fn parses_each_kind_with_all_its_fields() {
-        EACH_KIND
-            .iter()
-            .for_each(|text| assert!(Event::parse(1, text).is_ok(), "{:?}", Event::parse(1, text)));
+        EACH_KIND.iter().for_each(|text| {
+            Event::parse(1, text).unwrap_or_else(|fault| panic!("{fault}"));
+        });
     }
 
     #[test]
@@ -304,7 +293,9 @@ mod tests {
             r#"{"t": 9, "kind": "terminal", "actor": "naomi", "path": "assets/s.cast"}"#,
         ]
         .iter()
-        .for_each(|text| assert!(Event::parse(1, text).is_ok(), "{:?}", Event::parse(1, text)));
+        .for_each(|text| {
+            Event::parse(1, text).unwrap_or_else(|fault| panic!("{fault}"));
+        });
     }
 
     #[test]
@@ -381,7 +372,10 @@ mod tests {
 
     #[test]
     fn refuses_a_field_of_the_wrong_type() {
-        assert_refused(r#"{"t": "4", "kind": "typing", "actor": "naomi", "on": true}"#, "`t`: invalid type");
+        assert_refused(
+            r#"{"t": "4", "kind": "typing", "actor": "naomi", "on": true}"#,
+            "invalid type: string \"4\", expected f64",
+        );
         assert_refused(r#"{"t": 4, "kind": "typing", "actor": "naomi", "on": "yes"}"#, "invalid type");
         assert_refused(
             r#"{"t": 8, "kind": "tool_call", "actor": "n", "tool": "a", "summary": "b", "ok": 1}"#,
@@ -392,5 +386,30 @@ mod tests {
     #[test]
     fn refuses_a_missing_t() {
         assert_refused(r#"{"kind": "redaction", "redacts": "m1"}"#, "missing field `t`");
+    }
+
+    #[test]
+    fn refuses_a_duplicate_t() {
+        assert_refused(r#"{"t": 1, "t": 0, "kind": "redaction", "redacts": "m1"}"#, "duplicate field `t`");
+    }
+
+    #[test]
+    fn refuses_a_duplicate_kind() {
+        assert_refused(
+            r#"{"t": 1, "kind": "typing", "kind": "redaction", "redacts": "m1"}"#,
+            "duplicate field `kind`",
+        );
+    }
+
+    #[test]
+    fn refuses_a_duplicate_kind_field() {
+        assert_refused(
+            r#"{"t": 2, "kind": "edit", "replaces": "m1", "text": "secret", "text": "shown"}"#,
+            "duplicate field `text`",
+        );
+        assert_refused(
+            r#"{"t": 0, "kind": "marker", "id": "part-1", "id": "part-2"}"#,
+            "duplicate field `id`",
+        );
     }
 }
