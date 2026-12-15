@@ -73,18 +73,53 @@ pub enum Device {
     Browser,
 }
 
-/// A document's pages: either a PDF `file`, with the `pages` to show (all if empty) and an optional `before`, or a list of `images`.
-/// Exactly one of `file` and `images` is given, and `pages` and `before` only with `file`.
+/// A document's pages: either a PDF `file`, with the `pages` to show (all if left out) and an optional `before`, or a list of
+/// `images`. Exactly one of `file` and `images` is given, and `pages` and `before` only with `file`; neither list may be empty.
+/// Valid by construction: deserialisation is the only way to build one.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "PagesTable")]
 pub struct Pages {
-    pub file: Option<PathBuf>,
-    pub pages: Vec<NonZeroU32>,
-    pub before: Option<PathBuf>,
-    pub images: Vec<PathBuf>,
-    pub r#move: Move,
-    pub callouts: Vec<Callout>,
-    pub seconds: PositiveLength,
+    file: Option<PathBuf>,
+    pages: Vec<NonZeroU32>,
+    before: Option<PathBuf>,
+    images: Vec<PathBuf>,
+    r#move: Move,
+    callouts: Vec<Callout>,
+    seconds: PositiveLength,
+}
+
+impl Pages {
+    /// The PDF the pages come from, when they don't come from `images`.
+    pub fn file(&self) -> Option<&PathBuf> {
+        self.file.as_ref()
+    }
+
+    /// The pages of `file` to show; empty means every page.
+    pub fn pages(&self) -> &[NonZeroU32] {
+        &self.pages
+    }
+
+    /// The PDF this one is compared against, when there is one.
+    pub fn before(&self) -> Option<&PathBuf> {
+        self.before.as_ref()
+    }
+
+    /// The pictures shown as pages, when there is no `file`; empty otherwise.
+    pub fn images(&self) -> &[PathBuf] {
+        &self.images
+    }
+
+    pub fn r#move(&self) -> Move {
+        self.r#move
+    }
+
+    pub fn callouts(&self) -> &[Callout] {
+        &self.callouts
+    }
+
+    pub fn seconds(&self) -> PositiveLength {
+        self.seconds
+    }
 }
 
 /// A `pages` table as written, before the rules on `file` and `images` are checked.
@@ -123,8 +158,12 @@ fn check_pages_source(table: &PagesTable) -> Result<(), String> {
     match (&table.file, &table.images) {
         (Some(_), Some(_)) => Err("a pages scene takes `file` or `images`, not both".to_string()),
         (None, None) => Err("a pages scene needs `file` or `images`".to_string()),
+        (None, Some(images)) if images.is_empty() => Err("a pages scene's `images` can't be empty".to_string()),
         (None, Some(_)) if table.pages.is_some() || table.before.is_some() => {
             Err("`pages` and `before` go only with `file`, not with `images`".to_string())
+        }
+        _ if table.pages.as_ref().is_some_and(Vec::is_empty) => {
+            Err("a pages scene's `pages` can't be empty; leave it out to show every page".to_string())
         }
         _ => Ok(()),
     }
@@ -141,14 +180,29 @@ pub enum Move {
 }
 
 /// A note on a `pages` scene. `at` is `[x, y]`, each from 0 to 1 across and down the page, where it points; without `at` it sits
-/// beside the page.
+/// beside the page. Valid by construction: deserialisation is the only way to build one.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Callout {
-    pub page: NonZeroU32,
-    pub text: String,
+    page: NonZeroU32,
+    text: String,
     #[serde(default, deserialize_with = "point_on_page")]
-    pub at: Option<[f64; 2]>,
+    at: Option<[f64; 2]>,
+}
+
+impl Callout {
+    pub fn page(&self) -> NonZeroU32 {
+        self.page
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Where on the page the note points, `[x, y]` from 0 to 1; `None` when it sits beside the page.
+    pub fn at(&self) -> Option<[f64; 2]> {
+        self.at
+    }
 }
 
 fn point_on_page<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<[f64; 2]>, D::Error> {
@@ -270,24 +324,24 @@ mod tests {
     #[test]
     fn parses_pages_from_a_file() {
         let pages = pages("file = \"b.pdf\"\npages = [1, 3]\nbefore = \"a.pdf\"\nmove = \"zoom\"\n");
-        assert_eq!(pages.file, Some(PathBuf::from("b.pdf")));
-        assert_eq!(pages.pages.iter().map(|page| page.get()).collect::<Vec<_>>(), [1, 3]);
-        assert_eq!(pages.before, Some(PathBuf::from("a.pdf")));
-        assert_eq!(pages.r#move, Move::Zoom);
+        assert_eq!(pages.file(), Some(&PathBuf::from("b.pdf")));
+        assert_eq!(pages.pages().iter().map(|page| page.get()).collect::<Vec<_>>(), [1, 3]);
+        assert_eq!(pages.before(), Some(&PathBuf::from("a.pdf")));
+        assert_eq!(pages.r#move(), Move::Zoom);
     }
 
     #[test]
     fn parses_pages_from_images() {
         let pages = pages("images = [\"1.png\", \"2.png\"]\n");
-        assert_eq!(pages.images, [PathBuf::from("1.png"), PathBuf::from("2.png")]);
-        assert_eq!(pages.r#move, Move::None);
+        assert_eq!(pages.images(), [PathBuf::from("1.png"), PathBuf::from("2.png")]);
+        assert_eq!(pages.r#move(), Move::None);
     }
 
     #[test]
     fn parses_callouts_with_and_without_at() {
         let pages = pages("file = \"a.pdf\"\ncallouts = [{ page = 1, text = \"Here\", at = [0, 1.0] }, { page = 2, text = \"Beside\" }]\n");
         assert_eq!(
-            pages.callouts.iter().map(|callout| callout.at).collect::<Vec<_>>(),
+            pages.callouts().iter().map(Callout::at).collect::<Vec<_>>(),
             [Some([0.0, 1.0]), None]
         );
     }
@@ -310,13 +364,20 @@ mod tests {
     #[test]
     fn refuses_a_field_from_another_kind() {
         [
-            (MAIL, "trim = { a = \"x\" }"),
-            (CHAT, "seconds = 1"),
-            (CARD, "file = \"a.png\""),
-            (TERMINAL, "seconds = 1"),
+            (MAIL, "trim", "{ a = \"x\" }"),
+            (CHAT, "seconds", "1"),
+            (PAGES, "label", "\"x\""),
+            (CARD, "file", "\"a.png\""),
+            (TERMINAL, "seconds", "1"),
+            (STILL, "text", "\"x\""),
         ]
         .iter()
-        .for_each(|(table, field)| assert!(parse(&format!("{table}{field}\n")).is_err(), "accepted `{field}` on:\n{table}"));
+        .for_each(|(table, name, value)| {
+            assert!(
+                refused(&format!("{table}{name} = {value}\n")).contains(&format!("unknown field `{name}`")),
+                "accepted `{name}` on:\n{table}"
+            )
+        });
     }
 
     #[test]
@@ -327,6 +388,16 @@ mod tests {
     #[test]
     fn refuses_pages_with_neither_file_nor_images() {
         assert!(refused("kind = \"pages\"\nseconds = 1\n").contains("needs `file` or `images`"));
+    }
+
+    #[test]
+    fn refuses_pages_with_no_images() {
+        assert!(refused("kind = \"pages\"\nseconds = 1\nimages = []\n").contains("`images` can't be empty"));
+    }
+
+    #[test]
+    fn refuses_an_empty_list_of_pages() {
+        assert!(refused(&format!("{PAGES}pages = []\n")).contains("`pages` can't be empty"));
     }
 
     #[test]
