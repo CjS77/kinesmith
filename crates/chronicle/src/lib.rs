@@ -1,5 +1,6 @@
 //! Chronicle: loads a chronicle into a model that is valid by construction, or reports every fault in it with its line number.
 
+mod asset;
 mod chronicle;
 mod event;
 mod fault;

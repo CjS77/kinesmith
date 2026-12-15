@@ -2,7 +2,10 @@
 
 use std::{fs, io, path::Path};
 
-use crate::{ChronicleFault, Event, Header};
+use crate::{
+    ChronicleFault, Event, Header,
+    asset::{asset_path, check_shape},
+};
 
 /// A whole chronicle, valid by construction: its header, and its events in file order, each with its line number.
 #[derive(Debug)]
@@ -13,9 +16,23 @@ pub struct Chronicle {
 
 impl Chronicle {
     /// Reads the chronicle at `path`. The outer `Err` is the file failing to read (missing, or not UTF-8); the inner one holds
-    /// every fault in the file, sorted by line.
+    /// every fault in the file, sorted by line. Asset paths are checked once every line parses.
     pub fn load(path: impl AsRef<Path>) -> io::Result<Result<Self, Vec<ChronicleFault>>> {
-        fs::read_to_string(path).map(|text| Self::parse(&text))
+        let path = path.as_ref();
+        let folder = path.parent().unwrap_or(Path::new(""));
+        fs::read_to_string(path).map(|text| Self::parse(&text).and_then(|chronicle| chronicle.with_assets_in(folder)))
+    }
+
+    /// Refuses every event whose asset path breaks the shape rule or names no file in `folder`. A path that breaks the shape
+    /// rule is never looked up on disk.
+    fn with_assets_in(self, folder: &Path) -> Result<Self, Vec<ChronicleFault>> {
+        let faults: Vec<_> = self
+            .events
+            .iter()
+            .filter_map(|(line, event)| asset_path(event).map(|path| (*line, path)))
+            .filter_map(|(line, path)| check_shape(line, path).and_then(|()| check_exists(line, folder, path)).err())
+            .collect();
+        if faults.is_empty() { Ok(self) } else { Err(faults) }
     }
 
     pub fn header(&self) -> &Header {
@@ -54,6 +71,15 @@ fn split_header(text: &str) -> (&str, impl Iterator<Item = (usize, &str)>) {
     let body = text.strip_suffix('\n').unwrap_or(text);
     let (header, rest) = body.split_once('\n').map_or((body, None), |(header, rest)| (header, Some(rest)));
     (header, (2..).zip(rest.into_iter().flat_map(|rest| rest.split('\n'))))
+}
+
+/// Refuses an asset path that names no file, relative to the chronicle's folder.
+fn check_exists(line: usize, folder: &Path, path: &str) -> Result<(), ChronicleFault> {
+    if folder.join(path).is_file() {
+        Ok(())
+    } else {
+        Err(ChronicleFault::new(line, format!("the asset \"{path}\" does not exist")))
+    }
 }
 
 /// Refuses an empty line, and parses any other.
@@ -143,6 +169,37 @@ mod tests {
     #[test]
     fn an_empty_file_is_a_fault_on_line_1() {
         assert_eq!(fault_lines(""), [1]);
+    }
+
+    /// Writes a chronicle with `lines` into a fresh folder holding `assets/a.pdf`, and returns the chronicle's path.
+    fn on_disk(name: &str, lines: &[&str]) -> std::path::PathBuf {
+        let folder = std::env::temp_dir().join(format!("kinesmith-chronicle-{name}-{}", std::process::id()));
+        fs::create_dir_all(folder.join("assets")).unwrap();
+        fs::write(folder.join("assets/a.pdf"), "").unwrap();
+        let path = folder.join("c.chronicle.jsonl");
+        fs::write(&path, chronicle(lines)).unwrap();
+        path
+    }
+
+    fn file_at(path: &str) -> String {
+        format!(r#"{{"t": 2, "kind": "file", "actor": "ana", "path": "{path}", "mime": "application/pdf"}}"#)
+    }
+
+    #[test]
+    fn refuses_each_bad_asset_path_on_its_line() {
+        let lines = [
+            file_at("assets/a.pdf"),
+            file_at("/tmp/a.pdf"),
+            file_at("other/a.pdf"),
+            file_at("assets/../a.pdf"),
+            r#"{"t": 3, "kind": "terminal", "actor": "ana", "path": "assets/missing.cast"}"#.to_string(),
+        ];
+        let lines: Vec<_> = [HEADER].into_iter().chain(lines.iter().map(String::as_str)).collect();
+        let path = on_disk("bad-assets", &lines);
+        let faults = Chronicle::load(&path).unwrap().unwrap_err();
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+        assert_eq!(faults.iter().map(|f| f.line).collect::<Vec<_>>(), [3, 4, 5, 6]);
+        assert!(faults[3].message.contains("assets/missing.cast"));
     }
 
     #[test]
