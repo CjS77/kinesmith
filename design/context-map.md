@@ -1,0 +1,251 @@
+# kinesmith: context map
+
+|            |                                                                                                      |
+|------------|------------------------------------------------------------------------------------------------------|
+| **Status** | Draft 0.1, 2026-12-15. Drawn from the spec, the mission, the two schemas, the glossary and the epics |
+
+This file lists kinesmith's bounded contexts, where each one lives in the repo, and how the contexts that talk to each other are
+related. Terms are the glossary's (`design/glossary.md`), which groups its entries by the context that owns them. This file says how
+the contexts fit together, not how any one of them works inside.
+
+**Patterns** are Evans's, from *Domain-Driven Design*:
+
+- **Published language (PL):** a documented, versioned format that both sides read and write.
+- **Conformist (CF):** the downstream context uses the upstream context's model as it is, with no translation.
+- **Customer/supplier (C/S):** the downstream context (the customer) states what it needs, and the upstream context (the supplier)
+  delivers it.
+- **Anti-corruption layer (ACL):** a translation layer that keeps an outside system's model out of ours.
+
+**Upstream and downstream.** Upstream is the side whose model the other side depends on. Arrows point downstream.
+
+---
+
+## 1. The contexts
+
+### Chronicle
+
+- **Job:** loads a chronicle into a model that is valid by construction, or reports every fault in it with its line number.
+- **Owns:** the glossary's Chronicle section: chronicle, header, event, event kind (all ten), id, anchor, marker, actor, conversation,
+  asset, reference and chronicle time.
+- **Lives in:** `crates/chronicle`, package `kinesmith-chronicle`.
+
+### Storyboard
+
+- **Job:** loads a storyboard and checks it, by itself, against its chronicle and against the files it names, reporting every fault
+  with its scene and field.
+- **Owns:** the glossary's Storyboard section: storyboard, print, layout, voice, pace, idle limit, scene, scene kind (all six),
+  narration, chapter, transition (all four kinds), viewer, device, trim, tap, callout and music cue.
+- **Lives in:** `crates/storyboard`, package `kinesmith-storyboard`.
+
+### Running order
+
+- **Job:** works out the timing of one print from a checked chronicle and storyboard and each clip's length, as pure logic with no I/O.
+- **Owns:** the glossary's Running order section: running order, video time, length, scene length, pacing and skip.
+- **Lives in:** `crates/running-order`, package `kinesmith-running-order`.
+
+### Player
+
+- **Job:** draws the frame for any video time from the chronicle, the running order and the assets, with no timers and no wall clock.
+- **Owns:** the glossary's Player section: player, preview, file chip, poll panel, skip chip, streamed edit and touch.
+- **Lives in:** `player/`, the TypeScript player. It is not a Rust crate.
+
+### Frame stepper
+
+- **Job:** turns the player into frames: one 2x screenshot for each frame of the print, 30 to a second.
+- **Owns:** the glossary's Frame stepper section: frame and frame stepper.
+- **Lives in:** `crates/frame-stepper`, package `kinesmith-frame-stepper`.
+
+### Speech
+
+- **Job:** turns each scene's narration into a clip in the storyboard's voice through the speech provider, and makes the captions.
+- **Owns:** the glossary's Speech section: clip, caption, speech provider and project settings.
+- **Lives in:** `crates/speech`, package `kinesmith-speech`.
+
+### Assembly
+
+- **Job:** joins the frames and clips with ffmpeg into the print's outputs.
+- **Owns:** the glossary's Assembly section: render, output, master, web, vertical, poster, thumbnail, captions file and chapters file.
+- **Lives in:** `crates/assembly`, package `kinesmith-assembly`.
+
+### The `kinesmith` CLI: the application layer
+
+- **Job:** wires the contexts together behind `kinesmith check`, `kinesmith preview` and `kinesmith render`, and holds no domain logic.
+- **Owns:** no glossary terms. Each command is listed in the glossary with the context whose work it starts.
+- **Lives in:** `crates/kinesmith`, package `kinesmith`, which builds the `kinesmith` binary.
+
+### Licensing (later)
+
+- **Job:** the watermark, the license that switches it off, and `kinesmith verify`, which reads it back.
+- **Owns:** the glossary's Licensing section: community edition, community notice, license, license terms, verify and watermark.
+- **Lives in:** no crate yet. EP-14 adds it, following the same convention as the other Rust contexts.
+
+---
+
+## 2. Where they live
+
+The workspace ticket creates these, and nothing else. Each Rust context is a library crate; the CLI is the one binary crate.
+
+| Context           | Directory              | Package                   | Kind                         |
+|-------------------|------------------------|---------------------------|------------------------------|
+| Chronicle         | `crates/chronicle`     | `kinesmith-chronicle`     | Rust library                 |
+| Storyboard        | `crates/storyboard`    | `kinesmith-storyboard`    | Rust library                 |
+| Running order     | `crates/running-order` | `kinesmith-running-order` | Rust library                 |
+| Frame stepper     | `crates/frame-stepper` | `kinesmith-frame-stepper` | Rust library                 |
+| Speech            | `crates/speech`        | `kinesmith-speech`        | Rust library                 |
+| Assembly          | `crates/assembly`      | `kinesmith-assembly`      | Rust library                 |
+| Application layer | `crates/kinesmith`     | `kinesmith`               | Rust binary, `kinesmith`     |
+| Player            | `player/`              | `kinesmith-player` (npm)  | TypeScript, already in place |
+| Licensing         | none yet               | none yet                  | Later (EP-14)                |
+
+**Crate dependencies follow the arrows.** A crate may depend only on crates upstream of it:
+
+| Crate                     | May depend on                                                            |
+|---------------------------|--------------------------------------------------------------------------|
+| `kinesmith-chronicle`     | none                                                                     |
+| `kinesmith-storyboard`    | `kinesmith-chronicle`                                                    |
+| `kinesmith-running-order` | `kinesmith-chronicle`, `kinesmith-storyboard`                            |
+| `kinesmith-speech`        | `kinesmith-storyboard`, `kinesmith-running-order`                        |
+| `kinesmith-frame-stepper` | `kinesmith-running-order`                                                |
+| `kinesmith-assembly`      | `kinesmith-running-order`, `kinesmith-speech`, `kinesmith-frame-stepper` |
+| `kinesmith`               | every crate above                                                        |
+
+Speech and the running order each use something of the other's: the running order needs each clip's length, and speech needs each
+scene's start for its captions. The running order takes the lengths as its own `Length`, handed in by the CLI, so it never depends on
+the speech crate and the crate graph has no cycle.
+
+---
+
+## 3. The relationships
+
+Upstream on the left, downstream on the right.
+
+| Upstream                      | Downstream    | Pattern | What passes between them                                      |
+|-------------------------------|---------------|---------|---------------------------------------------------------------|
+| Recorders (outside kinesmith) | Chronicle     | PL      | The chronicle format, `schema/chronicle.md`                   |
+| Chronicle                     | Storyboard    | CF      | The chronicle model: ids, actors, conversations, events       |
+| Chronicle                     | Running order | CF      | Events and their chronicle times                              |
+| Storyboard                    | Running order | CF      | Scenes, pace, transitions, chapters and `thumbnail_s`         |
+| Speech                        | Running order | C/S     | Each scene's clip length                                      |
+| Storyboard                    | Speech        | CF      | Each scene's narration, and the voice                         |
+| Running order                 | Speech        | CF      | Each scene's start in video time, for its captions            |
+| Chronicle                     | Player        | PL      | The chronicle format, and the assets it names                 |
+| Running order                 | Player        | PL      | The running order's JSON form                                 |
+| Running order                 | Frame stepper | CF      | The print's length, so the video time of every frame          |
+| Player                        | Frame stepper | C/S     | A page that sets the video time and says when it has drawn    |
+| Running order                 | Assembly      | CF      | Where each clip sits, and the chapters' and thumbnail's times |
+| Speech                        | Assembly      | C/S     | Clips and captions                                            |
+| Frame stepper                 | Assembly      | C/S     | Frames                                                        |
+| Chrome DevTools Protocol      | Frame stepper | ACL     | Commands to set the video time and take a screenshot          |
+| Speech provider               | Speech        | ACL     | Speech for a text in a voice                                  |
+| ffmpeg                        | Assembly      | ACL     | Command lines out, encoded files and failures back            |
+
+**Why each one is so:**
+
+- **Recorders to chronicle: published language.** Recorders are other programs that kinesmith knows nothing of (mission: "not tied to
+  any one source"). A documented format with a version (`kinesmith = 1`) lets any of them write a chronicle without kinesmith knowing it.
+- **Chronicle to storyboard: conformist** (decided). The storyboard uses the chronicle's model as it is, because that model is fixed by
+  the chronicle's published language, which serves recorders first. The chronicle never changes shape to suit a storyboard: facts and
+  telling stay separate (mission, principle 1).
+- **Chronicle and storyboard to running order: conformist.** The running order reads both models as they are, for the same reason: each
+  is fixed by its own file format.
+- **Speech to running order: customer/supplier.** The running order is the customer: a scene is held until its narration has finished,
+  so it needs each clip's length, and speech must measure and hand it over. Until speech can, EP-4 uses a stand-in estimate.
+- **Storyboard to speech: conformist.** Speech takes the narration and the voice as the storyboard states them.
+- **Running order to speech: conformist.** Captions are in step with their clips, so speech places them at the scene times the running
+  order gives.
+- **Chronicle to player: published language.** The player reads the chronicle and its assets in the published format, so the same facts
+  don't need a second format.
+- **Running order to player: published language.** The running order's JSON is the contract between the Rust side and the player. It
+  crosses a language boundary and is read by both preview and render, so it is documented and versioned.
+- **Running order to frame stepper: conformist.** The frame stepper captures every frame of the print's length, and takes that length
+  as the running order gives it.
+- **Player to frame stepper: customer/supplier.** The frame stepper is the customer: it needs a page that draws the frame for a video
+  time it sets, and says when that frame is ready to capture. The player provides this (EP-5) for the frame stepper (EP-11).
+- **Running order to assembly: conformist.** Assembly places clips, chapters and the thumbnail at the times the running order gives.
+- **Speech and frame stepper to assembly: customer/supplier.** Assembly is the customer of both: the outputs it must write (spec §6)
+  decide what frames and clips it needs.
+- **The anti-corruption layers.** Each outside system is behind a translation layer in the context that uses it, so the rest of
+  kinesmith speaks in frames, clips and outputs, never in that system's terms:
+  - the **Chrome DevTools Protocol**, in the frame stepper: the rest of the code speaks in frames and video times, not protocol
+    messages;
+  - the **speech provider**, in speech: the rest of kinesmith asks for a narration in a voice and gets a clip;
+  - **ffmpeg**, in assembly: kinesmith builds the command lines and reads ffmpeg's failures back as its own.
+- **The CLI.** The CLI isn't related to the contexts in Evans's sense; it calls each context, and passes each one's results to the next.
+- **Licensing (later).** Licensing will be upstream of the player, which draws the watermark, and of assembly, which writes the
+  license or the community notice into each output's metadata. Its relations are drawn when EP-14 starts.
+
+### 3.1 Faults: each context keeps its own
+
+**Decided: there is no shared kernel for faults.** A fault is a problem found while checking, plus where it was found. Each context
+that checks has its own fault type: `ChronicleFault` in the chronicle and `StoryboardFault` in the storyboard. They share a word and
+nothing else: a chronicle fault is placed by a line number, and a storyboard fault by a scene and a field. A shared kernel would tie
+both contexts to one type for no gain. The CLI reports both kinds.
+
+kinesmith has no shared kernel anywhere. Where a downstream context uses an upstream context's value types, such as `ChronicleTime`,
+`VideoTime` and `Length`, it uses them as a conformist, and only the owning context changes them.
+
+**Recommendation, not decided: keep "fault", don't use "error".** Two reasons:
+
+- **They are different things.** A check finds every fault in one run and reports them all (EP-2, EP-3): a fault is a finding, kept
+  in a list. A Rust `Error` is an operation failing, usually stopping at the first. kinesmith will have errors in that sense too, such
+  as Chrome not being found (EP-11) or ffmpeg lacking an encoder (EP-13). If both were "error", a problem in the user's chronicle and a
+  problem running kinesmith would share one word.
+- **One name per concept.** The glossary gives each concept one name. "Fault" is free to mean the finding alone, and "error" keeps its
+  usual Rust meaning.
+
+The cost is that "fault" is less familiar than "error" to someone reading `kinesmith check`'s output.
+
+---
+
+## 4. Diagram
+
+Arrows point downstream. The CLI calls every context and is left out.
+
+```mermaid
+flowchart LR
+    rec(["Recorders (outside)"])
+    cdp(["Chrome DevTools Protocol (outside)"])
+    prov(["Speech provider (outside)"])
+    ffm(["ffmpeg (outside)"])
+
+    chr[Chronicle]
+    stb[Storyboard]
+    ro[Running order]
+    spe[Speech]
+    ply[Player]
+    fs[Frame stepper]
+    asm[Assembly]
+    lic[Licensing, later]
+
+    rec -->|PL: chronicle format| chr
+    chr -->|CF| stb
+    chr -->|CF| ro
+    stb -->|CF| ro
+    stb -->|CF| spe
+    spe -->|C/S: clip lengths| ro
+    ro -->|CF: scene times| spe
+    chr -->|PL: chronicle format| ply
+    ro -->|PL: running order JSON| ply
+    ro -->|CF| fs
+    ply -->|C/S: set video time, ready| fs
+    ro -->|CF| asm
+    spe -->|C/S: clips, captions| asm
+    fs -->|C/S: frames| asm
+    cdp -->|ACL| fs
+    prov -->|ACL| spe
+    ffm -->|ACL| asm
+    lic -.->|later| ply
+    lic -.->|later| asm
+```
+
+---
+
+## 5. Not yet placed
+
+These need deciding in the epics named; each changes a relation above.
+
+- **How the player gets the storyboard's scene content,** such as a card's text, a chat scene's viewer and device, and a pages
+  scene's callouts. The running order is pure timing, and the player reads only the chronicle and the running order. EP-4 and EP-5
+  must decide whether the running order carries them or the player reads them from somewhere else.
+- **Turning PDF pages into pictures** (EP-9) has no owning context yet. If it uses an outside program, such as `pdftoppm`, that program
+  needs an anti-corruption layer in whichever context owns it.
