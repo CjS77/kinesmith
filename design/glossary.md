@@ -1,0 +1,248 @@
+# kinesmith: glossary
+
+|            |                                                                                     |
+|------------|-------------------------------------------------------------------------------------|
+| **Status** | Draft 0.1, 2026-12-15. Drawn from the spec, the mission, the two schemas and the epics |
+
+This file names things for kinesmith, in docs and in code alike. A new concept enters here before it enters the code.
+
+**How to read it.**
+
+- Each entry gives the term as it is spelled in files and code, its meaning, and where it is defined.
+- Entries are grouped by the bounded context that owns them, and are alphabetical within each group.
+- "not: ..." lists words the sources also use for the same concept. Don't use them.
+- A term marked *(proposed)* is not yet in the spec or the schemas.
+- Where one word has two meanings, the entry names the meaning in brackets, e.g. `title` (chronicle).
+
+**Sources**, as cited in the "Defined in" column:
+
+| Cited as         | File                                                                                    |
+|------------------|-----------------------------------------------------------------------------------------|
+| spec §n          | `design/kinesmith-spec.md`                                                              |
+| mission          | `design/mission.md`                                                                     |
+| chronicle §n     | `schema/chronical.md` (the file name is misspelled; see [Clashes](#clashes-and-proposals)) |
+| storyboard §n    | `schema/storyboard.md`                                                                  |
+| EP-n             | The epic of that number on the board                                                    |
+
+**Two clocks, two words.** kinesmith keeps two clocks apart. **Chronicle time** is the time of what happened; a span of it is a
+**duration**. **Video time** is the time of the video; a span of it is a **length**. "Duration" never means a span of video, and
+"length" never means a span of what happened.
+
+---
+
+## Chronicle
+
+The account of what happened, and the published language between a recorder and kinesmith.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| actor: `actor`, `actors` / `Actor`, `ActorId` | Anyone who does anything in the chronicle. The header's `actors` maps an actor id to the actor; an event's `actor` names who did it. | chronicle §1.1, §1.2 |
+| anchor / `Anchor` | A marker id or event id that a storyboard names (in `from`, `to`, `tap` or `trim`). A storyboard should anchor on markers where it can, so it survives a new recording. | chronicle §1.4; spec §1 |
+| asciicast | asciinema's recording format: a header line, then one JSON event per line. A `terminal` event and a `terminal` scene each point at one in `assets/`. | spec §2 |
+| asset: `assets/` / `Asset` | A file the chronicle refers to by path, kept in the `assets/` folder beside it. The chronicle holds paths, never bytes. | spec §3; chronicle §1.3 |
+| `attached_to` | A `file` event's optional reference to a message: the file belongs to that message, as a mail's attachment or a picture sent with a message's text. Without it the file stands alone. | chronicle §1.3 |
+| `avatar` | An actor's optional picture, a path in `assets/`. Initials are drawn when it is left out. | chronicle §1.1 |
+| check: `kinesmith check` | The command that loads a chronicle or a storyboard and reports every fault with its line number, or the scene and field. Not: verification. | spec §5; EP-2, EP-3 |
+| chronicle: `<name>.chronicle.jsonl` / `Chronicle` | The account of what happened: a header line, then one event per line, in time order. Recorded by a program, written by hand, or both. Not: chronical. | spec §3; chronicle §1; mission |
+| chronicle time: `t` / `ChronicleTime` | Seconds from the header's `started`. Every event has one, and it never goes backwards. Not to be confused with video time. | chronicle §1.2 |
+| conversation: `conversation`, `conversations` / `Conversation`, `ConversationId` | A place where things are said, such as a chat or a mailbox. The header's `conversations` maps an id to a conversation; an event's `conversation` names where it happened, and may be left out when there is only one. Whether it is drawn as chat or mail is the scene's choice. | chronicle §1.1, §1.2 |
+| duration: `duration_s` (chronicle) | The chronicle's span in chronicle time. The last event's `t` if left out. A card shows it as `{duration}`. | chronicle §1.1 |
+| `duration_s` (tool call) | How long a `tool_call` ran, in chronicle time, ending at its `t`. Optional. | chronicle §1.3 |
+| `edit` / `Edit` | An event kind: a new whole text for a message, given in `text`. It always names the first message in `replaces`, never an earlier edit. Drawn as a streamed edit. | chronicle §1.3; spec §8 |
+| event / `Event` | Every line of a chronicle after the header: something that happened at a chronicle time `t`. Not: line (a line is a place in the file, used in fault reports). | chronicle §1, §1.2 |
+| event kind: `kind` / `EventKind` | What sort of event a line is. One of ten: `marker`, `message`, `edit`, `redaction`, `typing`, `poll`, `poll_answer`, `file`, `tool_call`, `terminal`. Any other kind is refused at load. | chronicle §1.3; spec §3 |
+| `file` / `File` | An event kind: a file put into a conversation. Fields: `path`, `mime`, `name` (optional) and `attached_to` (optional). | chronicle §1.3 |
+| `handle` | An actor's optional address or number, shown with the name, such as `+351 912 345 678`. | chronicle §1.1 |
+| header / `Header` | Line 1 of a chronicle: its format version, `title`, `started`, `time_zone`, `duration_s`, `actors` and `conversations`. | chronicle §1.1; spec §3 |
+| id: `id` / `EventId` | An event's name, unique in the file: letters, digits, `.`, `-` and `_`. Needed on a marker, a poll and anything referred to. A recorder names ids for their place in the session (`turn-2.reply`), never by copying a source system's own ids. | chronicle §1.2, §1.4 |
+| `kinesmith` (chronicle) | The header field giving the chronicle format's version: `1`. | chronicle §1.1 |
+| `label` (marker) | A marker's optional title, the default title of a chapter that starts there. | chronicle §1.3 |
+| marker: `marker` / `Marker` | An event kind that marks a point in the chronicle and draws nothing. It always has an id, belongs to no conversation, and is what storyboards anchor on. It comes from asciinema's `m` events; see [Clashes](#clashes-and-proposals) for how it differs. | chronicle §1.3, §1.4; spec §2 |
+| `message` / `Message` | An event kind: something an actor says in a conversation. Fields: `text`, `subject` (optional) and `reply_to` (optional). | chronicle §1.3 |
+| `mime` | A `file` event's media type. An image type is drawn as a picture in the bubble; any other as a file chip. | chronicle §1.3; spec §8 |
+| `name` (actor) | The name shown for an actor. | chronicle §1.1 |
+| `name` (file) | The name shown on a file's chip. The path's file name if left out. | chronicle §1.3 |
+| `ok` | Whether a `tool_call` worked: true or false. | chronicle §1.3 |
+| `on` | Whether a `typing` event starts (true) or stops (false) the actor typing. | chronicle §1.3 |
+| `option` | A `poll_answer`'s chosen option, word for word one of its poll's `options`. | chronicle §1.3 |
+| `options` | A `poll`'s answers to choose from: two or more different strings. | chronicle §1.3 |
+| `path` | Where a `file` or `terminal` event's file is, inside `assets/`. | chronicle §1.3 |
+| `poll` (event kind) / `Poll` | An event kind: a question put to a conversation, with `question` and `options`. Always has an id. Not: approval (an approval is one use of a poll). | chronicle §1.3; spec §8 |
+| `poll` (field) | A `poll_answer`'s reference to its poll's id. | chronicle §1.3 |
+| `poll_answer` / `PollAnswer` | An event kind: an actor's answer to a poll, naming `poll` and `option`. Has an `actor` but no `conversation`; it is in its poll's. | chronicle §1.3 |
+| `question` | A `poll`'s question. | chronicle §1.3 |
+| `redaction` / `Redaction` | An event kind: removes a message, file or poll, named in `redacts`. | chronicle §1.3 |
+| `redacts` | A `redaction`'s reference to the message, file or poll it removes. | chronicle §1.3 |
+| reference | A field whose value is the id of an earlier event: `replaces`, `redacts`, `poll`, `reply_to`, `attached_to`. | chronicle §1.2 |
+| `replaces` | An `edit`'s reference to the first message it replaces. | chronicle §1.3 |
+| `reply_to` | A `message`'s optional reference to the message it answers. | chronicle §1.3 |
+| `started` | The header's RFC 3339 time, in UTC, of chronicle time 0. | chronicle §1.1 |
+| `subject` | A message's optional subject line, used when it is drawn as a mail. | chronicle §1.3 |
+| `summary` | A `tool_call`'s one-line account of what was run. | chronicle §1.3 |
+| `terminal` (event kind) / `Terminal` | An event kind: a terminal session, recorded as an asciicast at `path`. Its `t` is when the session began. | chronicle §1.3 |
+| `text` (message) | A `message`'s or an `edit`'s text, in Markdown: paragraphs, emphasis, code, lists, links and tables. HTML in it is shown as text, not obeyed. | chronicle §1.3 |
+| `time_zone` | The header's IANA zone that clock times are shown in. UTC if left out. | chronicle §1.1 |
+| `title` (chronicle) | What the chronicle is an account of. | chronicle §1.1 |
+| `title` (conversation) | The name shown in the device's title bar. | chronicle §1.1 |
+| `tool` | The name of the tool a `tool_call` ran, such as `shell`. | chronicle §1.3 |
+| `tool_call` / `ToolCall` | An event kind: a tool run by an actor, with `tool`, `summary`, `ok` and an optional `duration_s`. Its `t` is when it returned. | chronicle §1.3 |
+| `typing` / `Typing` | An event kind: an actor starts or stops typing, given by `on`. | chronicle §1.3 |
+
+## Storyboard
+
+How one print tells a chronicle: its layout, its scenes in order, and their narration.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| `before` | A `pages` scene's earlier version of `file`. Each page is shown as it was, then as it is. | storyboard §3 |
+| callout: `callouts` / `Callout` | A note on a `pages` scene: `{ page, text, at }`. `at` is `[x, y]`, each 0 to 1 across and down the page, where it points; without `at` it sits beside the page. | storyboard §3 |
+| `card` / `Card` | A scene kind: text on its own, for title and end cards, lasting `seconds`. Its `text` may hold `{duration}` and `{length}`. | storyboard §3; spec §4 |
+| chapter: `chapter` / `Chapter` | A named part of the print. A scene with `chapter = "..."` starts one. Chapters are listed in the chapters file and may bound a music cue. | storyboard §2; spec §4 |
+| `chat` / `Chat` | A scene kind: a range of one conversation drawn as bubbles on a device. Fields: `conversation`, `from`, `to`, `viewer`, `device`, `trim`, `tap`. | storyboard §3; spec §4, §8 |
+| `chronicle` (field) | The storyboard's path to its chronicle, relative to the storyboard. | storyboard §1 |
+| `conversation` (scene) | The conversation a `chat` or `mail` scene draws. May be left out when the chronicle has one. | storyboard §3 |
+| `cut` (transition) | A transition kind: a hard change, with no fields. The default when a scene gives no transition. Only this meaning of "cut" is used; see [Clashes](#clashes-and-proposals). | storyboard §4; spec §4 |
+| device: `device` / `Device` | What a `chat` or `mail` scene is drawn on: `"phone"` (the default), `"tablet"` or `"browser"`. It belongs to the scene's viewer. Set for the storyboard, and per scene. | storyboard §1, §3; spec §8 |
+| `direction` (music) | A music cue's note in words on how the track sits in the mix. kinesmith doesn't read it. Not: director's note. | storyboard §1; spec §4 |
+| `direction` (slide) | Which way a `slide` moves: `"left"`, `"right"`, `"up"` or `"down"`. | storyboard §4 |
+| `{duration}` | A placeholder in a card's `text`, filled with the chronicle's duration. | storyboard §3; spec §4 |
+| `duration_s` (transition) | How long a `fade`, `slide` or `zoom` plays. A span of video time; see [Clashes](#clashes-and-proposals). | storyboard §4 |
+| `factor` | A `zoom`'s scale at its small end, between 0 and 1. | storyboard §4 |
+| `fade` / `Fade` | A transition kind: from black on the way in, to black on the way out, over `duration_s`. | storyboard §4 |
+| `file` (music) | A music cue's sound file. | storyboard §1 |
+| `file` (scene) | The file a scene shows: a PDF for `pages`, an asciicast for `terminal`, a picture for `still`. | storyboard §3 |
+| `from`, `to` (music) | Where a music cue starts and ends: `"start"`, `"end"` or a chapter's name. | storyboard §1 |
+| `from`, `to` (scene) | The range a `chat` or `mail` scene draws: each a marker's or event's id, both ends included. | storyboard §3 |
+| idle limit: `idle_limit_s` | In `[pace]`: waits longer than this many seconds of chronicle time are skipped. None are if left out. From asciicast's `idle_time_limit`. | storyboard §1; spec §2, §4 |
+| `images` | A `pages` scene's list of pictures, such as a deck's slides, shown in order in place of a PDF. | storyboard §3 |
+| `kinesmith` (storyboard) | The storyboard field giving the storyboard format's version: `1`. | storyboard §1 |
+| `label` (still) | A `still` scene's optional text, drawn with the picture. | storyboard §3 |
+| layout: `layout` / `Layout` | The print's shape: `"16:9"` or `"9:16"`. Each has its own stylesheet; a 9:16 print is rendered, not cropped from a 16:9 one. | storyboard §1; spec §5, §6 |
+| `{length}` | A placeholder in a card's `text`, filled with the print's length. | storyboard §3; spec §4 |
+| `mail` / `Mail` | A scene kind: a range of one conversation drawn as a thread of mails with sender, subject and attachments. Fields as `chat`, without `trim`. | storyboard §3; spec §4 |
+| `move` | How a `pages` scene moves over its pages: `"none"` (the default), `"pan"` or `"zoom"`. Not a transition. | storyboard §3 |
+| music cue: `[[music]]` / `MusicCue` | A sound file mixed under the print, with `file`, `from`, `to` and `direction`. The music itself is made elsewhere. | storyboard §1; spec §4 |
+| narration: `narration` / `Narration` | The text spoken over a scene in the storyboard's voice; captions are made from it. Not: narration line, line. | storyboard §2; spec §4 |
+| `overlap_s` | How long a `zoom` plays its two scenes on stage together before growing or shrinking. 0 if left out. | storyboard §4 |
+| pace: `[pace]` / `Pace` | The storyboard's table of pacing settings: `idle_limit_s` and `show_skips`. | storyboard §1; spec §4 |
+| `pages` (field) | The page numbers of a PDF a `pages` scene shows. All of them if left out. | storyboard §3 |
+| `pages` (scene kind) / `Pages` | A scene kind: a document's pages, from a PDF or `images`, with `before`, `move`, `callouts`, lasting `seconds`. | storyboard §3; spec §4 |
+| `position` | Where a `zoom`'s small scene sits: `"center"`, a side, or a corner such as `"bottom-right"`. | storyboard §4 |
+| print / `Print` *(proposed)* | One video made from a chronicle by one storyboard, such as a 75-second marketing print or a vertical print. Not: cut, clip, version. | mission (as "cut"); spec intro |
+| scene: `[[scene]]` / `Scene` | One part of a storyboard, shown in order. Every scene has a `kind` and may have `narration`, `chapter`, `transition_in`, `transition_out` and `thumbnail_s`. | storyboard §2 |
+| scene kind: `kind` / `SceneKind` | What a scene shows. One of six: `chat`, `mail`, `pages`, `terminal`, `card`, `still`. | storyboard §3; spec §4 |
+| `seconds` | How long a `card`, `still` or `pages` scene lasts, in video time. | storyboard §2, §3 |
+| `show_skips` | In `[pace]`: whether a skip chip is drawn at each skip. True if left out. | storyboard §1 |
+| `slide` / `Slide` | A transition kind: the scene moves in or out in `direction` over `duration_s`. | storyboard §4 |
+| `still` / `Still` | A scene kind: one picture, such as a screenshot, with an optional `label`, lasting `seconds`. | storyboard §3 |
+| storyboard: `<print>.storyboard.toml` / `Storyboard` | How to tell a chronicle: one TOML file naming its chronicle, layout, voice, pace, scenes and music cues. Each storyboard makes one print. | storyboard §1; spec §4 |
+| tap: `tap` | The id of a file or message the viewer touches as a `chat` or `mail` scene ends, leading into the next scene. Drawn as a touch. | storyboard §3; spec §8 |
+| `terminal` (scene kind) / `Terminal` | A scene kind: an asciicast `file`, played through asciinema-player. | storyboard §3; spec §2, §4 |
+| `text` (card) | A card's text. May hold `{duration}` and `{length}`. | storyboard §3 |
+| `thumbnail_s` | Seconds into its scene of the thumbnail frame. On one scene only. | storyboard §2 |
+| transition: `transition_in`, `transition_out` / `Transition` | How a scene arrives (in) or leaves (out): an inline table whose `kind` is `cut`, `fade`, `slide` or `zoom`. A cut if left out. Where two scenes meet, the first's out plays, then the second's in. | storyboard §2, §4; spec §4 |
+| trim: `trim` | In a `chat` scene, a map from a message's id to the text shown in its place, from the start; its edits aren't drawn. The chronicle is never edited for a short print. Not: trimming. | storyboard §3; spec §4 |
+| viewer: `viewer` | The actor whose device a `chat` or `mail` scene is drawn on. Their messages sit on the right and only their touches are drawn. Needed. | storyboard §3; spec §8 |
+| voice: `voice` | The name of a voice in the project settings that speaks the storyboard's narration. Needed when any scene has narration. | storyboard §1; spec §4 |
+| `zoom` (transition) / `Zoom` | A transition kind: the scene starts (in) or ends (out) at `factor` of its size at `position`, over the scene next to it, for `overlap_s`, then grows or shrinks over `duration_s`. It overrides the neighbouring scene's transition. | storyboard §4; spec §4 |
+
+## Running order
+
+Pure timing: how a checked chronicle and storyboard, with each clip's length, become the times of the video.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| length / `Length` | A span of video time: a scene's, a transition's, or the whole print's. A card shows the print's as `{length}`. Not: duration. | storyboard §3; EP-4 |
+| pacing | Applying a storyboard's `[pace]` to a scene's events: cutting each wait longer than the idle limit down to it. | spec §2, §4; EP-4 |
+| running order / `RunningOrder` *(proposed)* | The timing of one print. For every scene: its start and end in video time, how chronicle time maps to video time inside it, and where its skips fall; also when transitions, chapters and the thumbnail happen. Written as a small versioned JSON document, the contract between the Rust side and the player. | EP-4 |
+| scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration has finished. | storyboard §2 |
+| skip / `Skip` | A wait in chronicle time longer than the idle limit, cut down to it in video time. Each skip keeps the duration that really passed, for the skip chip. Not: time-skip. | storyboard §1; spec §2; EP-4 |
+| video time: `t` / `VideoTime` | Seconds from the start of the print. The player draws the frame for a video time. Not to be confused with chronicle time. | spec §1, §5; EP-4 |
+
+## Player
+
+The HTML page that draws the frame for any video time.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| file chip | How a non-image file is drawn: an icon for its type and its name. A file `attached_to` a message is drawn inside that message's bubble, or as that mail's attachment. | spec §8 |
+| player | HTML, CSS and TypeScript with no framework, which draws the frame for a video time `t` from the chronicle, the running order and the assets, with no timers and no wall clock. The same page serves preview and render. | spec §1, §5; EP-5 |
+| poll panel *(proposed)* | How a poll is drawn: its question, then one button per option. When its `poll_answer` arrives, the chosen option fills and the others dim. Not: poll card (a card is a scene kind). | spec §8 |
+| preview: `kinesmith preview` | The command that serves the player with a time slider, to look at a print without rendering it. | spec §5; EP-5 |
+| skip chip | A chip drawn at a skip, showing the duration that really passed. Drawn when `show_skips` is on. | storyboard §1; spec §4 |
+| streamed edit | How an `edit` is drawn: the message's text is replaced in place at the edit's time, with no "edited" tag and nothing struck out; the bubble resizes. A run of edits reads as a reply being written. | spec §8 |
+| touch / `Touch` | A blue ripple drawn where the viewer touches the screen: the send button when they send, the option when they answer a poll, and the chip or message named in `tap`. Nobody else's touches are drawn. Not: hotspot, ripple. | spec §8 |
+
+## Frame stepper
+
+Turns the player into pictures, one frame at a time.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| frame | One picture of the print: a 2x screenshot of the player at one video time, 30 to a second. | spec §5 |
+| frame stepper | Opens the player once in headless Chrome, sets `t` for each frame at 30 fps, and takes a 2x screenshot over the DevTools protocol. | spec §5; EP-11 |
+
+## Speech
+
+Turns narration into sound and captions.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| caption / `Caption` | A scene's narration shown as text in step with its clip, written as `.srt` and `.vtt` and burned into the vertical output. | spec §4, §6; EP-12 |
+| clip / `Clip` | The sound of one scene's narration in the storyboard's voice. Kept by a hash of its text, voice and settings, so only changed narration is spoken again. Its length feeds the running order. Used only for sound, never for a print. | spec §5; EP-12 |
+| project settings *(file format not yet fixed)* | The project's settings file, which names voices: what provider, voice and options `voice = "narrator"` stands for. | storyboard §1; spec §4; EP-12 |
+| speech provider | The configured outside service that speaks narration into clips. kinesmith doesn't make speech itself. | spec §5; mission |
+
+## Assembly
+
+Joins frames and clips with ffmpeg into the finished files.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| captions file | Output: the print's captions as `.srt` and `.vtt`. | spec §6 |
+| chapters file | Output: a text file of chapter names and times, for a video description. | spec §6 |
+| master | Output: 3840x2160, 30 fps, H.264 High, CRF about 16, BT.709; AAC 48 kHz. | spec §6 |
+| output / `Output` | One of the finished files a render writes for a print: master, web, vertical, captions file, chapters file, thumbnail. | spec §6 |
+| poster | The thumbnail frame, as shipped with the web output. | spec §6; storyboard §2 |
+| render: `kinesmith render` | The command that turns a storyboard into its outputs: frame stepper, then speech, then assembly. | spec §5 |
+| thumbnail | Output: the frame at a scene's `thumbnail_s`, as a 3840x2160 PNG. | spec §6; storyboard §2 |
+| vertical | Output: 1080x1920 from a 9:16 storyboard, re-rendered rather than cropped, with captions burned in. | spec §6 |
+| web | Output: 1080p, WebM (AV1, Opus) first and MP4 (H.264, AAC) as the fallback, with a poster. | spec §6 |
+
+## Licensing
+
+The watermark, the license that switches it off, and the check that reads it back.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| community edition | kinesmith without a license: every print carries the watermark, and the metadata carries the community notice. Not: free edition. | spec §9.1, §9.3 |
+| community notice | What a render without a license writes into a file's metadata: "Created by Kinesmith", the license terms and the website. | spec §9, §9.2 |
+| license / `License` | A small file: the licensee's name, contact, a license id and its end date, signed by the developer. A render with a valid one leaves the watermark off and writes the license, its signature and the render's date into the metadata. Checked offline. Not: license key, license file. | spec §9.2 |
+| license terms | The legal text kinesmith ships under, based on the Elastic License 2.0. It forbids getting round the license, removing the licensor's notices, and offering kinesmith as a hosted service. | spec §9.1 |
+| verify: `kinesmith verify <file>` | The command that reads a file's license back and checks for the watermark, giving one of four answers. Only this meaning of "verify". | spec §9.3 |
+| watermark | "Created by Kinesmith vNN.nn", drawn by the player in a known place and size for each layout, on every print rendered without a license. | spec §9, §9.3 |
+
+---
+
+## Clashes and proposals
+
+Where the sources use one word for two things, or two words for one thing. Each needs the spec or a schema changed to match; none is
+changed by this file.
+
+| # | Clash | Proposal |
+|---|-------|----------|
+| 1 | **"cut"** is a transition kind in the storyboard schema, and also a version of the video in the mission ("a 75-second marketing cut") and the spec ("a vertical cut", `<cut>.storyboard.toml`). | Keep `cut` for the transition only. Call one storyboard's video a **print**, and name storyboard files `<print>.storyboard.toml`. |
+| 2 | **Marker.** asciinema's `m` events carry only a label, have no id, and are used to jump to or pause at a point. | Ours is the event kind `marker`: it always has an id, its `label` is optional, it belongs to no conversation, and it is what storyboards anchor on (`from`, `to`). It draws nothing. |
+| 3 | **Duration vs length.** `{duration}` is the chronicle's span and `{length}` the video's, but the storyboard's transition field is also called `duration_s` though it is a span of video time. | "Duration" for chronicle time only, "length" for video time only. Rename the transition field to `length_s` when the storyboard schema is next changed. |
+| 4 | **"chronical"** in the file name `schema/chronical.md` is a misspelling. | Always "chronicle". The file is renamed by its own ticket. |
+| 5 | **`t`** is chronicle time in the chronicle, and video time in the player and frame stepper. | Name the two **chronicle time** and **video time**, in code too (`ChronicleTime`, `VideoTime`). The running order maps one to the other. Plain `t` is fine inside a context, never across one. |
+| 6 | **"clip"** is the sound of a narration in the spec's pipeline, and a video in the mission ("a vertical clip"). | "Clip" means sound only. The mission's vertical clip is a print. |
+| 7 | **"line"** means a line of a file (fault reports, "an earlier line"), and a narration ("only changed lines are spoken again", "narration lines"). | "Line" for a line of a file only. Say **event** for a chronicle's line after the header, and **narration** for what is spoken. |
+| 8 | **"verification"**: the storyboard schema (§4) says a `zoom` warning prints "during verification", but checking inputs is `kinesmith check`, and `kinesmith verify` reads a video's license. | Say **check** for validating inputs. "Verify" is only `kinesmith verify`. |
+| 9 | **"card"** is a scene kind, and also how the spec (§8) describes a drawn poll ("a poll is a card in the conversation"). | `card` is the scene kind only. Call the drawn poll a **poll panel** *(proposed)*. |
+| 10 | **"time-skip"** (spec §2) and "skipped" (storyboard §1) name one thing. | **skip**. Not: time-skip. |
+| 11 | **"touch"**, "hotspot ripple" and "ripple" (spec §8) name one thing. | **touch** for what the viewer does and what is drawn; `tap` is the storyboard field naming one touch. |
+| 12 | **"license"** and "license key": the spec uses both for the signed file (§9.2), and "key" also for the developer's signing key. | **license** for the signed file. "Key" only for the signing keys. |
+| 13 | **`direction`** is a slide's way of moving and also a music cue's note in words; spec §4 calls the latter a "director's note". | Two fields, one word each: refer to them as `direction` (slide) and `direction` (music). Consider renaming the music field to `note` when the storyboard schema is next changed. |
+| 14 | **`label`** is a marker's title (chronicle) and a still's caption text (storyboard). | Two concepts. Refer to them as marker label and still label; never "caption" for the still's, which belongs to narration. |
+| 15 | **"chapter"**: spec §2 says markers become chapters, and a marker's `label` is "a chapter's default title", but chapters start only at scenes with `chapter = "..."`, whose name is needed. The default title is never used. | A chapter is a storyboard concept, started by a scene. A marker's `label` is its own title. Whether a scene's chapter may take its `from` marker's label by default is for the storyboard schema to decide. |
