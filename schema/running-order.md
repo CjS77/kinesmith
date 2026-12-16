@@ -53,7 +53,7 @@ An event is named by its `id` where it has one, else by its `line` in the chroni
 | `id`   | string  | The event's `id` in the chronicle                       |
 | `line` | integer | The event's line in the chronicle, where it has no `id` |
 | `at_s` | number  | The video time the event shows                          |
-| `composing_start_s` | number | The video time composing starts. Only on the viewer's message in a `chat` scene; every other event leaves it out |
+| `composing_start_s` | number | The video time composing starts: the event's `at_s` less the 1.5 s composing window. Only on the viewer's message in a `chat` scene; every other event leaves it out |
 
 ### 3.2 A skip
 
@@ -72,6 +72,9 @@ An event is named by its `id` where it has one, else by its `line` in the chroni
 | `end_s`     | number | The video time it ends: `start_s` plus its `duration_s`                             |
 
 ## 4 An example
+
+This example predates the composing window: `turn-1.ask`, the viewer's message, has no `composing_start_s` yet, and it and
+everything after it move when the running order adds it.
 
 UA-1's running order with no narration clips, cut to its first two scenes:
 
