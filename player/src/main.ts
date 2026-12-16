@@ -6,6 +6,7 @@
  * CSS animation or transition: every change on screen comes from `draw(t)`.
  */
 import { type Documents, parseChronicle, type RunningOrder, type Storyboard, type StoryboardScene } from "./documents.js";
+import { cardText } from "./span.js";
 import { type SceneOnStage, scenesOnStage } from "./stage.js";
 
 /** What the frame stepper and the preview drive the player through. */
@@ -26,7 +27,7 @@ declare global {
 type SceneDrawer = (scene: StoryboardScene, onStage: SceneOnStage, documents: Documents) => HTMLElement;
 
 /** The drawer for each scene kind the player can draw so far. */
-const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = {};
+const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard };
 
 const STAGE_WIDTH = 1920;
 const STAGE_HEIGHT = 1080;
@@ -66,6 +67,15 @@ function drawFrame(documents: Documents, t: number): void {
 function drawScene(documents: Documents, onStage: SceneOnStage): HTMLElement {
     const scene = documents.storyboard.scenes[onStage.scene];
     return (drawers[scene.kind] ?? drawKindName)(scene, onStage, documents);
+}
+
+/** A card: its filled-in text, centred, the same for its whole length. */
+function drawCard(scene: StoryboardScene, _onStage: SceneOnStage, { runningOrder }: Documents): HTMLElement {
+    const layer = document.createElement("div");
+    layer.className = "card";
+    const text = scene.kind === "card" ? scene.text : "";
+    layer.textContent = cardText(text, runningOrder.duration_s, runningOrder.length_s);
+    return layer;
 }
 
 /** Stands in for a kind with no drawer yet: an empty stage with the kind's name, small, in a corner. */
