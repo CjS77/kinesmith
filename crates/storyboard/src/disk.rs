@@ -15,8 +15,8 @@ use crate::{
     scene::{Pages, SceneKind},
 };
 
-/// What is on disk of the files a storyboard names: which of them exist, and how many pages has each PDF a `pages` scene picks pages
-/// from. Paths are joined to the storyboard's folder.
+/// What is on disk of the files a storyboard names: which of them exist, and how many pages has each PDF a `pages` scene shows. Paths are
+/// joined to the storyboard's folder.
 #[derive(Debug, Default)]
 pub struct FilesOnDisk {
     found: BTreeSet<PathBuf>,
@@ -24,18 +24,23 @@ pub struct FilesOnDisk {
 }
 
 impl FilesOnDisk {
-    /// Looks on disk for every file `storyboard` names, and counts the pages of each PDF a `pages` scene picks pages from. A PDF whose
-    /// pages can't be counted has no count, so its pages go unchecked.
+    /// Looks on disk for every file `storyboard` names, and counts the pages of each PDF a `pages` scene shows. A PDF whose pages
+    /// can't be counted has no count, so its pages go unchecked.
     pub fn survey(storyboard: &Storyboard) -> Self {
         let found = named_files(storyboard)
             .map(|named| storyboard.folder().join(named.path))
             .filter(|path| path.exists())
             .collect();
-        let page_counts = picked_pdfs(storyboard)
-            .map(|(_, _, file)| storyboard.folder().join(file))
+        let page_counts = shown_pdfs(storyboard)
+            .map(|file| storyboard.folder().join(file))
             .filter_map(|path| Document::load_metadata(&path).ok().map(|metadata| (path, metadata.page_count)))
             .collect();
         Self { found, page_counts }
+    }
+
+    /// How many pages the PDF at `path`, as written in `storyboard`, has; `None` when it wasn't counted.
+    pub(crate) fn page_count(&self, storyboard: &Storyboard, path: &Path) -> Option<u32> {
+        self.page_counts.get(&storyboard.folder().join(path)).copied()
     }
 }
 
@@ -68,6 +73,14 @@ fn pages_past_the_end<'a>(storyboard: &'a Storyboard, files: &'a FilesOnDisk) ->
                 StoryboardFault::in_scene(number, Some("pages"), &message)
             })
         })
+}
+
+/// The PDF of each `pages` scene that has one, as written.
+fn shown_pdfs(storyboard: &Storyboard) -> impl Iterator<Item = &PathBuf> {
+    storyboard.scenes().iter().filter_map(|scene| match &scene.kind {
+        SceneKind::Pages(pages) => pages.file(),
+        _ => None,
+    })
 }
 
 /// Each `pages` scene that picks pages from a PDF, with its 1-based number and the PDF's path as written.

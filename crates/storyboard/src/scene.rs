@@ -228,7 +228,7 @@ fn check_pages_source(table: &PagesTable) -> Result<(), String> {
 }
 
 /// How a `pages` scene moves over its pages.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Move {
     #[default]
@@ -239,7 +239,7 @@ pub enum Move {
 
 /// A note on a `pages` scene. `at` is `[x, y]`, each from 0 to 1 across and down the page, where it points; without `at` it sits
 /// beside the page. Valid by construction: deserialisation is the only way to build one.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Callout {
     page: NonZeroU32,

@@ -92,7 +92,7 @@ fn preview(path: &Path) -> ExitCode {
         Ok(checked) => checked,
         Err(code) => return code,
     };
-    match preview::Site::build(&storyboard, &chronicle) {
+    match preview::Site::build(&storyboard, &chronicle, &FilesOnDisk::survey(&storyboard)) {
         Ok(site) => preview::serve(&site),
         Err(faults) => {
             faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));

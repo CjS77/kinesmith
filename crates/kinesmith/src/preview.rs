@@ -9,7 +9,7 @@ use std::{
 use kinesmith_chronicle::Chronicle;
 use kinesmith_running_order::{RunningOrder, RunningOrderFault};
 use kinesmith_speech::estimated_clip_length;
-use kinesmith_storyboard::{Storyboard, storyboard_json};
+use kinesmith_storyboard::{FilesOnDisk, Storyboard, storyboard_json};
 use tiny_http::{Header, Request, Response, Server};
 
 /// The player's folder, found in the source tree this binary was built from.
@@ -32,12 +32,12 @@ enum Body {
 }
 
 impl Site {
-    /// Builds the documents for a checked storyboard: the running order from each narrated scene's stand-in clip length, and the
-    /// storyboard JSON.
+    /// Builds the documents for a checked storyboard and the `files` it names: the running order from each narrated scene's stand-in clip
+    /// length, and the storyboard JSON.
     ///
     /// # Errors
     /// The running order's faults.
-    pub fn build(storyboard: &Storyboard, chronicle: &Chronicle) -> Result<Self, Vec<RunningOrderFault>> {
+    pub fn build(storyboard: &Storyboard, chronicle: &Chronicle, files: &FilesOnDisk) -> Result<Self, Vec<RunningOrderFault>> {
         let clips: Vec<_> = storyboard
             .scenes()
             .iter()
@@ -49,7 +49,7 @@ impl Site {
             player: PathBuf::from(PLAYER),
             assets: chronicle_path.parent().unwrap_or(Path::new("")).join("assets"),
             chronicle: chronicle_path,
-            storyboard_json: storyboard_json(storyboard, chronicle).to_string(),
+            storyboard_json: storyboard_json(storyboard, chronicle, files).to_string(),
             running_order_json: running_order.to_json().to_string(),
         })
     }
