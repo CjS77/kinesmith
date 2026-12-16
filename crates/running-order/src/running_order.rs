@@ -7,12 +7,15 @@ use kinesmith_storyboard::{
     transition::Length,
 };
 
-use crate::{VideoTime, scene_length, scene_length::paced_events};
+use crate::{TransitionWindow, VideoTime, scene_length, scene_length::paced_events};
 
-/// The timing of one print: each scene's timing in storyboard order, the print's length and the chronicle's duration.
+/// The timing of one print: each scene's timing in storyboard order, where each chapter starts, the thumbnail's time, the print's
+/// length and the chronicle's duration.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RunningOrder {
     scenes: Vec<SceneTiming>,
+    chapters: Vec<TimedChapter>,
+    thumbnail: Option<VideoTime>,
     length: Length,
     duration: ChronicleTime,
 }
@@ -25,6 +28,15 @@ pub struct SceneTiming {
     events: Vec<TimedEvent>,
     skips: Vec<TimedSkip>,
     narration_start: Option<VideoTime>,
+    transition_in: Option<TransitionWindow>,
+    transition_out: Option<TransitionWindow>,
+}
+
+/// A chapter in the running order: its name and the video time it starts, which is its scene's start.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimedChapter {
+    name: String,
+    start: VideoTime,
 }
 
 /// One of a `chat` or `mail` scene's events in video time.
@@ -68,6 +80,8 @@ impl RunningOrder {
         let end = scenes.last().map_or(0.0, |scene: &SceneTiming| scene.end.seconds());
         let length = Length::try_from(end).expect("a video time is zero or more");
         Self {
+            chapters: chapters(storyboard.scenes(), &scenes),
+            thumbnail: thumbnail(storyboard.scenes(), &scenes),
             scenes,
             length,
             duration: duration(chronicle),
@@ -77,6 +91,16 @@ impl RunningOrder {
     /// Each scene's timing, in storyboard order.
     pub fn scenes(&self) -> &[SceneTiming] {
         &self.scenes
+    }
+
+    /// The print's chapters, in order.
+    pub fn chapters(&self) -> &[TimedChapter] {
+        &self.chapters
+    }
+
+    /// The video time of the thumbnail frame, if a scene has `thumbnail_s`.
+    pub fn thumbnail(&self) -> Option<VideoTime> {
+        self.thumbnail
     }
 
     /// The print's length, the sum of its scene lengths: what a card shows as `{length}`.
@@ -97,12 +121,15 @@ impl SceneTiming {
             SceneKind::Chat(_) | SceneKind::Mail(_) => timed_events(chronicle, scene, pace, start),
             _ => (Vec::new(), Vec::new()),
         };
+        let end = start + scene_length(chronicle, scene, pace, clip);
         Self {
             start,
-            end: start + scene_length(chronicle, scene, pace, clip),
+            end,
             events,
             skips,
             narration_start: scene.narration.as_ref().map(|narration| start + narration.offset_s()),
+            transition_in: TransitionWindow::arriving(scene.transition_in, start),
+            transition_out: TransitionWindow::leaving(scene.transition_out, end),
         }
     }
 
@@ -128,6 +155,38 @@ impl SceneTiming {
     pub fn narration_start(&self) -> Option<VideoTime> {
         self.narration_start
     }
+
+    /// When the scene's `transition_in` plays: over the scene's first `duration_s`. None for a cut.
+    pub fn transition_in(&self) -> Option<&TransitionWindow> {
+        self.transition_in.as_ref()
+    }
+
+    /// When the scene's `transition_out` plays: over the scene's last `duration_s`. None for a cut.
+    pub fn transition_out(&self) -> Option<&TransitionWindow> {
+        self.transition_out.as_ref()
+    }
+}
+
+/// A chapter for each scene with `chapter`, starting at the scene's start, in order.
+fn chapters(scenes: &[Scene], timings: &[SceneTiming]) -> Vec<TimedChapter> {
+    scenes
+        .iter()
+        .zip(timings)
+        .filter_map(|(scene, timing)| {
+            scene.chapter.as_ref().map(|name| TimedChapter {
+                name: name.clone(),
+                start: timing.start,
+            })
+        })
+        .collect()
+}
+
+/// The scene with `thumbnail_s`, at its start plus `thumbnail_s`; the check allows one at most.
+fn thumbnail(scenes: &[Scene], timings: &[SceneTiming]) -> Option<VideoTime> {
+    scenes
+        .iter()
+        .zip(timings)
+        .find_map(|(scene, timing)| scene.thumbnail_s.map(|offset| timing.start + offset))
 }
 
 /// A `chat` or `mail` scene's events and skips in video time: the scene's start plus each paced offset.
@@ -147,6 +206,17 @@ fn timed_events(chronicle: &Chronicle, scene: &Scene, pace: &Pace, start: VideoT
         })
         .collect();
     (events, skips)
+}
+
+impl TimedChapter {
+    /// The chapter's name, from its scene's `chapter`.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn start(&self) -> VideoTime {
+        self.start
+    }
 }
 
 impl TimedEvent {
@@ -183,6 +253,8 @@ fn duration(chronicle: &Chronicle) -> ChronicleTime {
 
 #[cfg(test)]
 mod tests {
+    use kinesmith_storyboard::transition::{Slide, SlideDirection, Transition};
+
     use super::*;
     use crate::{pace, scene_events};
 
@@ -283,6 +355,93 @@ mod tests {
         assert_eq!(order.scenes().len(), storyboard.scenes().len());
         assert_close(order.length().seconds(), 4.0 + 15.6 + 6.0 + 10.7 + 8.0 + 4.0);
         assert_close(order.duration().seconds(), 140.2);
+    }
+
+    /// A 4 s card with `extra` fields.
+    fn card(extra: &str) -> Scene {
+        toml::from_str(&format!("kind = \"card\"\ntext = \"Hi\"\nseconds = 4\n{extra}")).unwrap()
+    }
+
+    /// `scenes` placed end to end from video time zero, with no clips.
+    fn timings(scenes: &[Scene]) -> Vec<SceneTiming> {
+        let (chronicle, _) = load("ua-5-meeting");
+        scenes
+            .iter()
+            .scan(VideoTime::default(), |start, scene| {
+                let timing = SceneTiming::new(&chronicle, scene, &Pace::default(), *start, None);
+                *start = timing.end;
+                Some(timing)
+            })
+            .collect()
+    }
+
+    fn span(window: &TransitionWindow) -> (f64, f64) {
+        (window.start().seconds(), window.end().seconds())
+    }
+
+    #[test]
+    fn a_fade_in_and_out_play_at_either_end_of_one_card() {
+        let scenes = [
+            card(""),
+            card("transition_in = { kind = \"fade\", duration_s = 0.5 }\ntransition_out = { kind = \"fade\", duration_s = 1 }"),
+        ];
+        let timing = &timings(&scenes)[1];
+        let fade_in = timing.transition_in().unwrap();
+        let fade_out = timing.transition_out().unwrap();
+        assert!(matches!(fade_in.transition(), Transition::Fade(_)));
+        assert!(matches!(fade_out.transition(), Transition::Fade(_)));
+        assert_eq!(span(fade_in), (4.0, 4.5));
+        assert_eq!(span(fade_out), (7.0, 8.0));
+    }
+
+    #[test]
+    fn a_slide_in_plays_after_a_cut_out() {
+        let scenes = [
+            card("transition_out = { kind = \"cut\" }"),
+            card("transition_in = { kind = \"slide\", direction = \"left\", duration_s = 0.6 }"),
+        ];
+        let timings = timings(&scenes);
+        assert_eq!(timings[0].transition_out(), None);
+        let slide = timings[1].transition_in().unwrap();
+        let Transition::Slide(Slide { direction, .. }) = slide.transition() else {
+            panic!("expected a slide");
+        };
+        assert_eq!(direction, SlideDirection::Left);
+        assert_eq!(span(slide), (4.0, 4.6));
+    }
+
+    #[test]
+    fn a_cut_has_no_window() {
+        let scenes = [
+            card("transition_in = { kind = \"cut\" }\ntransition_out = { kind = \"cut\" }"),
+            card(""),
+        ];
+        timings(&scenes).iter().for_each(|timing| {
+            assert_eq!(timing.transition_in(), None);
+            assert_eq!(timing.transition_out(), None);
+        });
+    }
+
+    #[test]
+    fn chapters_start_at_their_scenes_in_order() {
+        let scenes = [card("chapter = \"One\""), card(""), card("chapter = \"Two\"")];
+        let chapters = chapters(&scenes, &timings(&scenes));
+        let found: Vec<_> = chapters.iter().map(|chapter| (chapter.name(), chapter.start().seconds())).collect();
+        assert_eq!(found, [("One", 0.0), ("Two", 8.0)]);
+    }
+
+    #[test]
+    fn the_thumbnail_sits_its_offset_into_its_scene() {
+        let scenes = [card(""), card("thumbnail_s = 1.5")];
+        assert_eq!(thumbnail(&scenes, &timings(&scenes)).map(VideoTime::seconds), Some(5.5));
+        assert_eq!(thumbnail(&scenes[..1], &timings(&scenes[..1])), None);
+    }
+
+    #[test]
+    fn ua_5_chapters_start_at_its_second_and_fifth_scenes() {
+        let (_, _, order) = running_order("ua-5-meeting");
+        let starts: Vec<_> = order.chapters().iter().map(TimedChapter::start).collect();
+        assert_eq!(starts, [order.scenes()[1].start(), order.scenes()[4].start()]);
     }
 
     #[test]
