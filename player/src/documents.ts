@@ -119,7 +119,7 @@ export interface Storyboard {
 
 export type StoryboardScene =
     | { kind: "card"; text: string }
-    | { kind: "chat" | "mail"; conversation: string; viewer: string; device: "phone" | "tablet" | "browser" }
+    | { kind: "chat" | "mail"; conversation: string; viewer: string; device: "phone" | "tablet" | "browser"; tap?: string }
     | {
           kind: "pages";
           file: string;

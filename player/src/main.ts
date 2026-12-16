@@ -16,6 +16,7 @@ import { previewControls } from "./controls.js";
 import { drawSkipChip } from "./skip-chip.js";
 import { drawPhone } from "./phone.js";
 import { type SceneOnStage, scenesOnStage } from "./stage.js";
+import { TOUCH_S } from "./touch.js";
 
 /** What the frame stepper and the preview drive the player through. */
 interface Kinesmith {
@@ -111,7 +112,8 @@ function drawChat(scene: StoryboardScene, onStage: SceneOnStage, { chronicle, st
     const timing = runningOrder.scenes[onStage.scene];
     const t = timing.start_s + onStage.localTime;
     const state = chatState(timing, chronicle, scene.viewer, storyboard.show_skips, t);
-    const phone = drawPhone(scene.conversation, chronicle, state, t);
+    const tap = scene.tap === undefined ? undefined : { id: scene.tap, start_s: timing.end_s - TOUCH_S };
+    const phone = drawPhone(scene.conversation, chronicle, state, t, tap);
     if (state.skipChip) {
         phone.querySelector(".screen")!.append(drawSkipChip(state.skipChip.passed_s));
     }

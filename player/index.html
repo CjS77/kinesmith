@@ -173,6 +173,11 @@
         font-size: var(--type-size-caption);
         font-weight: var(--type-weight-bold);
     }
+    /* Positioned, as a tap's touch may land on a bubble or a chip in it. */
+    .phone .bubble,
+    .phone .bubble .file-chip {
+        position: relative;
+    }
     .phone .bubble {
         max-width: 320px;
         padding: var(--space-1) var(--space-2);

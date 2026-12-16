@@ -9,7 +9,8 @@
  * a composing window the composer's text field holds the chat state's composer text; at the message's video time the
  * field empties, the bubble arrives and the viewer's touch plays on the send button. A poll sits among the messages, in the
  * order it arrived, as its poll panel on its actor's side, and grows in as a bubble does. A working block sits among them
- * in the same way, on its actor's side. Everything is worked out from the video time alone.
+ * in the same way, on its actor's side. A scene's `tap` touch plays on the chip of the file it names, else on the bubble of
+ * the message it names. Everything is worked out from the video time alone.
  */
 import type { ChatItem, ChatMessage, ChatPoll, ChatState, WorkingBlock } from "./chat-state.js";
 import { clockTime } from "./clock-time.js";
@@ -23,17 +24,27 @@ import { drawWorkingBlock } from "./working-block.js";
 /** How long a new bubble takes to grow into the message list, in seconds. */
 export const EASE_IN_S = 0.25;
 
+/** A scene's `tap`: the id of the file or message the viewer touches, and the video time the touch starts. */
+export interface Tap {
+    id: string;
+    start_s: number;
+}
+
 /**
  * A layer covering the stage with the phone for `conversation`, a conversation id in the chronicle's header, showing the
- * chat state `state` at video time `t`.
+ * chat state `state` at video time `t`, with the `tap` touch, if any.
  */
-export function drawPhone(conversation: string, chronicle: Chronicle, state: ChatState, t: number): HTMLElement {
+export function drawPhone(conversation: string, chronicle: Chronicle, state: ChatState, t: number, tap?: Tap): HTMLElement {
     const titleBar = element("title-bar", chronicle.header.conversations[conversation].title);
     const messageList = element("message-list");
     messageList.append(
         ...state.items.map((item) => itemRow(item, chronicle, t)),
         ...state.typing.map((actor) => typingRow(chronicle.header.actors[actor].name)),
     );
+    const touch = tap && drawTouch(tap.start_s, t);
+    if (tap && touch) {
+        tapTarget(messageList, tap.id)?.append(touch);
+    }
     const composer = element("composer");
     composer.append(element("text-field", state.composer), sendButton(state, t));
     const screen = element("screen");
@@ -101,6 +112,12 @@ function pollRow(poll: ChatPoll, chronicle: Chronicle, t: number): HTMLElement {
     return row;
 }
 
+/** The drawn element `id` names: its file's chip, else its message's bubble. */
+function tapTarget(messageList: HTMLElement, id: string): Element | null {
+    const named = `[data-id="${CSS.escape(id)}"]`;
+    return messageList.querySelector(`.file-chip${named}`) ?? messageList.querySelector(`.bubble${named}`);
+}
+
 /** The composer's send button, with the viewer's touch on it as their latest message is sent. */
 function sendButton(state: ChatState, t: number): HTMLElement {
     const button = element("send-button", "↑");
@@ -157,7 +174,13 @@ function bubble(message: ChatMessage, chronicle: Chronicle): HTMLElement {
     const text = element("message-text");
     text.innerHTML = messageHtml(message.text);
     const bubble = element("bubble");
-    bubble.append(text, ...(message.files ?? []).map(fileChip), element("clock-time", clockTime(started, time_zone, message.chronicle_t)));
+    bubble.dataset.id = message.id ?? "";
+    const chips = (message.files ?? []).map((file) => {
+        const chip = fileChip(file);
+        chip.dataset.id = file.id ?? "";
+        return chip;
+    });
+    bubble.append(text, ...chips, element("clock-time", clockTime(started, time_zone, message.chronicle_t)));
     return bubble;
 }
 
