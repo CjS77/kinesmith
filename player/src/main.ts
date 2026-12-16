@@ -5,7 +5,8 @@
  * whenever it asks. Nothing here, nor in any scene, uses setTimeout, setInterval, requestAnimationFrame state, or a
  * CSS animation or transition: every change on screen comes from `draw(t)`.
  */
-import { type Documents, parseChronicle, type RunningOrder, type Storyboard } from "./documents.js";
+import { type Documents, parseChronicle, type RunningOrder, type Storyboard, type StoryboardScene } from "./documents.js";
+import { type SceneOnStage, scenesOnStage } from "./stage.js";
 
 /** What the frame stepper and the preview drive the player through. */
 interface Kinesmith {
@@ -20,6 +21,12 @@ declare global {
         kinesmith: Kinesmith;
     }
 }
+
+/** Draws one scene kind: returns a layer covering the stage, for a scene on stage. */
+type SceneDrawer = (scene: StoryboardScene, onStage: SceneOnStage, documents: Documents) => HTMLElement;
+
+/** The drawer for each scene kind the player can draw so far. */
+const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = {};
 
 const STAGE_WIDTH = 1920;
 const STAGE_HEIGHT = 1080;
@@ -50,9 +57,23 @@ function fitStage(): void {
     stage.style.transform = `scale(${scale})`;
 }
 
-/** Draws the frame for video time `t`. The stage is empty until scenes are drawn. */
-function drawFrame(t: number): void {
+/** Draws the frame for video time `t`: each scene on stage, back to front. */
+function drawFrame(documents: Documents, t: number): void {
     stage.dataset.t = String(t);
+    stage.replaceChildren(...scenesOnStage(documents.runningOrder, t).map((onStage) => drawScene(documents, onStage)));
+}
+
+function drawScene(documents: Documents, onStage: SceneOnStage): HTMLElement {
+    const scene = documents.storyboard.scenes[onStage.scene];
+    return (drawers[scene.kind] ?? drawKindName)(scene, onStage, documents);
+}
+
+/** Stands in for a kind with no drawer yet: an empty stage with the kind's name, small, in a corner. */
+function drawKindName(scene: StoryboardScene): HTMLElement {
+    const layer = document.createElement("div");
+    layer.className = "kind-name";
+    layer.textContent = scene.kind;
+    return layer;
 }
 
 const ready = loadDocuments();
@@ -60,8 +81,7 @@ const ready = loadDocuments();
 window.kinesmith = {
     ready,
     draw: async (t) => {
-        await ready;
-        drawFrame(t);
+        drawFrame(await ready, t);
     },
 };
 

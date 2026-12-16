@@ -21,6 +21,16 @@
         font-family: var(--type-family);
         font-size: var(--type-size-body);
         line-height: var(--type-line-body);
+        position: relative;
+    }
+    #stage > * {
+        position: absolute;
+        inset: 0;
+    }
+    .kind-name {
+        padding: var(--space-3);
+        font-size: var(--type-size-caption);
+        color: var(--colour-text-muted);
     }
 </style>
 <script type="module" src="dist/main.js"></script>
