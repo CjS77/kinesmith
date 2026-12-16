@@ -6,6 +6,10 @@
  */
 import type { RunningOrder, SceneTiming, TransitionWindow } from "./documents.js";
 
+/** The stage's size, in CSS pixels. */
+export const STAGE_WIDTH = 1920;
+export const STAGE_HEIGHT = 1080;
+
 /** The transition window a video time is in, which of the scene's two it is, and how far through it, from 0 to 1. */
 export interface WindowOnStage {
     transition: "in" | "out";

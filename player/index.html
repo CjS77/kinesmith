@@ -325,6 +325,43 @@
         font-size: var(--type-size-small);
         font-weight: var(--type-weight-bold);
     }
+    /* A pages scene: each page picture on the surface, with a soft shadow; a callout's label beside the pages. */
+    .pages-scene {
+        background: var(--colour-background);
+    }
+    .pages-scene .page {
+        position: absolute;
+        outline: var(--space-2) solid var(--colour-surface);
+        border-radius: var(--radius-small);
+        box-shadow: var(--shadow-soft);
+        background: var(--colour-surface);
+    }
+    .pages-scene .callout-label {
+        position: absolute;
+        box-sizing: border-box;
+        transform: translateY(-50%);
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-small);
+        background: var(--colour-surface);
+        box-shadow: var(--shadow-soft);
+        font-size: var(--type-size-small);
+        line-height: var(--type-line-tight);
+        font-weight: var(--type-weight-medium);
+    }
+    .pages-scene .callout-label.left {
+        text-align: right;
+    }
+    .pages-scene .callout-lines {
+        position: absolute;
+        inset: 0;
+    }
+    .pages-scene .callout-lines line {
+        stroke: var(--colour-accent);
+        stroke-width: 3;
+    }
+    .pages-scene .callout-lines circle {
+        fill: var(--colour-accent);
+    }
     /* The preview controls: beside the stage, fixed under it, in the window's own pixels. */
     #controls {
         position: fixed;

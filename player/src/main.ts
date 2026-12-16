@@ -17,12 +17,13 @@ import { mailState } from "./mail-state.js";
 import { drawMailThread } from "./mail-thread.js";
 import { drawSkipChip } from "./skip-chip.js";
 import { drawPhone } from "./phone.js";
-import { type SceneOnStage, scenesOnStage } from "./stage.js";
+import { drawPages, loadPagePictures } from "./pages-scene.js";
+import { type SceneOnStage, STAGE_HEIGHT, STAGE_WIDTH, scenesOnStage } from "./stage.js";
 import { TOUCH_S } from "./touch.js";
 
 /** What the frame stepper and the preview drive the player through. */
 interface Kinesmith {
-    /** Resolves once the three documents are loaded, the fonts have settled and every still's picture has decoded. */
+    /** Resolves once the three documents are loaded, the fonts have settled and every still's picture and page picture has decoded. */
     ready: Promise<Documents>;
     /** Sets the video time `t`, in seconds, and resolves once the frame for it is drawn. */
     draw(t: number): Promise<void>;
@@ -38,10 +39,13 @@ declare global {
 type SceneDrawer = (scene: StoryboardScene, onStage: SceneOnStage, documents: Documents) => HTMLElement;
 
 /** The drawer for each scene kind the player can draw so far. */
-const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard, chat: drawChat, mail: drawMail, still: drawStill };
-
-const STAGE_WIDTH = 1920;
-const STAGE_HEIGHT = 1080;
+const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = {
+    card: drawCard,
+    chat: drawChat,
+    mail: drawMail,
+    still: drawStill,
+    pages: (scene) => (scene.kind === "pages" ? drawPages(scene) : drawKindName(scene)),
+};
 
 const stage = document.getElementById("stage") as HTMLElement;
 
@@ -171,7 +175,7 @@ function drawKindName(scene: StoryboardScene): HTMLElement {
 }
 
 const ready = loadDocuments().then(async (documents) => {
-    await decodeStills(documents);
+    await Promise.all([decodeStills(documents), ...loadPagePictures(documents.storyboard)]);
     return documents;
 });
 

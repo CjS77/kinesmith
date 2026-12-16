@@ -48,6 +48,7 @@
     .steps .bar { height: 24px; background: var(--colour-accent); }
     .radii { display: flex; gap: var(--space-5); }
     .radii > div > div { width: 160px; height: 120px; background: var(--colour-surface); margin-bottom: var(--space-1); }
+    .shadows > div { width: 160px; height: 120px; background: var(--colour-surface); margin-bottom: var(--space-1); }
 
     /* The sample card: a 1920x1080 stage drawn at half size. */
     .stage-frame { width: 960px; height: 540px; overflow: hidden; border: 1px solid var(--colour-surface); }
@@ -140,6 +141,11 @@ Sizes are CSS pixels on the 1920x1080 stage; this page draws them at full size.<
     <div><div style="border-radius: var(--radius-bubble)"></div><code>bubble 28</code></div>
     <div><div style="border-radius: var(--radius-pill)"></div><code>pill</code></div>
     <div><div style="border-radius: var(--radius-phone)"></div><code>phone 64</code></div>
+</div>
+
+<h2>Shadows</h2>
+<div class="shadows">
+    <div style="box-shadow: var(--shadow-soft)"></div><code>soft: a page on the stage</code>
 </div>
 
 <h2>Sample card</h2>

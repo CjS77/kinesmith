@@ -69,6 +69,9 @@
     --radius-pill: 9999px;
     --radius-phone: 64px;
 
+    /* Shadows */
+    --shadow-soft: 0 var(--space-1) var(--space-5) rgba(0, 0, 0, 0.5);
+
     /* The phone: its frame's outer size and the width of the frame around its screen */
     --phone-width: 480px;
     --phone-height: 984px;
