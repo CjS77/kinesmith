@@ -28,12 +28,22 @@ describe("chatState in UA-1's request", () => {
     test("halfway through composing turn-1.ask, the composer holds the first half of its text", () => {
         const { composing_start_s, at_s } = request.events.find((event) => event.id === "turn-1.ask");
         const state = stateAt(request, (composing_start_s + at_s) / 2);
-        assert.deepEqual(state, { messages: [], typing: [], composer: ask.slice(0, Math.floor(ask.length / 2)) });
+        assert.deepEqual(state, { items: [], typing: [], composer: ask.slice(0, Math.floor(ask.length / 2)) });
     });
 
     test("just after turn-1.ask is sent, it has arrived as the viewer's and the composer is empty", () => {
         assert.deepEqual(stateAt(request, 5.6), {
-            messages: [{ id: "turn-1.ask", actor: "owner", viewers: true, text: ask, at_s: arrival(request, "turn-1.ask"), chronicle_t: chronicleT("turn-1.ask") }],
+            items: [
+                {
+                    kind: "message",
+                    id: "turn-1.ask",
+                    actor: "owner",
+                    viewers: true,
+                    text: ask,
+                    at_s: arrival(request, "turn-1.ask"),
+                    chronicle_t: chronicleT("turn-1.ask"),
+                },
+            ],
             typing: [],
             composer: "",
         });
@@ -50,11 +60,19 @@ describe("chatState in UA-1's request", () => {
 });
 
 describe("chatState in UA-1's pictures", () => {
-    const reply = (state) => state.messages.find((message) => message.id === "turn-2.reply");
+    const reply = (state) => state.items.find((message) => message.id === "turn-2.reply");
 
     test("before its edits, turn-2.reply reads its own text, and Naomi has stopped typing", () => {
         const state = stateAt(pictures, 35.8);
-        assert.deepEqual(reply(state), { id: "turn-2.reply", actor: "naomi", viewers: false, text: "Done.", at_s: arrival(pictures, "turn-2.reply"), chronicle_t: chronicleT("turn-2.reply") });
+        assert.deepEqual(reply(state), {
+            kind: "message",
+            id: "turn-2.reply",
+            actor: "naomi",
+            viewers: false,
+            text: "Done.",
+            at_s: arrival(pictures, "turn-2.reply"),
+            chronicle_t: chronicleT("turn-2.reply"),
+        });
         assert.deepEqual(state.typing, []);
     });
 
@@ -68,8 +86,36 @@ describe("chatState in UA-1's pictures", () => {
 
     test("messages arrive in order", () => {
         assert.deepEqual(
-            stateAt(pictures, 37.0).messages.map(({ id }) => id),
+            stateAt(pictures, 37.0).items.map(({ id }) => id),
             ["turn-2.ask", "turn-2.reply"],
         );
+    });
+});
+
+describe("chatState in UA-5's polls", () => {
+    const ua5 = parseChronicle(readFileSync(new URL("../../examples/ua-5-meeting/ua-5.chronicle.jsonl", import.meta.url), "utf8"));
+    const ua5Order = JSON.parse(readFileSync(new URL("ua-5.running-order.json", import.meta.url), "utf8"));
+    const poll = (id) => ua5.events.find((event) => event.id === id);
+    /** The poll item `id` in `scene` at `t`, with the owner as viewer. */
+    const pollAt = (scene, id, t) => chatState(scene, ua5, "owner", true, t).items.find((item) => item.id === id);
+
+    [
+        { scene: ua5Order.scenes[1], id: "part-1.approve", answerLine: 9 },
+        { scene: ua5Order.scenes[4], id: "part-2.approve", answerLine: 22 },
+    ].forEach(({ scene, id, answerLine }) => {
+        const arrived = scene.events.find((event) => event.id === id).at_s;
+        const answered = scene.events.find((event) => event.line === answerLine).at_s;
+        const { actor, question, options } = poll(id);
+
+        test(`${id} has not arrived before its video time`, () => assert.equal(pollAt(scene, id, arrived - 0.01), undefined));
+
+        test(`${id} arrives unanswered, as the newest item`, () => {
+            const state = chatState(scene, ua5, "owner", true, arrived);
+            assert.deepEqual(state.items.at(-1), { kind: "poll", id, actor, viewers: false, question, options, at_s: arrived });
+        });
+
+        test(`${id} is still unanswered just before its poll_answer`, () => assert.equal(pollAt(scene, id, answered - 0.01).chosen, undefined));
+
+        test(`${id} has "Approve" chosen once its poll_answer arrives`, () => assert.equal(pollAt(scene, id, answered).chosen, "Approve"));
     });
 });

@@ -57,13 +57,30 @@ export interface TypingEvent extends EventFields {
     on: boolean;
 }
 
+/** A question put to the conversation, with two or more different options. */
+export interface PollEvent extends EventFields {
+    kind: "poll";
+    id: string;
+    actor: string;
+    question: string;
+    options: string[];
+}
+
+/** An actor's answer to a poll: `option` is one of the poll's options, word for word. */
+export interface PollAnswerEvent extends EventFields {
+    kind: "poll_answer";
+    actor: string;
+    poll: string;
+    option: string;
+}
+
 /** An event of a kind no scene draws yet, typed only as far as the fields every event has. */
 export interface UndrawnEvent extends EventFields {
-    kind: "marker" | "redaction" | "poll" | "poll_answer" | "file" | "tool_call" | "terminal";
+    kind: "marker" | "redaction" | "file" | "tool_call" | "terminal";
 }
 
 /** A chronicle event (`schema/chronicle.md` §1.3), told apart by its `kind`. */
-export type ChronicleEvent = MessageEvent | EditEvent | TypingEvent | UndrawnEvent;
+export type ChronicleEvent = MessageEvent | EditEvent | TypingEvent | PollEvent | PollAnswerEvent | UndrawnEvent;
 
 /** A chronicle: its header, then its events in line order, so event `i` is on line `i + 2`. */
 export interface Chronicle {

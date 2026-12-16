@@ -7,12 +7,14 @@
  * new ones arrive. A new bubble grows into the list over `EASE_IN_S` after it arrives, so the list moves rather than
  * jumps. While another actor is typing, a bubble of three still dots sits on their side under the last message. During
  * a composing window the composer's text field holds the chat state's composer text; at the message's video time the
- * field empties and the bubble arrives. Everything is worked out from the video time alone.
+ * field empties and the bubble arrives. A poll sits among the messages, in the order it arrived, as its poll panel on its
+ * actor's side, and grows in as a bubble does. Everything is worked out from the video time alone.
  */
-import type { ChatMessage, ChatState } from "./chat-state.js";
+import type { ChatMessage, ChatPoll, ChatState } from "./chat-state.js";
 import { clockTime } from "./clock-time.js";
 import type { Chronicle } from "./documents.js";
 import { messageHtml } from "./message-text.js";
+import { drawPollPanel } from "./poll-panel.js";
 
 /** How long a new bubble takes to grow into the message list, in seconds. */
 export const EASE_IN_S = 0.25;
@@ -25,7 +27,7 @@ export function drawPhone(conversation: string, chronicle: Chronicle, state: Cha
     const titleBar = element("title-bar", chronicle.header.conversations[conversation].title);
     const messageList = element("message-list");
     messageList.append(
-        ...state.messages.map((message) => messageRow(message, chronicle, t)),
+        ...state.items.map((item) => (item.kind === "poll" ? pollRow(item, chronicle, t) : messageRow(item, chronicle, t))),
         ...state.typing.map((actor) => typingRow(chronicle.header.actors[actor].name)),
     );
     const composer = element("composer");
@@ -60,6 +62,26 @@ function messageRow(message: ChatMessage, chronicle: Chronicle, t: number): HTML
         row.style.gridTemplateRows = `${grown}fr`;
     }
     row.append(message.viewers ? viewerMessage(message, chronicle) : otherMessage(message, chronicle));
+    return row;
+}
+
+/** A poll's row in the list: its poll panel on its actor's side, under their name and beside their avatar if not the viewer's. */
+function pollRow(poll: ChatPoll, chronicle: Chronicle, t: number): HTMLElement {
+    const row = element("message-row");
+    const grown = grownIn(poll.at_s, t);
+    if (grown < 1) {
+        row.style.gridTemplateRows = `${grown}fr`;
+    }
+    const name = chronicle.header.actors[poll.actor].name;
+    const side = element(poll.viewers ? "message viewer" : "message other");
+    if (poll.viewers) {
+        side.append(drawPollPanel(poll));
+    } else {
+        const column = element("message-column");
+        column.append(element("actor-name", name), drawPollPanel(poll));
+        side.append(element("avatar", initials(name)), column);
+    }
+    row.append(side);
     return row;
 }
 
