@@ -1,0 +1,66 @@
+/*
+ * The house look: the typeface, colours, type scale, spacing and corner radii every scene draws with.
+ * Sizes are in CSS pixels on the 1920x1080 stage.
+ *
+ * Inter comes only from the files in player/fonts: no local() sources, and no named system font in the stack,
+ * so every machine draws the same frames. `monospace` is there only to make a missing font obvious.
+ */
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: block;
+    src: url("../fonts/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: block;
+    src: url("../fonts/InterVariable-Italic.woff2") format("woff2");
+}
+
+:root {
+    --type-family: "Inter", monospace;
+
+    /* Colour palette */
+    --colour-background: #0f1419;
+    --colour-surface: #1c232b;
+    --colour-text: #f2f4f7;
+    --colour-text-muted: #8b97a6;
+    --colour-accent: #4f8cff;
+    --colour-bubble-viewer: #2f6fe4;
+    --colour-bubble-other: #2a323c;
+    --colour-success: #3fb97a;
+    --colour-failure: #e5534b;
+
+    /* Type scale: size, then line height */
+    --type-size-display: 96px;
+    --type-size-title: 64px;
+    --type-size-heading: 44px;
+    --type-size-body: 32px;
+    --type-size-small: 24px;
+    --type-size-caption: 20px;
+    --type-line-tight: 1.15;
+    --type-line-body: 1.4;
+    --type-weight-regular: 400;
+    --type-weight-medium: 500;
+    --type-weight-bold: 700;
+
+    /* Spacing steps */
+    --space-1: 8px;
+    --space-2: 16px;
+    --space-3: 24px;
+    --space-4: 32px;
+    --space-5: 48px;
+    --space-6: 64px;
+    --space-7: 96px;
+
+    /* Corner radii */
+    --radius-small: 8px;
+    --radius-medium: 16px;
+    --radius-bubble: 28px;
+    --radius-pill: 9999px;
+}

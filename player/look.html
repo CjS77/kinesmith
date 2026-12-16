@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kinesmith house look</title>
+<link rel="stylesheet" href="src/look.css">
+<style>
+    body {
+        margin: 0;
+        padding: var(--space-6);
+        background: var(--colour-background);
+        color: var(--colour-text);
+        font-family: var(--type-family);
+        font-size: var(--type-size-small);
+        line-height: var(--type-line-body);
+    }
+    h1 { font-size: var(--type-size-title); line-height: var(--type-line-tight); margin: 0 0 var(--space-2); }
+    h2 { font-size: var(--type-size-heading); line-height: var(--type-line-tight); margin: var(--space-7) 0 var(--space-4); }
+    .muted { color: var(--colour-text-muted); }
+    code { font-family: var(--type-family); color: var(--colour-text-muted); font-size: var(--type-size-caption); }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+    .swatch { width: 240px; }
+    .swatch > div {
+        height: 120px;
+        border-radius: var(--radius-medium);
+        border: 1px solid var(--colour-surface);
+        margin-bottom: var(--space-1);
+    }
+
+    .scale > div { display: flex; align-items: baseline; gap: var(--space-4); margin-bottom: var(--space-3); }
+    .scale code { width: 280px; flex: none; }
+
+    .bubbles { display: flex; flex-direction: column; gap: var(--space-2); max-width: 960px; }
+    .bubble {
+        max-width: 70%;
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-bubble);
+        font-size: var(--type-size-body);
+    }
+    .bubble.other { align-self: flex-start; background: var(--colour-bubble-other); }
+    .bubble.viewer { align-self: flex-end; background: var(--colour-bubble-viewer); }
+    .chips { display: flex; gap: var(--space-2); }
+    .chip { padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--colour-surface); }
+
+    .steps > div { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-2); }
+    .steps code { width: 280px; flex: none; }
+    .steps .bar { height: 24px; background: var(--colour-accent); }
+    .radii { display: flex; gap: var(--space-5); }
+    .radii > div > div { width: 160px; height: 120px; background: var(--colour-surface); margin-bottom: var(--space-1); }
+
+    /* The sample card: a 1920x1080 stage drawn at half size. */
+    .stage-frame { width: 960px; height: 540px; overflow: hidden; border: 1px solid var(--colour-surface); }
+    .stage {
+        width: 1920px;
+        height: 1080px;
+        transform: scale(0.5);
+        transform-origin: top left;
+        background: var(--colour-background);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .card {
+        max-width: 1440px;
+        text-align: center;
+        font-size: var(--type-size-display);
+        font-weight: var(--type-weight-bold);
+        line-height: var(--type-line-tight);
+    }
+    .card p { margin: var(--space-5) 0 0; font-size: var(--type-size-heading); font-weight: var(--type-weight-regular); }
+</style>
+</head>
+<body>
+
+<h1>House look</h1>
+<p class="muted">A proposal for review. Every value here is a custom property in <code>src/look.css</code>.
+Sizes are CSS pixels on the 1920x1080 stage; this page draws them at full size.</p>
+
+<h2>Palette</h2>
+<div class="swatches">
+    <div class="swatch"><div style="background: var(--colour-background)"></div>background<br><code>#0f1419</code></div>
+    <div class="swatch"><div style="background: var(--colour-surface)"></div>surface<br><code>#1c232b</code></div>
+    <div class="swatch"><div style="background: var(--colour-text)"></div>text<br><code>#f2f4f7</code></div>
+    <div class="swatch"><div style="background: var(--colour-text-muted)"></div>text-muted<br><code>#8b97a6</code></div>
+    <div class="swatch"><div style="background: var(--colour-accent)"></div>accent<br><code>#4f8cff</code></div>
+    <div class="swatch"><div style="background: var(--colour-bubble-viewer)"></div>bubble-viewer<br><code>#2f6fe4</code></div>
+    <div class="swatch"><div style="background: var(--colour-bubble-other)"></div>bubble-other<br><code>#2a323c</code></div>
+    <div class="swatch"><div style="background: var(--colour-success)"></div>success<br><code>#3fb97a</code></div>
+    <div class="swatch"><div style="background: var(--colour-failure)"></div>failure<br><code>#e5534b</code></div>
+</div>
+
+<h2>In use</h2>
+<div class="bubbles">
+    <div class="bubble other">Can you check the deploy before lunch?</div>
+    <div class="bubble viewer">On it. The build is green, rolling out now.</div>
+    <div class="chips">
+        <span class="chip">3 hours later</span>
+        <span class="chip" style="color: var(--colour-success)">Passed</span>
+        <span class="chip" style="color: var(--colour-failure)">Failed</span>
+        <span class="chip" style="color: var(--colour-accent)">report.pdf</span>
+    </div>
+</div>
+
+<h2>Type scale</h2>
+<div class="scale">
+    <div><code>display 96 / bold</code>
+        <span style="font-size: var(--type-size-display); font-weight: var(--type-weight-bold)">Real session</span></div>
+    <div><code>title 64 / bold</code>
+        <span style="font-size: var(--type-size-title); font-weight: var(--type-weight-bold)">Chapter two</span></div>
+    <div><code>heading 44 / medium</code>
+        <span style="font-size: var(--type-size-heading); font-weight: var(--type-weight-medium)">Deploy review</span></div>
+    <div><code>body 32 / regular</code>
+        <span style="font-size: var(--type-size-body)">The quick brown fox jumps over the lazy dog, 0123456789.</span></div>
+    <div><code>body 32 / italic</code>
+        <span style="font-size: var(--type-size-body); font-style: italic">The quick brown fox jumps over the lazy dog.</span></div>
+    <div><code>small 24 / regular</code>
+        <span style="font-size: var(--type-size-small)">Alice, 09:41 &middot; delivered</span></div>
+    <div><code>caption 20 / regular</code>
+        <span style="font-size: var(--type-size-caption)" class="muted">Narration captions sit at this size.</span></div>
+</div>
+
+<h2>Spacing</h2>
+<div class="steps">
+    <div><code>--space-1 8</code><span class="bar" style="width: var(--space-1)"></span></div>
+    <div><code>--space-2 16</code><span class="bar" style="width: var(--space-2)"></span></div>
+    <div><code>--space-3 24</code><span class="bar" style="width: var(--space-3)"></span></div>
+    <div><code>--space-4 32</code><span class="bar" style="width: var(--space-4)"></span></div>
+    <div><code>--space-5 48</code><span class="bar" style="width: var(--space-5)"></span></div>
+    <div><code>--space-6 64</code><span class="bar" style="width: var(--space-6)"></span></div>
+    <div><code>--space-7 96</code><span class="bar" style="width: var(--space-7)"></span></div>
+</div>
+
+<h2>Corner radii</h2>
+<div class="radii">
+    <div><div style="border-radius: var(--radius-small)"></div><code>small 8</code></div>
+    <div><div style="border-radius: var(--radius-medium)"></div><code>medium 16</code></div>
+    <div><div style="border-radius: var(--radius-bubble)"></div><code>bubble 28</code></div>
+    <div><div style="border-radius: var(--radius-pill)"></div><code>pill</code></div>
+</div>
+
+<h2>Sample card</h2>
+<p class="muted">The 1920x1080 stage at half size.</p>
+<div class="stage-frame">
+    <div class="stage">
+        <div class="card">Fixing the Friday deploy
+            <p class="muted">Real session: 47 min 12 s. Shown in 3 min 5 s.</p>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
