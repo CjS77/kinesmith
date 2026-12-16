@@ -20,12 +20,12 @@ use crate::{
 #[derive(Debug, Default)]
 pub struct FilesOnDisk {
     found: BTreeSet<PathBuf>,
-    page_counts: BTreeMap<PathBuf, u32>,
+    /// The page count of each such PDF that exists; `None` when it exists but its pages can't be counted.
+    page_counts: BTreeMap<PathBuf, Option<u32>>,
 }
 
 impl FilesOnDisk {
-    /// Looks on disk for every file `storyboard` names, and counts the pages of each PDF a `pages` scene shows. A PDF whose pages
-    /// can't be counted has no count, so its pages go unchecked.
+    /// Looks on disk for every file `storyboard` names, and counts the pages of each PDF a `pages` scene shows.
     pub fn survey(storyboard: &Storyboard) -> Self {
         let found = named_files(storyboard)
             .map(|named| storyboard.folder().join(named.path))
@@ -33,20 +33,25 @@ impl FilesOnDisk {
             .collect();
         let page_counts = shown_pdfs(storyboard)
             .map(|file| storyboard.folder().join(file))
-            .filter_map(|path| Document::load_metadata(&path).ok().map(|metadata| (path, metadata.page_count)))
+            .filter(|path| path.exists())
+            .map(|path| {
+                let count = Document::load_metadata(&path).ok().map(|metadata| metadata.page_count);
+                (path, count)
+            })
             .collect();
         Self { found, page_counts }
     }
 
     /// How many pages the PDF at `path`, as written in `storyboard`, has; `None` when it wasn't counted.
     pub(crate) fn page_count(&self, storyboard: &Storyboard, path: &Path) -> Option<u32> {
-        self.page_counts.get(&storyboard.folder().join(path)).copied()
+        self.page_counts.get(&storyboard.folder().join(path)).copied().flatten()
     }
 }
 
 /// Every fault in the files `storyboard` names, by what `files` found on disk.
 pub(crate) fn file_faults(storyboard: &Storyboard, files: &FilesOnDisk) -> Vec<StoryboardFault> {
     missing_files(storyboard, files)
+        .chain(uncountable_pdfs(storyboard, files))
         .chain(pages_past_the_end(storyboard, files))
         .collect()
 }
@@ -58,11 +63,25 @@ fn missing_files<'a>(storyboard: &'a Storyboard, files: &'a FilesOnDisk) -> impl
     })
 }
 
+fn uncountable_pdfs<'a>(storyboard: &'a Storyboard, files: &'a FilesOnDisk) -> impl Iterator<Item = StoryboardFault> + 'a {
+    storyboard.scenes().iter().enumerate().filter_map(|(index, scene)| {
+        let SceneKind::Pages(pages) = &scene.kind else { return None };
+        let path = storyboard.folder().join(pages.file()?);
+        let message = format!("`file`: can't count the pages of {}", path.display());
+        (files.page_counts.get(&path) == Some(&None)).then(|| StoryboardFault::in_scene(index + 1, Some("pages"), &message))
+    })
+}
+
 fn pages_past_the_end<'a>(storyboard: &'a Storyboard, files: &'a FilesOnDisk) -> impl Iterator<Item = StoryboardFault> + 'a {
     picked_pdfs(storyboard)
         .filter_map(|(number, pages, file)| {
             let path = storyboard.folder().join(file);
-            files.page_counts.get(&path).map(|&count| (number, pages, path, count))
+            files
+                .page_counts
+                .get(&path)
+                .copied()
+                .flatten()
+                .map(|count| (number, pages, path, count))
         })
         .flat_map(|(number, pages, path, count)| {
             pages.pages().iter().filter(move |page| page.get() > count).map(move |page| {
@@ -222,6 +241,14 @@ mod tests {
         assert_eq!(
             faults(&pages("file = \"assets/report-v1.pdf\"\npages = [2, 3]\n")),
             ["scene 1 (pages): `pages`: page 3 is past the end of assets/report-v1.pdf, which has 2 pages"]
+        );
+    }
+
+    #[test]
+    fn refuses_a_file_whose_pages_cant_be_counted() {
+        assert_eq!(
+            faults(&pages("file = \"ua-1.chronicle.jsonl\"\npages = [1]\n")),
+            ["scene 1 (pages): `file`: can't count the pages of ua-1.chronicle.jsonl"]
         );
     }
 }
