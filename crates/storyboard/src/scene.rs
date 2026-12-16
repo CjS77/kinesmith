@@ -17,10 +17,11 @@ use crate::transition::{Length, PositiveLength, Transition};
 pub struct Scene {
     pub narration: Option<String>,
     pub chapter: Option<String>,
-    #[serde(default)]
-    pub transition_in: Transition,
-    #[serde(default)]
-    pub transition_out: Transition,
+    /// How the scene arrives; `None` when left out, which plays as a cut. Kept apart from an explicit cut because a `zoom` next to an
+    /// explicit transition is warned about (§4).
+    pub transition_in: Option<Transition>,
+    /// How the scene leaves; `None` when left out, which plays as a cut.
+    pub transition_out: Option<Transition>,
     pub thumbnail_s: Option<Length>,
     #[serde(flatten)]
     pub kind: SceneKind,
@@ -36,6 +37,20 @@ pub enum SceneKind {
     Terminal(Terminal),
     Card(Card),
     Still(Still),
+}
+
+impl SceneKind {
+    /// The kind's name, as written in `kind`.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Chat(_) => "chat",
+            Self::Mail(_) => "mail",
+            Self::Pages(_) => "pages",
+            Self::Terminal(_) => "terminal",
+            Self::Card(_) => "card",
+            Self::Still(_) => "still",
+        }
+    }
 }
 
 /// A range of one conversation drawn as bubbles on a device.
@@ -300,8 +315,8 @@ mod tests {
         assert_eq!(scene.narration.as_deref(), Some("Hi"));
         assert_eq!(scene.chapter.as_deref(), Some("One"));
         assert_eq!(scene.thumbnail_s.map(Length::seconds), Some(0.5));
-        assert_eq!(scene.transition_in, Transition::Cut {});
-        assert!(matches!(scene.transition_out, Transition::Fade(_)));
+        assert_eq!(scene.transition_in, None);
+        assert!(matches!(scene.transition_out, Some(Transition::Fade(_))));
     }
 
     #[test]
