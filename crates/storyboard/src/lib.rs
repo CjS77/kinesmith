@@ -5,6 +5,7 @@ mod anchors;
 mod check;
 mod disk;
 mod fault;
+mod not_drawn_yet;
 pub mod scene;
 mod storyboard;
 pub mod transition;
