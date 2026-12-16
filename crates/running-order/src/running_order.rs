@@ -9,6 +9,10 @@ use kinesmith_storyboard::{
 
 use crate::{RunningOrderFault, TransitionWindow, VideoTime, scene_length, scene_length::paced_events, transition_window::play_length};
 
+/// How far a scene's transitions may overrun its length and still fit: far below a frame, it absorbs the rounding of adding decimal
+/// seconds, such as 0.4 s and 0.8 s coming to just over 1.2 s.
+const ROUNDING_S: f64 = 1e-9;
+
 /// The timing of one print: each scene's timing in storyboard order, where each chapter starts, the thumbnail's time, the print's
 /// length and the chronicle's duration.
 #[derive(Debug, Clone, PartialEq)]
@@ -194,7 +198,7 @@ fn transition_faults(scenes: &[Scene], lengths: &[Length]) -> Vec<RunningOrderFa
         .enumerate()
         .filter_map(|(index, (scene, length))| {
             let transitions_s = transitions_s(scene);
-            (transitions_s > length.seconds()).then(|| {
+            (transitions_s - length.seconds() > ROUNDING_S).then(|| {
                 let message = format!(
                     "its transitions last {transitions_s:.1} s, longer than the scene's {:.1} s",
                     length.seconds()
@@ -530,7 +534,12 @@ mod tests {
         let (chronicle, _) = load("ua-5-meeting");
         let storyboard = storyboard_of_cards(name, scenes);
         let clips = vec![None; storyboard.scenes().len()];
-        RunningOrder::new(&chronicle, &storyboard, &clips).map_or_else(|faults| faults.into_iter().map(|f| f.message).collect(), |_| vec![])
+        RunningOrder::new(&chronicle, &storyboard, &clips)
+            .err()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|fault| fault.message)
+            .collect()
     }
 
     #[test]
@@ -555,6 +564,13 @@ mod tests {
         );
         let cuts = "seconds = 1\ntransition_in = { kind = \"cut\" }\ntransition_out = { kind = \"cut\" }";
         assert!(faults("fit", &[filled, cuts]).is_empty());
+    }
+
+    #[test]
+    fn transitions_whose_decimal_sum_rounds_over_the_scene_are_no_fault() {
+        let scene =
+            "seconds = 1.2\ntransition_in = { kind = \"fade\", duration_s = 0.4 }\ntransition_out = { kind = \"fade\", duration_s = 0.8 }";
+        assert!(faults("rounding", &[scene]).is_empty());
     }
 
     #[test]

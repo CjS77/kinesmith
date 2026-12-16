@@ -24,13 +24,14 @@ impl TransitionWindow {
         })
     }
 
-    /// A `transition_out` plays over the last `duration_s` of a scene ending at `scene_end`; a cut has no window.
+    /// A `transition_out` plays over the last `duration_s` of a scene ending at `scene_end`; a cut has no window. The running order
+    /// lets a scene's transitions overrun it by rounding, so a first scene's window starts at zero at the earliest.
     pub(crate) fn leaving(transition: Option<Transition>, scene_end: VideoTime) -> Option<Self> {
         let transition = transition?;
         play_length(&transition).map(|length| Self {
             transition,
-            start: VideoTime::try_from(scene_end.seconds() - length.seconds())
-                .expect("the running order checks that a scene's transitions fit inside it"),
+            start: VideoTime::try_from((scene_end.seconds() - length.seconds()).max(0.0))
+                .expect("the running order checks that a scene's transitions fit inside it, to within rounding"),
             end: scene_end,
         })
     }
