@@ -103,17 +103,17 @@ function drawMail(scene: StoryboardScene, _onStage: SceneOnStage, documents: Doc
     return layer;
 }
 
-/** A chat scene: on a phone, its conversation's phone with the chat state's messages; on another device, the kind-name stand-in. */
+/** A chat scene: on a phone, its conversation's phone showing the chat state; on another device, the kind-name stand-in. */
 function drawChat(scene: StoryboardScene, onStage: SceneOnStage, { chronicle, storyboard, runningOrder }: Documents): HTMLElement {
     if (scene.kind !== "chat" || scene.device !== "phone") {
         return drawKindName(scene);
     }
     const timing = runningOrder.scenes[onStage.scene];
     const t = timing.start_s + onStage.localTime;
-    const { messages, skipChip } = chatState(timing, chronicle, scene.viewer, storyboard.show_skips, t);
-    const phone = drawPhone(scene.conversation, chronicle, messages, t);
-    if (skipChip) {
-        phone.querySelector(".screen")!.append(drawSkipChip(skipChip.passed_s));
+    const state = chatState(timing, chronicle, scene.viewer, storyboard.show_skips, t);
+    const phone = drawPhone(scene.conversation, chronicle, state, t);
+    if (state.skipChip) {
+        phone.querySelector(".screen")!.append(drawSkipChip(state.skipChip.passed_s));
     }
     return phone;
 }

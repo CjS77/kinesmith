@@ -5,22 +5,30 @@
  * The message list holds a bubble for each arrived message, the viewer's on the right and everyone else's on the left,
  * under their name and beside an avatar of their initials. It is anchored to the composer, so earlier bubbles move up as
  * new ones arrive. A new bubble grows into the list over `EASE_IN_S` after it arrives, so the list moves rather than
- * jumps. Everything is worked out from the video time alone.
+ * jumps. While another actor is typing, a bubble of three still dots sits on their side under the last message. During
+ * a composing window the composer's text field holds the chat state's composer text; at the message's video time the
+ * field empties and the bubble arrives. Everything is worked out from the video time alone.
  */
-import type { ChatMessage } from "./chat-state.js";
+import type { ChatMessage, ChatState } from "./chat-state.js";
 import type { Chronicle } from "./documents.js";
 import { messageHtml } from "./message-text.js";
 
 /** How long a new bubble takes to grow into the message list, in seconds. */
 export const EASE_IN_S = 0.25;
 
-/** A layer covering the stage with the phone for `conversation`, a conversation id in the chronicle's header, at video time `t`. */
-export function drawPhone(conversation: string, chronicle: Chronicle, messages: ChatMessage[], t: number): HTMLElement {
+/**
+ * A layer covering the stage with the phone for `conversation`, a conversation id in the chronicle's header, showing the
+ * chat state `state` at video time `t`.
+ */
+export function drawPhone(conversation: string, chronicle: Chronicle, state: ChatState, t: number): HTMLElement {
     const titleBar = element("title-bar", chronicle.header.conversations[conversation].title);
     const messageList = element("message-list");
-    messageList.append(...messages.map((message) => messageRow(message, chronicle, t)));
+    messageList.append(
+        ...state.messages.map((message) => messageRow(message, chronicle, t)),
+        ...state.typing.map((actor) => typingRow(chronicle.header.actors[actor].name)),
+    );
     const composer = element("composer");
-    composer.append(element("text-field"), element("send-button", "↑"));
+    composer.append(element("text-field", state.composer), element("send-button", "↑"));
     const screen = element("screen");
     screen.append(titleBar, messageList, composer);
     const phone = element("phone");
@@ -51,6 +59,17 @@ function messageRow(message: ChatMessage, chronicle: Chronicle, t: number): HTML
         row.style.gridTemplateRows = `${grown}fr`;
     }
     row.append(message.viewers ? viewerMessage(message) : otherMessage(message, chronicle.header.actors[message.actor].name));
+    return row;
+}
+
+/** The typing bubble of an actor other than the viewer: three dots on their side, beside their avatar. */
+function typingRow(name: string): HTMLElement {
+    const dots = element("bubble typing");
+    dots.append(element("dot"), element("dot"), element("dot"));
+    const side = element("message other");
+    side.append(element("avatar", initials(name)), dots);
+    const row = element("message-row");
+    row.append(side);
     return row;
 }
 
