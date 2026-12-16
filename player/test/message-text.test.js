@@ -11,7 +11,16 @@ describe("messageHtml", () => {
     test("inline code", () => assert.equal(messageHtml("run `make`"), "<p>run <code>make</code></p>\n"));
     test("a code block", () => assert.equal(messageHtml("```\nmake all\n```"), "<pre><code>make all\n</code></pre>\n"));
     test("a list", () => assert.equal(messageHtml("- one\n- two"), "<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n"));
-    test("a link", () => assert.equal(messageHtml("[Meet](https://meet.google.com)"), '<p><a href="https://meet.google.com">Meet</a></p>\n'));
+    test("a link is drawn with no href", () => assert.equal(messageHtml("[Meet](https://meet.google.com)"), "<p><a>Meet</a></p>\n"));
+    describe("a javascript: link has no href", () => {
+        const forms = {
+            inline: ["[x](javascript:alert(1))", "<p><a>x</a></p>\n"],
+            autolink: ["<javascript:alert(1)>", "<p><a>javascript:alert(1)</a></p>\n"],
+            "angle-bracket destination": ["[x](<javascript:alert(1)>)", "<p><a>x</a></p>\n"],
+            reference: ["[x][a]\n\n[a]: javascript:alert(1)", "<p><a>x</a></p>\n"],
+        };
+        Object.entries(forms).forEach(([form, [text, html]]) => test(form, () => assert.equal(messageHtml(text), html)));
+    });
     test("a table", () => {
         const html = messageHtml("| Who | When |\n|---|---|\n| Rita | 10:00 |");
         assert.match(html, /^<table>/);

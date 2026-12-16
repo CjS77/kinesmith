@@ -6,8 +6,14 @@ import { Marked } from "./marked.esm.js";
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 const markdown = new Marked({
-    // Raw HTML, block or inline, is shown as text and never obeyed.
-    renderer: { html: ({ text }) => text.replace(/[&<>"']/g, (character) => ENTITIES[character]) },
+    renderer: {
+        // Raw HTML, block or inline, is shown as text and never obeyed.
+        html: ({ text }) => text.replace(/[&<>"']/g, (character) => ENTITIES[character]),
+        // A link in a video is drawn, never followed: its text, styled as a link, with no `href` whatever the scheme.
+        link({ tokens }) {
+            return `<a>${this.parser.parseInline(tokens)}</a>`;
+        },
+    },
 });
 
 /** The HTML for a message's Markdown `text`: paragraphs, emphasis, code, lists, links and tables. */
