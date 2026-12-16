@@ -1,12 +1,17 @@
 /**
  * Entry point of the Kinesmith player: plain TypeScript, loaded by Chrome as a native ES module.
  *
- * No wall clock. The frame for a video time depends on that time alone, so the frame stepper gets the same picture
- * whenever it asks. Nothing here, nor in any scene, uses setTimeout, setInterval, requestAnimationFrame state, or a
- * CSS animation or transition: every change on screen comes from `draw(t)`.
+ * No wall clock in a frame. The frame for a video time depends on that time alone, so the frame stepper gets the same
+ * picture whenever it asks. Nothing here, nor in `stage.ts`, nor in any scene drawer, uses setTimeout, setInterval,
+ * requestAnimationFrame, or a CSS animation or transition: every change on the stage comes from `draw(t)`.
+ *
+ * The one use of the wall clock is play, in the preview controls (`controls.ts`), shown only when the URL has
+ * `?preview`. Play reads the clock with requestAnimationFrame only to choose which `t` to draw next, never how a
+ * frame looks.
  */
 import { type Documents, parseChronicle, type RunningOrder, type Storyboard, type StoryboardScene } from "./documents.js";
 import { cardText } from "./span.js";
+import { previewControls } from "./controls.js";
 import { type SceneOnStage, scenesOnStage } from "./stage.js";
 
 /** What the frame stepper and the preview drive the player through. */
@@ -52,9 +57,10 @@ async function loadDocuments(): Promise<Documents> {
     return { chronicle, storyboard, runningOrder };
 }
 
-/** Scales the stage to fit the window, keeping its aspect ratio. */
+/** Scales the stage to fit the window above the preview controls, if shown, keeping its aspect ratio. */
 function fitStage(): void {
-    const scale = Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT);
+    const controlsHeight = document.getElementById("controls")?.offsetHeight ?? 0;
+    const scale = Math.min(window.innerWidth / STAGE_WIDTH, (window.innerHeight - controlsHeight) / STAGE_HEIGHT);
     stage.style.transform = `scale(${scale})`;
 }
 
@@ -97,3 +103,10 @@ window.kinesmith = {
 
 window.addEventListener("resize", fitStage);
 fitStage();
+
+if (new URLSearchParams(window.location.search).has("preview")) {
+    void ready.then((documents) => {
+        document.body.append(previewControls(documents, window.kinesmith.draw));
+        fitStage();
+    });
+}
