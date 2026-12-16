@@ -145,7 +145,7 @@
     margin-top: var(--space-2);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-pill);
-    background: rgba(0, 0, 0, 0.2);
+    background: var(--colour-surface);
     font-size: var(--type-size-caption);
 }
 
