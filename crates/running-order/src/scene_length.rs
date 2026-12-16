@@ -1,6 +1,6 @@
 //! Scene length: how long a scene lasts, from its content, the hold and its narration clip (storyboard §2).
 
-use kinesmith_chronicle::{Chronicle, Event};
+use kinesmith_chronicle::{Chronicle, Event, EventKind};
 use kinesmith_storyboard::{
     Pace,
     scene::{Scene, SceneKind},
@@ -32,7 +32,7 @@ fn content_seconds(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> f64 {
     }
 }
 
-/// The offset of the scene's last event from its first, after pacing.
+/// The offset of the scene's last event from its start, after pacing and the composing windows.
 fn paced_span_s(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> f64 {
     paced_events(chronicle, scene, pace)
         .1
@@ -41,13 +41,22 @@ fn paced_span_s(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> f64 {
         .map_or(0.0, |offset| offset.seconds())
 }
 
-/// A `chat` or `mail` scene's events with their lines, in order, and their paced timeline. The scene's length and its events' video
-/// times both come from here, so they cannot disagree.
+/// A `chat` or `mail` scene's events with their lines, in order, and their timeline: paced, then with room made for composing before
+/// each of the viewer's messages. The scene's length and its events' video times both come from here, so they cannot disagree.
 pub(crate) fn paced_events<'c>(chronicle: &'c Chronicle, scene: &Scene, pace: &Pace) -> (Vec<(usize, &'c Event)>, PacedTimeline) {
     let events = scene_events(chronicle, scene);
     let times: Vec<_> = events.iter().map(|(_, event)| event.t).collect();
-    let timeline = pacing::pace(&times, pace.idle_limit_s());
+    let composing: Vec<_> = events.iter().map(|(_, event)| is_viewers_message(scene, event)).collect();
+    let timeline = pacing::make_room_for_composing(&pacing::pace(&times, pace.idle_limit_s()), &composing);
     (events, timeline)
+}
+
+/// Whether `event` is one of the viewer's messages in a `chat` scene, which gets a composing window. A `mail` scene has none.
+pub(crate) fn is_viewers_message(scene: &Scene, event: &Event) -> bool {
+    match (&scene.kind, &event.kind) {
+        (SceneKind::Chat(chat), EventKind::Message(message)) => message.actor == chat.viewer,
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -95,9 +104,10 @@ mod tests {
     }
 
     #[test]
-    fn a_chat_lasts_its_paced_span_plus_the_hold() {
-        // Waits 0.4, 0.8, 2.8 cut to 2, 1.8, 0.3, 0.3, 8.5 cut to 2, 1.3 and 0.7, then the 1.5 s hold.
-        assert_close(first_length("chat", None), 9.6 + 1.5);
+    fn a_chat_lasts_its_paced_span_and_composing_plus_the_hold() {
+        // Waits 0.4 lengthened to 1.5 for Rita's message, 0.8, 2.8 cut to 2, 1.8, 0.3, 0.3, 8.5 cut to 2, 1.3 and 0.7, then the
+        // 1.5 s hold.
+        assert_close(first_length("chat", None), 9.6 + 1.1 + 1.5);
     }
 
     #[test]
@@ -113,6 +123,28 @@ mod tests {
     #[test]
     fn a_short_clip_changes_nothing() {
         assert_close(card_length("narration = { text = \"Hi\" }", Some(1.0)), 4.0);
+    }
+
+    /// Which of the events of UA-5's first scene of `kind` are the viewer's messages, by id.
+    fn viewers_messages(kind: &str) -> Vec<String> {
+        let storyboard = storyboard();
+        let chronicle = chronicle();
+        let scene = storyboard.scenes().iter().find(|scene| scene.kind.name() == kind).unwrap();
+        scene_events(&chronicle, scene)
+            .into_iter()
+            .filter(|(_, event)| is_viewers_message(scene, event))
+            .map(|(_, event)| event.kind.id().unwrap().as_str().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn only_the_viewers_message_gets_a_composing_window_not_anothers() {
+        assert_eq!(viewers_messages("chat"), ["part-1.ask"]);
+    }
+
+    #[test]
+    fn a_mail_scene_gets_no_composing_window() {
+        assert!(viewers_messages("mail").is_empty());
     }
 
     #[test]

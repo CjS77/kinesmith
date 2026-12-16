@@ -1,4 +1,5 @@
-//! Pacing: cutting each wait longer than the idle limit down to it, keeping a skip for each cut.
+//! Pacing: cutting each wait longer than the idle limit down to it, keeping a skip for each cut; then the composing windows, which
+//! lengthen the wait before each of the viewer's messages in a `chat` scene.
 
 use kinesmith_chronicle::ChronicleTime;
 use kinesmith_storyboard::transition::Length;
@@ -12,7 +13,11 @@ pub struct Skip {
     pub passed_s: f64,
 }
 
-/// A run of events after pacing: each event's offset from the first event, in order, and the skips.
+/// How long the composing window before each of the viewer's messages in a `chat` scene lasts, in seconds.
+pub const COMPOSING_S: f64 = 1.5;
+
+/// A run of events after pacing: each event's offset from the first event, in order, and the skips. After
+/// `make_room_for_composing`, the offsets count from the scene's start, which the first event no longer need sit at.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PacedTimeline {
     offsets: Vec<Length>,
@@ -59,6 +64,52 @@ pub fn pace(times: &[ChronicleTime], idle_limit_s: Option<f64>) -> PacedTimeline
         timeline.after(wait_s, offset_s, cut_s, idle_limit_s)
     });
     timeline
+}
+
+/// Makes a composing window before each event `composing` marks: where the wait before it, from the previous event or the scene's
+/// start, is shorter than `COMPOSING_S`, it and every later event and skip move later by the difference. Skips keep what passed.
+pub fn make_room_for_composing(timeline: &PacedTimeline, composing: &[bool]) -> PacedTimeline {
+    let shifts = composing_shifts(&timeline.offsets, composing);
+    let offsets = timeline
+        .offsets
+        .iter()
+        .zip(&shifts)
+        .map(|(offset, shift_s)| length(offset.seconds() + shift_s))
+        .collect();
+    let skips = timeline
+        .skips
+        .iter()
+        .map(|skip| Skip {
+            at: length(skip.at.seconds() + shift_at(&timeline.offsets, &shifts, skip.at)),
+            ..*skip
+        })
+        .collect();
+    PacedTimeline { offsets, skips }
+}
+
+/// How much later each event moves, the room made so far for composing up to and including it.
+fn composing_shifts(offsets: &[Length], composing: &[bool]) -> Vec<f64> {
+    let previous = std::iter::once(0.0).chain(offsets.iter().map(|offset| offset.seconds()));
+    offsets
+        .iter()
+        .zip(previous)
+        .zip(composing)
+        .scan(0.0, |shift_s, ((offset, previous_s), &composed)| {
+            let wait_s = offset.seconds() - previous_s;
+            *shift_s += if composed { (COMPOSING_S - wait_s).max(0.0) } else { 0.0 };
+            Some(*shift_s)
+        })
+        .collect()
+}
+
+/// How much later a skip starting at `at` moves: as much as the last event at or before it, the one whose wait it shortened.
+fn shift_at(offsets: &[Length], shifts: &[f64], at: Length) -> f64 {
+    offsets
+        .iter()
+        .zip(shifts)
+        .take_while(|(offset, _)| offset.seconds() <= at.seconds())
+        .last()
+        .map_or(0.0, |(_, &shift_s)| shift_s)
 }
 
 fn length(seconds: f64) -> Length {
@@ -114,6 +165,54 @@ mod tests {
         let timeline = pace(&times(&[42.0]), Some(2.0));
         assert_eq!(offsets(&timeline), [0.0]);
         assert!(timeline.skips().is_empty());
+    }
+
+    /// `seconds`, paced with a 2 s idle limit, with room made for composing before the events at `composed`.
+    fn composed(seconds: &[f64], composed: &[usize]) -> PacedTimeline {
+        let composing: Vec<_> = (0..seconds.len()).map(|index| composed.contains(&index)).collect();
+        make_room_for_composing(&pace(&times(seconds), Some(2.0)), &composing)
+    }
+
+    fn assert_offsets(timeline: &PacedTimeline, expected: &[f64]) {
+        offsets(timeline)
+            .iter()
+            .zip(expected)
+            .for_each(|(actual, expected)| assert!((actual - expected).abs() < 1e-9, "{actual} is not {expected}"));
+        assert_eq!(timeline.offsets().len(), expected.len());
+    }
+
+    #[test]
+    fn a_wait_already_long_enough_is_kept() {
+        let timeline = composed(&[0.0, 1.5, 3.5], &[1, 2]);
+        assert_offsets(&timeline, &[0.0, 1.5, 3.5]);
+    }
+
+    #[test]
+    fn a_wait_too_short_moves_the_message_and_everything_after_it() {
+        let timeline = composed(&[0.0, 0.4, 1.0, 11.0], &[1]);
+        assert_offsets(&timeline, &[0.0, 1.5, 2.1, 4.1]);
+        assert_eq!(timeline.skips().len(), 1);
+        assert!((timeline.skips()[0].at.seconds() - 2.1).abs() < 1e-9);
+        assert_eq!(timeline.skips()[0].passed_s, 10.0);
+    }
+
+    #[test]
+    fn a_skip_before_the_message_stays_put() {
+        let timeline = composed(&[0.0, 10.0, 10.2], &[2]);
+        assert_offsets(&timeline, &[0.0, 2.0, 3.5]);
+        assert_eq!(timeline.skips(), [skip(0.0, 10.0)]);
+    }
+
+    #[test]
+    fn the_message_as_the_first_event_waits_from_the_scenes_start() {
+        let timeline = composed(&[5.0, 5.5], &[0]);
+        assert_offsets(&timeline, &[1.5, 2.0]);
+    }
+
+    #[test]
+    fn an_event_not_marked_gets_no_window() {
+        let timeline = composed(&[0.0, 0.4, 1.0], &[]);
+        assert_offsets(&timeline, &[0.0, 0.4, 1.0]);
     }
 
     #[test]

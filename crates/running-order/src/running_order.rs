@@ -7,7 +7,11 @@ use kinesmith_storyboard::{
     transition::Length,
 };
 
-use crate::{RunningOrderFault, TransitionWindow, VideoTime, scene_length, scene_length::paced_events, transition_window::play_length};
+use crate::{
+    COMPOSING_S, RunningOrderFault, TransitionWindow, VideoTime, scene_length,
+    scene_length::{is_viewers_message, paced_events},
+    transition_window::play_length,
+};
 
 /// How far a scene's transitions may overrun its length and still fit: far below a frame, it absorbs the rounding of adding decimal
 /// seconds, such as 0.4 s and 0.8 s coming to just over 1.2 s.
@@ -49,6 +53,7 @@ pub struct TimedEvent {
     line: usize,
     id: Option<EventId>,
     at: VideoTime,
+    composing_start: Option<VideoTime>,
 }
 
 /// One of a `chat` or `mail` scene's skips in video time.
@@ -241,16 +246,21 @@ fn thumbnail(scenes: &[Scene], timings: &[SceneTiming]) -> Option<VideoTime> {
         .find_map(|(scene, timing)| scene.thumbnail_s.map(|offset| timing.start + offset))
 }
 
-/// A `chat` or `mail` scene's events and skips in video time: the scene's start plus each paced offset.
+/// A `chat` or `mail` scene's events and skips in video time: the scene's start plus each paced offset. Each of the viewer's messages
+/// in a `chat` scene starts composing a composing window before it.
 fn timed_events(chronicle: &Chronicle, scene: &Scene, pace: &Pace, start: VideoTime) -> (Vec<TimedEvent>, Vec<TimedSkip>) {
     let (events, timeline) = paced_events(chronicle, scene, pace);
     let events = events
         .into_iter()
         .zip(timeline.offsets())
-        .map(|((line, event), &offset)| TimedEvent {
-            line,
-            id: event.kind.id().cloned(),
-            at: start + offset,
+        .map(|((line, event), &offset)| {
+            let at = start + offset;
+            TimedEvent {
+                line,
+                id: event.kind.id().cloned(),
+                at,
+                composing_start: is_viewers_message(scene, event).then(|| composing_start(at)),
+            }
         })
         .collect();
     let skips = timeline
@@ -262,6 +272,11 @@ fn timed_events(chronicle: &Chronicle, scene: &Scene, pace: &Pace, start: VideoT
         })
         .collect();
     (events, skips)
+}
+
+/// When composing starts for a message sent at `at`: a composing window earlier.
+fn composing_start(at: VideoTime) -> VideoTime {
+    VideoTime::try_from(at.seconds() - COMPOSING_S).expect("the composing window sits inside its scene")
 }
 
 impl TimedChapter {
@@ -288,6 +303,11 @@ impl TimedEvent {
 
     pub fn at(&self) -> VideoTime {
         self.at
+    }
+
+    /// When composing starts, for the viewer's message in a `chat` scene.
+    pub fn composing_start(&self) -> Option<VideoTime> {
+        self.composing_start
     }
 }
 
@@ -317,7 +337,7 @@ mod tests {
     use kinesmith_storyboard::transition::{Slide, SlideDirection, Transition};
 
     use super::*;
-    use crate::{pace, scene_events};
+    use crate::{make_room_for_composing, pace, scene_events};
 
     fn path(example: &str, file: &str) -> String {
         let name = example.split('-').take(2).collect::<Vec<_>>().join("-");
@@ -352,14 +372,16 @@ mod tests {
     }
 
     #[test]
-    fn an_event_sits_at_its_scenes_start_plus_its_paced_offset() {
+    fn an_event_sits_at_its_scenes_start_plus_its_offset_after_pacing_and_composing() {
         let (chronicle, storyboard, order) = running_order("ua-5-meeting");
         storyboard.scenes().iter().zip(order.scenes()).for_each(|(scene, timing)| {
             if !matches!(scene.kind, SceneKind::Chat(_) | SceneKind::Mail(_)) {
                 return assert!(timing.events().is_empty());
             }
-            let times: Vec<_> = scene_events(&chronicle, scene).into_iter().map(|(_, event)| event.t).collect();
-            let timeline = pace(&times, storyboard.pace().idle_limit_s());
+            let events = scene_events(&chronicle, scene);
+            let times: Vec<_> = events.iter().map(|(_, event)| event.t).collect();
+            let composing: Vec<_> = events.iter().map(|(_, event)| is_viewers_message(scene, event)).collect();
+            let timeline = make_room_for_composing(&pace(&times, storyboard.pace().idle_limit_s()), &composing);
             timing.events().iter().zip(timeline.offsets()).for_each(|(event, offset)| {
                 assert_close(event.at().seconds(), timing.start().seconds() + offset.seconds());
             });
@@ -368,6 +390,43 @@ mod tests {
                 assert_eq!(timed.passed_s(), skip.passed_s);
             });
         });
+    }
+
+    /// The ids of `example`'s events that start composing, each with its `at` and composing start.
+    fn composing(example: &str) -> Vec<(String, f64, f64)> {
+        let (_, _, order) = running_order(example);
+        order
+            .scenes()
+            .iter()
+            .flat_map(SceneTiming::events)
+            .filter_map(|event| {
+                let start = event.composing_start()?;
+                Some((event.id().unwrap().as_str().to_string(), event.at().seconds(), start.seconds()))
+            })
+            .collect()
+    }
+
+    fn assert_composing(example: &str, expected: &[(&str, f64)]) {
+        let found = composing(example);
+        assert_eq!(found.len(), expected.len(), "{found:?}");
+        found
+            .iter()
+            .zip(expected)
+            .for_each(|((id, at, start), (expected_id, expected_at))| {
+                assert_eq!(id, expected_id);
+                assert_close(*at, *expected_at);
+                assert_close(at - start, COMPOSING_S);
+            });
+    }
+
+    #[test]
+    fn each_of_ritas_messages_in_ua_1_has_a_composing_window() {
+        assert_composing("ua-1-report", &[("turn-1.ask", 4.0 + 1.5), ("turn-2.ask", 26.7 + 1.5)]);
+    }
+
+    #[test]
+    fn each_of_ritas_messages_in_ua_5_has_a_composing_window() {
+        assert_composing("ua-5-meeting", &[("part-1.ask", 4.0 + 1.5), ("part-2.ask", 27.4 + 1.5)]);
     }
 
     #[test]
@@ -414,7 +473,7 @@ mod tests {
     fn ua_1_runs_end_to_end() {
         let (_, storyboard, order) = running_order("ua-1-report");
         assert_eq!(order.scenes().len(), storyboard.scenes().len());
-        assert_close(order.length().seconds(), 4.0 + 15.6 + 6.0 + 10.7 + 8.0 + 4.0);
+        assert_close(order.length().seconds(), 4.0 + 16.7 + 6.0 + 11.9 + 8.0 + 4.0);
         assert_close(order.duration().seconds(), 140.2);
     }
 
@@ -510,7 +569,7 @@ mod tests {
     fn ua_5_runs_end_to_end() {
         let (_, storyboard, order) = running_order("ua-5-meeting");
         assert_eq!(order.scenes().len(), storyboard.scenes().len());
-        assert_close(order.length().seconds(), 4.0 + 11.1 + 5.6 + 5.6 + 9.4 + 4.0 + 3.6 + 4.0);
+        assert_close(order.length().seconds(), 4.0 + 12.2 + 5.6 + 5.6 + 10.5 + 4.0 + 3.6 + 4.0);
         assert_close(order.duration().seconds(), 313.9);
     }
 

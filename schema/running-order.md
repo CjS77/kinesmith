@@ -73,20 +73,17 @@ An event is named by its `id` where it has one, else by its `line` in the chroni
 
 ## 4 An example
 
-This example predates the composing window: `turn-1.ask`, the viewer's message, has no `composing_start_s` yet, and it and
-everything after it move when the running order adds it.
-
 UA-1's running order with no narration clips, cut to its first two scenes:
 
 ```json
 {
   "kinesmith": 1,
-  "length_s": 48.3,
+  "length_s": 50.6,
   "duration_s": 140.2,
-  "thumbnail_at_s": 27.6,
+  "thumbnail_at_s": 28.7,
   "chapters": [
     { "name": "The request", "start_s": 4.0 },
-    { "name": "Adding pictures", "start_s": 25.6 }
+    { "name": "Adding pictures", "start_s": 26.7 }
   ],
   "scenes": [
     {
@@ -99,27 +96,27 @@ UA-1's running order with no narration clips, cut to its first two scenes:
     },
     {
       "start_s": 4.0,
-      "end_s": 19.6,
+      "end_s": 20.7,
       "narration_start_s": 4.0,
       "events": [
         { "id": "turn-1", "at_s": 4.0 },
-        { "id": "turn-1.ask", "at_s": 4.4 },
-        { "line": 4, "at_s": 6.1 },
-        { "line": 5, "at_s": 8.1 },
-        { "line": 6, "at_s": 8.8 },
-        { "line": 7, "at_s": 10.8 },
-        { "line": 8, "at_s": 12.8 },
-        { "line": 9, "at_s": 14.8 },
-        { "line": 10, "at_s": 16.6 },
-        { "line": 11, "at_s": 17.5 },
-        { "id": "turn-1.reply", "at_s": 17.9 },
-        { "id": "turn-1.pdf", "at_s": 18.1 }
+        { "id": "turn-1.ask", "at_s": 5.5, "composing_start_s": 4.0 },
+        { "line": 4, "at_s": 7.2 },
+        { "line": 5, "at_s": 9.2 },
+        { "line": 6, "at_s": 9.9 },
+        { "line": 7, "at_s": 11.9 },
+        { "line": 8, "at_s": 13.9 },
+        { "line": 9, "at_s": 15.9 },
+        { "line": 10, "at_s": 17.7 },
+        { "line": 11, "at_s": 18.6 },
+        { "id": "turn-1.reply", "at_s": 19.0 },
+        { "id": "turn-1.pdf", "at_s": 19.2 }
       ],
       "skips": [
-        { "at_s": 6.1, "passed_s": 4.7 },
-        { "at_s": 8.8, "passed_s": 40.7 },
-        { "at_s": 10.8, "passed_s": 2.8 },
-        { "at_s": 12.8, "passed_s": 7.3 }
+        { "at_s": 7.2, "passed_s": 4.7 },
+        { "at_s": 9.9, "passed_s": 40.7 },
+        { "at_s": 11.9, "passed_s": 2.8 },
+        { "at_s": 13.9, "passed_s": 7.3 }
       ]
     }
   ]
@@ -129,5 +126,5 @@ UA-1's running order with no narration clips, cut to its first two scenes:
 A slide's window carries its direction, as in UA-5's third scene:
 
 ```json
-{ "kind": "slide", "direction": "left", "start_s": 15.1, "end_s": 15.7 }
+{ "kind": "slide", "direction": "left", "start_s": 16.2, "end_s": 16.8 }
 ```

@@ -54,6 +54,8 @@ struct EventJson<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     line: Option<usize>,
     at_s: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    composing_start_s: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -114,6 +116,7 @@ impl<'a> From<&'a TimedEvent> for EventJson<'a> {
             id,
             line: id.is_none().then_some(event.line()),
             at_s: event.at().seconds(),
+            composing_start_s: event.composing_start().map(VideoTime::seconds),
         }
     }
 }
@@ -229,14 +232,14 @@ mod tests {
     fn ua_1_scenes_run_end_to_end() {
         let json = written("ua-1-report");
         assert_eq!(json["kinesmith"], 1);
-        assert_scenes_last(&json, &[4.0, 15.6, 6.0, 10.7, 8.0, 4.0]);
+        assert_scenes_last(&json, &[4.0, 16.7, 6.0, 11.9, 8.0, 4.0]);
     }
 
     #[test]
     fn ua_5_scenes_run_end_to_end() {
         let json = written("ua-5-meeting");
         assert_eq!(json["kinesmith"], 1);
-        assert_scenes_last(&json, &[4.0, 11.1, 5.6, 5.6, 9.4, 4.0, 3.6, 4.0]);
+        assert_scenes_last(&json, &[4.0, 12.2, 5.6, 5.6, 10.5, 4.0, 3.6, 4.0]);
         assert_close(&json["duration_s"], 313.9);
     }
 

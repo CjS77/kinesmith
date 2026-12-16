@@ -25,6 +25,6 @@ describe("cardText", () => {
     });
     test("UA-5's closing card, from its running order", () => {
         const order = JSON.parse(readFileSync(new URL("ua-5.running-order.json", import.meta.url), "utf8"));
-        assert.equal(cardText(closing, order.duration_s, order.length_s), "Real session: 5 min 14 s. Shown in 47 s.");
+        assert.equal(cardText(closing, order.duration_s, order.length_s), "Real session: 5 min 14 s. Shown in 50 s.");
     });
 });
