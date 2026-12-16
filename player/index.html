@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kinesmith player</title>
+<link rel="stylesheet" href="src/look.css">
+<style>
+    html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+    }
+    #stage {
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+        overflow: hidden;
+        background: var(--colour-background);
+        color: var(--colour-text);
+        font-family: var(--type-family);
+        font-size: var(--type-size-body);
+        line-height: var(--type-line-body);
+    }
+</style>
+<script type="module" src="dist/main.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+</body>
+</html>
