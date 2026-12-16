@@ -1,5 +1,5 @@
 /*
- * The house look: the typeface, colours, type scale, spacing and corner radii every scene draws with.
+ * The house look: the typeface, colours, type scale, spacing, corner radii and shadows every scene draws with.
  * Sizes are in CSS pixels on the 1920x1080 stage.
  *
  * Inter comes only from the files in player/fonts: no local() sources, and no named system font in the stack,
