@@ -6,6 +6,7 @@ mod fault;
 pub mod scene;
 mod storyboard;
 pub mod transition;
+mod whole_storyboard;
 
 pub use check::{Report, check};
 pub use fault::StoryboardFault;

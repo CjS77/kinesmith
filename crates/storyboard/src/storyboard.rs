@@ -117,7 +117,7 @@ impl Storyboard {
     }
 
     /// Parses a storyboard's text; `folder` is the storyboard's own folder, which its `chronicle` is relative to.
-    fn parse(text: &str, folder: &Path) -> Result<Self, StoryboardFault> {
+    pub(crate) fn parse(text: &str, folder: &Path) -> Result<Self, StoryboardFault> {
         let table: StoryboardTable = toml::from_str(text).map_err(|e| toml_fault(text, &e))?;
         check_version(table.kinesmith)?;
         check_has_scenes(&table.scene)?;
