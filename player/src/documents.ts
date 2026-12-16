@@ -84,13 +84,24 @@ export interface ToolCallEvent extends EventFields {
     duration_s?: number;
 }
 
+/** A file: `path` is under the bundle's `assets/`, `name` is shown in place of the path's file name, and `attached_to` names
+ *  the message or mail that carries it. */
+export interface FileEvent extends EventFields {
+    kind: "file";
+    path: string;
+    name?: string;
+    mime: string;
+    attached_to?: string;
+}
+
 /** An event of a kind no scene draws yet, typed only as far as the fields every event has. */
 export interface UndrawnEvent extends EventFields {
-    kind: "marker" | "redaction" | "file" | "terminal";
+    kind: "marker" | "redaction" | "terminal";
 }
 
 /** A chronicle event (`schema/chronicle.md` §1.3), told apart by its `kind`. */
-export type ChronicleEvent = MessageEvent | EditEvent | TypingEvent | PollEvent | PollAnswerEvent | ToolCallEvent | UndrawnEvent;
+export type ChronicleEvent =
+    | MessageEvent | EditEvent | TypingEvent | PollEvent | PollAnswerEvent | ToolCallEvent | FileEvent | UndrawnEvent;
 
 /** A chronicle: its header, then its events in line order, so event `i` is on line `i + 2`. */
 export interface Chronicle {

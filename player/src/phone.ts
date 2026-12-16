@@ -14,6 +14,7 @@
 import type { ChatItem, ChatMessage, ChatPoll, ChatState, WorkingBlock } from "./chat-state.js";
 import { clockTime } from "./clock-time.js";
 import type { Chronicle } from "./documents.js";
+import { fileChip } from "./file-chip.js";
 import { messageHtml } from "./message-text.js";
 import { drawPollPanel } from "./poll-panel.js";
 import { drawTouch } from "./touch.js";
@@ -150,13 +151,13 @@ function otherMessage(message: ChatMessage, chronicle: Chronicle): HTMLElement {
     return side;
 }
 
-/** A bubble holding the message's latest text, with the clock time it was sent in its corner. */
+/** A bubble holding the message's latest text, its files' chips, and the clock time it was sent in its corner. */
 function bubble(message: ChatMessage, chronicle: Chronicle): HTMLElement {
     const { started, time_zone } = chronicle.header;
     const text = element("message-text");
     text.innerHTML = messageHtml(message.text);
     const bubble = element("bubble");
-    bubble.append(text, element("clock-time", clockTime(started, time_zone, message.chronicle_t)));
+    bubble.append(text, ...(message.files ?? []).map(fileChip), element("clock-time", clockTime(started, time_zone, message.chronicle_t)));
     return bubble;
 }
 

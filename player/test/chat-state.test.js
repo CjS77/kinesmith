@@ -171,3 +171,13 @@ describe("chatState in UA-5's polls", () => {
         });
     });
 });
+
+describe("chatState's files", () => {
+    test("turn-1.reply carries turn-1.pdf once it has arrived, and not before", () => {
+        const at = arrival(request, "turn-1.pdf");
+        const before = stateAt(request, at - 0.01).items.find((item) => item.id === "turn-1.reply");
+        const after = stateAt(request, at).items.find((item) => item.id === "turn-1.reply");
+        assert.equal(before?.files, undefined);
+        assert.deepEqual(after.files.map((file) => file.id), ["turn-1.pdf"]);
+    });
+});

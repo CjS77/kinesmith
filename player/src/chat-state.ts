@@ -4,16 +4,19 @@
  */
 import { chronicleEvent } from "./documents.js";
 import type {
-    Chronicle, ChronicleEvent, EditEvent, MessageEvent, PollAnswerEvent, PollEvent, SceneTiming, Skip, TimedEvent,
+    Chronicle, ChronicleEvent, EditEvent, FileEvent, MessageEvent, PollAnswerEvent, PollEvent, SceneTiming, Skip, TimedEvent,
 } from "./documents.js";
 
-/** An arrived message: its id where it has one, its actor, whether it is the viewer's, its latest text and when it arrived. */
+/** An arrived message: its id where it has one, its actor, whether it is the viewer's, its latest text, its arrived files
+ *  and when it arrived. */
 export interface ChatMessage {
     kind: "message";
     id?: string;
     actor: string;
     viewers: boolean;
     text: string;
+    /** The arrived files `attached_to` it, in the order they arrived; absent when none has. */
+    files?: FileEvent[];
     /** The video time it arrived. */
     at_s: number;
     /** The chronicle time it was sent. */
@@ -100,10 +103,11 @@ function arrivedItems(arrived: PlacedEvent[], viewer: string): ChatItem[] {
     const events = arrived.map(({ event }) => event);
     const edits = events.filter((event): event is EditEvent => event.kind === "edit");
     const answers = arrived.filter((placed): placed is AnswerPlaced => placed.event.kind === "poll_answer");
+    const files = events.filter((event): event is FileEvent => event.kind === "file");
     return arrived.flatMap(({ timed, event }, i): ChatItem[] => {
         switch (event.kind) {
             case "message":
-                return [chatMessage(timed, event, edits, viewer)];
+                return [chatMessage(timed, event, edits, files, viewer)];
             case "poll":
                 return [chatPoll(timed, event, answers, viewer)];
             case "tool_call":
@@ -114,19 +118,22 @@ function arrivedItems(arrived: PlacedEvent[], viewer: string): ChatItem[] {
     });
 }
 
-/** A message, with the text of its last arrived `edit`, else its own. */
+/** A message, with the text of its last arrived `edit`, else its own, and the arrived files attached to it. */
 function chatMessage(
     timed: TimedEvent,
     { id, actor, text, t: chronicle_t }: MessageEvent,
     edits: EditEvent[],
+    files: FileEvent[],
     viewer: string,
 ): ChatMessage {
+    const attached = id === undefined ? [] : files.filter((file) => file.attached_to === id);
     return {
         kind: "message",
         ...(id && { id }),
         actor,
         viewers: actor === viewer,
         text: edits.filter((edit) => edit.replaces === id).at(-1)?.text ?? text,
+        ...(attached.length > 0 && { files: attached }),
         at_s: timed.at_s,
         chronicle_t,
     };

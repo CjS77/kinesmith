@@ -137,6 +137,24 @@
     white-space: nowrap;
 }
 
+/* A file chip: its type's icon and its name, in a message's bubble or as a mail's attachment. */
+.file-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: rgba(0, 0, 0, 0.2);
+    font-size: var(--type-size-caption);
+}
+
+.file-chip .file-icon svg {
+    display: block;
+    width: 1.5em;
+    height: 1.5em;
+}
+
 /* The poll panel: a poll's question, then a button for each option; once answered, the chosen fills and the others dim. */
 .poll-panel {
     display: flex;
