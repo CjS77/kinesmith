@@ -11,6 +11,8 @@ use clap::{Parser, Subcommand};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, StoryboardFault};
 
+mod preview;
+
 /// The file endings `check` accepts.
 const CHRONICLE_ENDING: &str = ".chronicle.jsonl";
 const STORYBOARD_ENDING: &str = ".storyboard.toml";
@@ -43,10 +45,11 @@ impl Command {
     }
 }
 
-/// Exit codes: 0 when the file checks out, 1 when it has faults, 2 when it cannot be checked at all.
+/// Exit codes: 0 when the file checks out, 1 when it has faults, 2 when it cannot be checked or served at all.
 fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Check { path } => check(&path),
+        Command::Preview { storyboard } => preview(&storyboard),
         command => {
             eprintln!("kinesmith {}: not built yet", command.name());
             ExitCode::from(2)
@@ -77,23 +80,44 @@ fn check_chronicle(path: &Path) -> ExitCode {
 }
 
 fn check_storyboard(path: &Path) -> ExitCode {
-    let storyboard = match Storyboard::load(path) {
-        Ok(Ok(storyboard)) => storyboard,
-        Ok(Err(fault)) => return report_storyboard_faults(path, &[fault]),
-        Err(e) => return cannot_read(path, &e),
-    };
-    let chronicle = match load_chronicle(storyboard.chronicle()) {
-        Ok(chronicle) => chronicle,
+    match load_checked_storyboard(path) {
+        Ok(_) => ok(path),
+        Err(code) => code,
+    }
+}
+
+/// Checks the storyboard as `check` does, then serves it in the player until the process is stopped.
+fn preview(path: &Path) -> ExitCode {
+    let (storyboard, chronicle) = match load_checked_storyboard(path) {
+        Ok(checked) => checked,
         Err(code) => return code,
     };
+    match preview::Site::build(&storyboard, &chronicle) {
+        Ok(site) => preview::serve(&site),
+        Err(faults) => {
+            faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// Loads a storyboard and its chronicle and checks them, printing any warnings and faults, and giving the exit code when they did
+/// not check out.
+fn load_checked_storyboard(path: &Path) -> Result<(Storyboard, Chronicle), ExitCode> {
+    let storyboard = match Storyboard::load(path) {
+        Ok(Ok(storyboard)) => storyboard,
+        Ok(Err(fault)) => return Err(report_storyboard_faults(path, &[fault])),
+        Err(e) => return Err(cannot_read(path, &e)),
+    };
+    let chronicle = load_chronicle(storyboard.chronicle())?;
     let report = kinesmith_storyboard::check(&storyboard, &chronicle, &FilesOnDisk::survey(&storyboard));
     report
         .warnings
         .iter()
         .for_each(|warning| eprintln!("{}: warning: {warning}", path.display()));
     match report.faults.is_empty() {
-        true => ok(path),
-        false => report_storyboard_faults(path, &report.faults),
+        true => Ok((storyboard, chronicle)),
+        false => Err(report_storyboard_faults(path, &report.faults)),
     }
 }
 

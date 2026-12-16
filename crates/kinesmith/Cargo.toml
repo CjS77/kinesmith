@@ -6,8 +6,12 @@ edition.workspace = true
 [dependencies]
 clap = { workspace = true }
 kinesmith-chronicle = { path = "../chronicle" }
+kinesmith-running-order = { path = "../running-order" }
+kinesmith-speech = { path = "../speech" }
 kinesmith-storyboard = { path = "../storyboard" }
+tiny_http = { workspace = true }
 
 [dev-dependencies]
 assert_cmd = { workspace = true }
 predicates = { workspace = true }
+serde_json = { workspace = true }

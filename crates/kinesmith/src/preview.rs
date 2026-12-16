@@ -1,0 +1,141 @@
+//! `kinesmith preview`: serves the player and a checked storyboard's three documents on a local web server.
+
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+
+use kinesmith_chronicle::Chronicle;
+use kinesmith_running_order::{RunningOrder, RunningOrderFault};
+use kinesmith_speech::estimated_clip_length;
+use kinesmith_storyboard::{Storyboard, storyboard_json};
+use tiny_http::{Header, Request, Response, Server};
+
+/// The player's folder, found in the source tree this binary was built from.
+const PLAYER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../player");
+
+/// What preview serves: the player's files, the chronicle and its assets from disk, and the storyboard JSON and running order JSON
+/// built in memory.
+pub struct Site {
+    player: PathBuf,
+    chronicle: PathBuf,
+    assets: PathBuf,
+    storyboard_json: String,
+    running_order_json: String,
+}
+
+/// A response body: a file to send, or a document built in memory, with its content type.
+enum Body {
+    File(PathBuf),
+    Document(String),
+}
+
+impl Site {
+    /// Builds the documents for a checked storyboard: the running order from each narrated scene's stand-in clip length, and the
+    /// storyboard JSON.
+    ///
+    /// # Errors
+    /// The running order's faults.
+    pub fn build(storyboard: &Storyboard, chronicle: &Chronicle) -> Result<Self, Vec<RunningOrderFault>> {
+        let clips: Vec<_> = storyboard
+            .scenes()
+            .iter()
+            .map(|scene| scene.narration.as_ref().map(estimated_clip_length))
+            .collect();
+        let running_order = RunningOrder::new(chronicle, storyboard, &clips)?;
+        let chronicle_path = storyboard.chronicle().to_path_buf();
+        Ok(Self {
+            player: PathBuf::from(PLAYER),
+            assets: chronicle_path.parent().unwrap_or(Path::new("")).join("assets"),
+            chronicle: chronicle_path,
+            storyboard_json: storyboard_json(storyboard).to_string(),
+            running_order_json: running_order.to_json().to_string(),
+        })
+    }
+
+    /// What answers a request for `path`: one of the served files or documents, or `None` for anything else.
+    fn body(&self, path: &str) -> Option<Body> {
+        match path {
+            "/" => Some(Body::File(self.player.join("index.html"))),
+            "/src/look.css" => Some(Body::File(self.player.join("src/look.css"))),
+            "/chronicle.jsonl" => Some(Body::File(self.chronicle.clone())),
+            "/storyboard.json" => Some(Body::Document(self.storyboard_json.clone())),
+            "/running-order.json" => Some(Body::Document(self.running_order_json.clone())),
+            _ => self.folder_file(path).map(Body::File),
+        }
+    }
+
+    /// A file inside one of the served folders, for a path starting with that folder's prefix.
+    fn folder_file(&self, path: &str) -> Option<PathBuf> {
+        [
+            ("/dist/", self.player.join("dist")),
+            ("/fonts/", self.player.join("fonts")),
+            ("/assets/", self.assets.clone()),
+        ]
+        .into_iter()
+        .find_map(|(prefix, folder)| path.strip_prefix(prefix).map(|rest| (folder, rest)))
+        .and_then(|(folder, rest)| file_inside(&folder, rest))
+    }
+}
+
+/// `relative` joined to `folder`, if that is a file that stays inside `folder` once `..` and links are resolved.
+fn file_inside(folder: &Path, relative: &str) -> Option<PathBuf> {
+    let folder = folder.canonicalize().ok()?;
+    let file = folder.join(relative).canonicalize().ok()?;
+    (file.starts_with(&folder) && file.is_file()).then_some(file)
+}
+
+/// Serves `site` on a free port of `127.0.0.1`, printing its URL, until the process is stopped.
+pub fn serve(site: &Site) -> ExitCode {
+    if !site.player.join("dist").is_dir() {
+        eprintln!(
+            "{}: the player is not built; run `npm run build` in {}",
+            site.player.join("dist").display(),
+            site.player.display()
+        );
+    }
+    let server = match Server::http("127.0.0.1:0") {
+        Ok(server) => server,
+        Err(e) => {
+            eprintln!("cannot start the preview server: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let port = server.server_addr().to_ip().map_or(0, |address| address.port());
+    println!("Previewing at http://127.0.0.1:{port}/");
+    server.incoming_requests().for_each(|request| answer(site, request));
+    ExitCode::SUCCESS
+}
+
+fn answer(site: &Site, request: Request) {
+    let path = request.url().split('?').next().unwrap_or_default().to_owned();
+    let sent = match site.body(&path) {
+        Some(Body::Document(json)) => request.respond(Response::from_string(json).with_header(content_type("json"))),
+        Some(Body::File(file)) => match File::open(&file) {
+            Ok(opened) => request.respond(Response::from_file(opened).with_header(content_type(extension(&file)))),
+            Err(_) => request.respond(Response::empty(404)),
+        },
+        None => request.respond(Response::empty(404)),
+    };
+    if let Err(e) = sent {
+        eprintln!("{path}: {e}");
+    }
+}
+
+fn extension(file: &Path) -> &str {
+    file.extension().and_then(|extension| extension.to_str()).unwrap_or_default()
+}
+
+/// The `Content-Type` for a file ending: browsers load a module script or a stylesheet only with its own type.
+fn content_type(extension: &str) -> Header {
+    let value = match extension {
+        "html" => "text/html; charset=utf-8",
+        "js" => "text/javascript",
+        "css" => "text/css",
+        "json" => "application/json",
+        "woff2" => "font/woff2",
+        _ => "application/octet-stream",
+    };
+    Header::from_bytes("Content-Type", value).expect("a content type is a valid header")
+}
