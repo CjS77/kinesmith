@@ -35,7 +35,8 @@ Every path a storyboard names, like `chronicle`, is relative to the storyboard f
 | `thumbnail_s`    | number     | Seconds into this scene of the thumbnail and poster frame. On one scene only                                             |
 
 **How long a scene lasts.** A `chat`, `mail` or `terminal` scene lasts as long as its events
-do, after pacing; a `chat` or `mail` scene then stays on screen for `hold_s`, and a `tap`'s touch plays
+do, after pacing; a `chat` scene's length includes the room made for composing each of the viewer's messages
+(a composing window of at least 1.5 s before each, see the glossary); a `chat` or `mail` scene then stays on screen for `hold_s`, and a `tap`'s touch plays
 during that hold. A `card`, `still` or `pages` scene lasts its `seconds`. Any scene lasts at least
 its narration's `offset_s` plus its clip's length, showing its last frame until then. A print lasts the sum of its scenes' lengths.
 

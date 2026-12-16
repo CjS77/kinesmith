@@ -42,7 +42,7 @@ the contexts fit together, not how any one of them works inside.
 ### Running order
 
 - **Job:** works out the timing of one print from a checked chronicle and storyboard and each clip's length, as pure logic with no I/O.
-- **Owns:** the glossary's Running order section: running order, video time, scene length, pacing and skip.
+- **Owns:** the glossary's Running order section: running order, video time, scene length, pacing, skip and composing window.
 - **Lives in:** `crates/running-order`, package `kinesmith-running-order`.
 
 ### Page pictures
@@ -58,9 +58,10 @@ the contexts fit together, not how any one of them works inside.
 ### Player
 
 - **Job:** draws the frame for any video time from the chronicle, the storyboard JSON, the running order and the assets, with no timers,
-  and no wall clock in how a frame looks (play, in the preview controls, uses it only to choose `t`).
-- **Owns:** the glossary's Player section: player, preview, file chip, house look, poll panel, scene drawer,
-  scene on stage, skip chip, streamed edit and touch.
+  and no wall clock in how a frame looks (play, in the preview controls, uses it only to choose `t`). It renders a text's Markdown
+  itself, with marked (MIT), shipped beside the player; raw HTML in a text is escaped and drawn as text.
+- **Owns:** the glossary's Player section: player, preview, chat state, composer, composing, file chip, house look, poll panel,
+  scene drawer, scene on stage, skip chip, streamed edit and touch.
 - **Lives in:** `player/`, the TypeScript player. It is not a Rust crate.
 
 ### Frame stepper
@@ -93,6 +94,7 @@ the contexts fit together, not how any one of them works inside.
   `kinesmith verify`.
 - **Owns:** the glossary's Licensing section: community edition, community notice, license, license terms, verify and watermark.
 - **Lives in:** no crate yet. EP-14 adds it, following the same convention as the other Rust contexts.
+- **Third-party code kinesmith ships,** for EP-14's notices: marked (MIT), shipped beside the player.
 
 ---
 

@@ -53,6 +53,7 @@ An event is named by its `id` where it has one, else by its `line` in the chroni
 | `id`   | string  | The event's `id` in the chronicle                       |
 | `line` | integer | The event's line in the chronicle, where it has no `id` |
 | `at_s` | number  | The video time the event shows                          |
+| `composing_start_s` | number | The video time composing starts. Only on the viewer's message in a `chat` scene; every other event leaves it out |
 
 ### 3.2 A skip
 

@@ -220,6 +220,17 @@ scrolls, and typing shows.
 
 The device belongs to one actor, the scene's **`viewer`**. Their messages sit on the right.
 
+- **Markdown.** The player renders a text's Markdown with marked, shipped beside it. Raw HTML
+  in a text is escaped and drawn as text.
+- **Composing.** In a `chat` scene the viewer's own message doesn't simply arrive: it is
+  typed into the composer, the device's text field and send button, letter by letter, and
+  then sent at its time. The running order makes room for this (storyboard §2). A `mail`
+  scene has no composing.
+- **Skip chips.** A skip chip is drawn over the device's screen, near its top, from the
+  skip's start to the next event. It reads the time that really passed in the span format,
+  then `later`, e.g. `41 s later`. It isn't an item in the message list, so it never splits
+  a conversation, and a `mail` scene draws it the same way.
+
 - **Streamed edits.** An `edit` replaces its message's text in place, at the edit's time.
   The old text is deleted and the new text is drawn as any message's is: no "edited" tag and
   nothing struck out. The bubble changes size to fit. A reply that streams in as a run of
