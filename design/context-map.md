@@ -49,7 +49,8 @@ the contexts fit together, not how any one of them works inside.
 
 - **Job:** draws the frame for any video time from the chronicle, the storyboard JSON, the running order and the assets, with no timers
   and no wall clock.
-- **Owns:** the glossary's Player section: player, preview, file chip, house look, poll panel, skip chip, streamed edit and touch.
+- **Owns:** the glossary's Player section: player, preview, file chip, house look, poll panel, scene drawer,
+  scene on stage, skip chip, streamed edit and touch.
 - **Lives in:** `player/`, the TypeScript player. It is not a Rust crate.
 
 ### Frame stepper

@@ -86,6 +86,12 @@ describe("UA-5's running order", () => {
         assert.deepEqual(ua5.scenes.map(({ end_s }) => picked(end_s - 0.01)), [[0], [1], [2], [3], [4], [5], [6], [7]]);
     });
 
+    test("at the end of each slide's transition_in, the scene is on stage alone", () => {
+        const slidesIn = ua5.scenes.flatMap(({ transition_in }, scene) => (transition_in?.kind === "slide" ? [scene] : []));
+        assert.deepEqual(slidesIn, [2, 3, 4]);
+        assert.deepEqual(slidesIn.map((scene) => picked(ua5.scenes[scene].transition_in.end_s)), [[2], [3], [4]]);
+    });
+
     test("at the print's length, the closing card is at its end, faded out", () => {
         const [last] = scenesOnStage(ua5, ua5.length_s);
         assert.equal(last.scene, 7);

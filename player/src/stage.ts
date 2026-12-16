@@ -42,8 +42,8 @@ function heldAtEnd(order: RunningOrder, index: number): SceneOnStage {
 
 /** Scene `index` at video time `t`, which is within it. */
 function sceneAt(scene: SceneTiming, index: number, t: number): SceneOnStage {
-    const window = windowAt(scene, t);
-    return { scene: index, localTime: t - scene.start_s, ...(window && { window }) };
+    const windowOnStage = windowAt(scene, t);
+    return { scene: index, localTime: t - scene.start_s, ...(windowOnStage && { window: windowOnStage }) };
 }
 
 /**
@@ -61,6 +61,6 @@ function windowAt(scene: SceneTiming, t: number): WindowOnStage | undefined {
     return undefined;
 }
 
-function progressThrough(window: TransitionWindow, t: number): number {
-    return (t - window.start_s) / (window.end_s - window.start_s);
+function progressThrough(transitionWindow: TransitionWindow, t: number): number {
+    return (t - transitionWindow.start_s) / (transitionWindow.end_s - transitionWindow.start_s);
 }
