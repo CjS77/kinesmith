@@ -48,16 +48,16 @@ export interface RunningOrder {
     length_s: number;
     duration_s: number;
     thumbnail_at_s?: number;
-    chapters: Chapter[];
-    scenes: TimedScene[];
+    chapters: TimedChapter[];
+    scenes: SceneTiming[];
 }
 
-export interface Chapter {
+export interface TimedChapter {
     name: string;
     start_s: number;
 }
 
-export interface TimedScene {
+export interface SceneTiming {
     start_s: number;
     end_s: number;
     narration_start_s?: number;
