@@ -82,7 +82,16 @@ export interface Storyboard {
 export type StoryboardScene =
     | { kind: "card"; text: string }
     | { kind: "chat" | "mail"; conversation: string; viewer: string; device: "phone" | "tablet" | "browser" }
-    | { kind: "pages" | "terminal" | "still" };
+    | {
+          kind: "pages";
+          file: string;
+          pages: number[];
+          before?: string;
+          move: "none" | "pan" | "zoom";
+          callouts: { page: number; text: string; at: [number, number] }[];
+      }
+    | { kind: "still"; file: string; label?: string }
+    | { kind: "terminal" };
 
 /** The running order JSON (`schema/running-order.md`). Every `_s` field is in seconds. */
 export interface RunningOrder {
