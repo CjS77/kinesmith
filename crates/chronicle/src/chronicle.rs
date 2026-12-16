@@ -3,7 +3,7 @@
 use std::{fs, io, path::Path};
 
 use crate::{
-    ChronicleFault, Event, Header,
+    ChronicleFault, ConversationId, Edit, Event, EventId, EventKind, Header, PollAnswer, Redaction,
     asset::{asset_path, check_shape},
     rules,
 };
@@ -35,6 +35,25 @@ impl Chronicle {
     /// The events in file order, each with its line number.
     pub fn events(&self) -> &[(usize, Event)] {
         &self.events
+    }
+
+    /// The event named `id`, with its line, when the chronicle has one.
+    pub fn event(&self, id: &EventId) -> Option<(usize, &Event)> {
+        self.events
+            .iter()
+            .find(|(_, event)| event.kind.id() == Some(id))
+            .map(|(line, event)| (*line, event))
+    }
+
+    /// The conversation `event` is in. An edit, a redaction or a poll answer is in the conversation of the event it names; a
+    /// marker is in none.
+    pub fn conversation_of<'a>(&'a self, event: &'a Event) -> Option<&'a ConversationId> {
+        match &event.kind {
+            EventKind::Edit(Edit { replaces: id, .. })
+            | EventKind::Redaction(Redaction { redacts: id, .. })
+            | EventKind::PollAnswer(PollAnswer { poll: id, .. }) => self.event(id).and_then(|(_, named)| self.conversation_of(named)),
+            kind => kind.conversation().and_then(Option::as_ref),
+        }
     }
 
     /// Checks every line of a chronicle's text, carrying on past faults so that all of them are reported along with the header
@@ -167,6 +186,30 @@ mod tests {
     fn loads_ua_5() {
         let chronicle = Chronicle::load(example("ua-5-meeting/ua-5.chronicle.jsonl")).unwrap().unwrap();
         assert_eq!(chronicle.header().conversations().len(), 3);
+    }
+
+    fn id(raw: &str) -> EventId {
+        EventId::try_from(raw.to_string()).unwrap()
+    }
+
+    #[test]
+    fn finds_an_event_by_id_with_its_line() {
+        let chronicle = Chronicle::load(example("ua-1-report/ua-1.chronicle.jsonl")).unwrap().unwrap();
+        let (line, event) = chronicle.event(&id("turn-1.pdf")).unwrap();
+        assert_eq!(line, 13);
+        assert!(matches!(event.kind, EventKind::File(_)));
+        assert!(chronicle.event(&id("turn-1.pdff")).is_none());
+    }
+
+    #[test]
+    fn an_event_is_in_its_own_conversation_or_that_of_the_event_it_names() {
+        let poll = r#"{"t": 2, "kind": "poll", "id": "p1", "actor": "ana", "question": "Q?", "options": ["Yes", "No"]}"#;
+        let answer = r#"{"t": 3, "kind": "poll_answer", "actor": "ana", "poll": "p1", "option": "Yes"}"#;
+        let edit = r#"{"t": 4, "kind": "edit", "id": "e1", "replaces": "m1", "text": "Hey"}"#;
+        let message = MESSAGE.replace(r#""kind": "message","#, r#""kind": "message", "id": "m1","#);
+        let chronicle = from_text(&chronicle(&[HEADER, MARKER, &message, poll, answer, edit])).unwrap();
+        let conversation = |line: usize| chronicle.conversation_of(&chronicle.events()[line - 2].1).map(ConversationId::as_str);
+        assert_eq!([2, 3, 5, 6].map(conversation), [None, Some("hq"), Some("hq"), Some("hq")]);
     }
 
     #[test]
