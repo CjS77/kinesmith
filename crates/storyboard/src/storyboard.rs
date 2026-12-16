@@ -11,6 +11,7 @@ use toml::{Table, Value};
 use crate::{
     StoryboardFault,
     scene::{Device, Scene, SceneKind},
+    transition::Length,
 };
 
 /// The only storyboard format version this kinesmith reads.
@@ -38,7 +39,7 @@ pub enum Layout {
     NineBySixteen,
 }
 
-/// The storyboard's pacing settings. Valid by construction: an idle limit is more than zero.
+/// The storyboard's pacing settings. Valid by construction: an idle limit is more than zero, a hold zero or more.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pace {
@@ -46,6 +47,8 @@ pub struct Pace {
     idle_limit_s: Option<f64>,
     #[serde(default = "shown")]
     show_skips: bool,
+    #[serde(default = "default_hold")]
+    hold_s: Length,
 }
 
 impl Pace {
@@ -58,6 +61,11 @@ impl Pace {
     pub fn show_skips(&self) -> bool {
         self.show_skips
     }
+
+    /// How long a `chat` or `mail` scene stays on screen after its last event.
+    pub fn hold(&self) -> Length {
+        self.hold_s
+    }
 }
 
 impl Default for Pace {
@@ -65,12 +73,17 @@ impl Default for Pace {
         Self {
             idle_limit_s: None,
             show_skips: shown(),
+            hold_s: default_hold(),
         }
     }
 }
 
 fn shown() -> bool {
     true
+}
+
+fn default_hold() -> Length {
+    Length::try_from(1.5).expect("1.5 seconds is a length")
 }
 
 fn positive_seconds<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<f64>, D::Error> {
@@ -294,6 +307,7 @@ mod tests {
         assert_eq!(storyboard.voice(), None);
         assert_eq!(storyboard.pace().idle_limit_s(), None);
         assert!(storyboard.pace().show_skips());
+        assert_eq!(storyboard.pace().hold().seconds(), 1.5);
         assert!(storyboard.music().is_empty());
     }
 
@@ -358,6 +372,24 @@ mod tests {
     #[test]
     fn refuses_a_non_positive_idle_limit() {
         assert!(refusal(&format!("{TOP}{CARD}[pace]\nidle_limit_s = 0\n")).contains("more than zero"));
+    }
+
+    #[test]
+    fn accepts_a_zero_hold() {
+        assert_eq!(
+            parse(&format!("{TOP}{CARD}[pace]\nhold_s = 0\n")).unwrap().pace().hold().seconds(),
+            0.0
+        );
+    }
+
+    #[test]
+    fn refuses_a_negative_hold() {
+        assert!(refusal(&format!("{TOP}{CARD}[pace]\nhold_s = -1\n")).contains("zero or more"));
+    }
+
+    #[test]
+    fn a_default_pace_holds_for_one_and_a_half_seconds() {
+        assert_eq!(Pace::default().hold().seconds(), 1.5);
     }
 
     #[test]
