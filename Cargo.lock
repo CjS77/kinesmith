@@ -494,6 +494,7 @@ dependencies = [
  "kinesmith-chronicle",
  "lopdf",
  "serde",
+ "serde_json",
  "toml",
 ]
 
