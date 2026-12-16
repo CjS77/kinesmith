@@ -195,7 +195,7 @@ The HTML page that draws the frame for any video time.
 | Term | Meaning | Defined in |
 |------|---------|------------|
 | bubble *(proposed)* | How a message is drawn in the message list, holding its latest text: the viewer's on the right in `--colour-bubble-viewer`; anyone else's on the left in `--colour-bubble-other`, under their `name` and beside an avatar of their initials. The list is anchored to the composer, so earlier bubbles move up as new ones arrive; a new bubble grows into the list over 0.25 s after it arrives. Each bubble shows its message's clock time, small and muted, in its bottom corner. | spec §8; EP-6 |
-| chat state *(proposed)* | What a `chat` scene shows at one video time: the arrived messages, each with its latest text, the video time it arrived and the chronicle time it was sent (`chronicle_t`); who is typing; the composer's text; and the skip chip, if one is showing. | EP-6 |
+| chat state *(proposed)* | What a `chat` scene shows at one video time: its items, the arrived messages and polls in the order they arrived, each with the video time it arrived, a message with its latest text and the chronicle time it was sent (`chronicle_t`), and a poll with its chosen option once its `poll_answer` has arrived; who is typing; the composer's text; and the skip chip, if one is showing. | EP-6 |
 | clock time | The wall-clock time a message was sent, beside its bubble: the header's `started` plus the message's chronicle time, shown in `time_zone` (UTC if left out) as `HH:MM` on a 24-hour clock. | chronicle §1.1; EP-6 |
 | composer | The device's text field and send button in a `chat` scene. | spec §8 |
 | composing | The viewer's text appearing in the composer, letter by letter, until the message is sent at its video time. | spec §8 |
