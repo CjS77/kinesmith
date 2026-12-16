@@ -3,7 +3,7 @@
 
 use crate::{
     Layout, Storyboard, StoryboardFault,
-    scene::{Device, Scene, SceneKind},
+    scene::{Device, Move, Scene, SceneKind},
     transition::Transition,
 };
 
@@ -32,6 +32,14 @@ fn scene_fields(storyboard: &Storyboard, scene: &Scene) -> Vec<&'static str> {
         (
             matches!(&scene.kind, SceneKind::Pages(pages) if !pages.images().is_empty()),
             "images",
+        ),
+        (
+            matches!(&scene.kind, SceneKind::Pages(pages) if pages.r#move() == Move::Zoom),
+            "move",
+        ),
+        (
+            matches!(&scene.kind, SceneKind::Pages(pages) if pages.callouts().iter().any(|callout| callout.at().is_none())),
+            "callouts",
         ),
         (is_chat_or_mail(scene) && storyboard.device_for(scene) == Device::Tablet, "device"),
     ]
@@ -118,6 +126,26 @@ mod tests {
         assert_eq!(
             messages(&format!("{TOP}[[scene]]\nkind = \"pages\"\nimages = [\"a.png\"]\nseconds = 1\n")),
             ["scene 1 (pages): images: not drawn yet in this version"]
+        );
+    }
+
+    #[test]
+    fn a_zoom_move_is_refused() {
+        assert_eq!(
+            messages(&format!(
+                "{TOP}[[scene]]\nkind = \"pages\"\nfile = \"a.pdf\"\nmove = \"zoom\"\nseconds = 1\n"
+            )),
+            ["scene 1 (pages): move: not drawn yet in this version"]
+        );
+    }
+
+    #[test]
+    fn a_callout_without_at_is_refused() {
+        assert_eq!(
+            messages(&format!(
+                "{TOP}[[scene]]\nkind = \"pages\"\nfile = \"a.pdf\"\nseconds = 1\ncallouts = [{{ page = 1, text = \"Beside\" }}]\n"
+            )),
+            ["scene 1 (pages): callouts: not drawn yet in this version"]
         );
     }
 
