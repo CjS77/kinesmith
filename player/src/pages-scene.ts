@@ -11,14 +11,14 @@ import type { Storyboard, StoryboardScene } from "./documents.js";
 import { STAGE_HEIGHT, STAGE_WIDTH } from "./stage.js";
 
 /** Space between the pages and the stage's edges. */
-const MARGIN = 64;
+export const MARGIN = 64;
 /** Space between two pages. */
-const GAP = 48;
+export const GAP = 48;
 /** The width of a callout's label, and the space between it and the pages. */
-const LABEL_WIDTH = 320;
-const LABEL_GAP = 48;
+export const LABEL_WIDTH = 320;
+export const LABEL_GAP = 48;
 
-type PagesScene = Extract<StoryboardScene, { kind: "pages" }>;
+export type PagesScene = Extract<StoryboardScene, { kind: "pages" }>;
 type Callout = PagesScene["callouts"][number];
 
 export interface Size {
@@ -81,14 +81,17 @@ export function pagesLayout(sizes: Size[], labelSides: Set<Side>): Box[] {
     });
 }
 
+/** Where each page of the given `sizes` sits, given the sides its callouts' labels sit: `pagesLayout` or another. */
+export type PagesLayout = (sizes: Size[], labelSides: Set<Side>) => Box[];
+
 /**
- * A layer covering the stage with a `pages` scene's pages and callouts, laid out still: for `move = "none"`. With
- * `before`, each page shows its `before` picture under the new one, which has `newOpacity`.
+ * A layer covering the stage with a `pages` scene's pages and callouts, by `layout`: still by default, for `move = "none"`.
+ * With `before`, each page shows its `before` picture under the new one, which has `newOpacity`.
  */
-export function drawPages(scene: PagesScene, newOpacity: number): HTMLElement {
+export function drawPages(scene: PagesScene, newOpacity: number, layout: PagesLayout = pagesLayout): HTMLElement {
     const images = scene.pages.map((page) => pictures.get(pagePictureUrl(scene.file, page))!);
     const sides = scene.callouts.map((callout) => calloutSide(scene.pages.indexOf(callout.page), scene.pages.length));
-    const boxes = pagesLayout(
+    const boxes = layout(
         images.map((img) => ({ width: img.naturalWidth, height: img.naturalHeight })),
         new Set(sides),
     );
