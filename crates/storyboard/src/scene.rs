@@ -15,7 +15,7 @@ use crate::transition::{Length, PositiveLength, Transition};
 /// they don't list. That is why the scene itself needs no `deny_unknown_fields`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Scene {
-    pub narration: Option<String>,
+    pub narration: Option<Narration>,
     pub chapter: Option<String>,
     /// How the scene arrives; `None` when left out, which plays as a cut. Kept apart from an explicit cut because a `zoom` next to an
     /// explicit transition is warned about (§4).
@@ -25,6 +25,48 @@ pub struct Scene {
     pub thumbnail_s: Option<Length>,
     #[serde(flatten)]
     pub kind: SceneKind,
+}
+
+/// What the voice says over a scene: its `text`, never empty, starting `offset_s` after the scene does (0 when left out).
+/// Valid by construction: deserialisation is the only way to build one.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(try_from = "NarrationTable")]
+pub struct Narration {
+    text: String,
+    offset_s: Length,
+}
+
+impl Narration {
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// How long after the scene starts the voice starts.
+    pub fn offset_s(&self) -> Length {
+        self.offset_s
+    }
+}
+
+/// A `narration` table as written, before its `text` is checked.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NarrationTable {
+    text: String,
+    #[serde(default)]
+    offset_s: Length,
+}
+
+impl TryFrom<NarrationTable> for Narration {
+    type Error = String;
+
+    fn try_from(table: NarrationTable) -> Result<Self, Self::Error> {
+        (!table.text.is_empty())
+            .then_some(Self {
+                text: table.text,
+                offset_s: table.offset_s,
+            })
+            .ok_or_else(|| "a narration's `text` can't be empty".to_string())
+    }
 }
 
 /// What a scene shows, with the fields of that kind.
@@ -309,10 +351,11 @@ mod tests {
     #[test]
     fn parses_the_fields_every_scene_may_have() {
         let scene = parse(&format!(
-            "{CARD}narration = \"Hi\"\nchapter = \"One\"\nthumbnail_s = 0.5\ntransition_out = {{ kind = \"fade\", duration_s = 1.0 }}\n"
+            "{CARD}narration = {{ text = \"Hi\", offset_s = 0.5 }}\nchapter = \"One\"\nthumbnail_s = 0.5\ntransition_out = {{ kind = \"fade\", duration_s = 1.0 }}\n"
         ))
         .unwrap();
-        assert_eq!(scene.narration.as_deref(), Some("Hi"));
+        let narration = scene.narration.unwrap();
+        assert_eq!((narration.text(), narration.offset_s().seconds()), ("Hi", 0.5));
         assert_eq!(scene.chapter.as_deref(), Some("One"));
         assert_eq!(scene.thumbnail_s.map(Length::seconds), Some(0.5));
         assert_eq!(scene.transition_in, None);
@@ -360,6 +403,25 @@ mod tests {
             pages.callouts().iter().map(Callout::at).collect::<Vec<_>>(),
             [Some([0.0, 1.0]), None]
         );
+    }
+
+    #[test]
+    fn a_narration_offset_defaults_to_zero() {
+        let narration = parse(&format!("{CARD}narration = {{ text = \"Hi\" }}\n"))
+            .unwrap()
+            .narration
+            .unwrap();
+        assert_eq!(narration.offset_s().seconds(), 0.0);
+    }
+
+    #[test]
+    fn refuses_an_empty_narration() {
+        assert!(refused(&format!("{CARD}narration = {{ text = \"\" }}\n")).contains("`text` can't be empty"));
+    }
+
+    #[test]
+    fn refuses_narration_as_a_plain_string() {
+        assert!(parse(&format!("{CARD}narration = \"Hi\"\n")).is_err());
     }
 
     #[test]

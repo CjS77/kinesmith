@@ -437,6 +437,14 @@ mod tests {
     }
 
     #[test]
+    fn an_unknown_key_in_narration_names_narration() {
+        assert!(
+            refusal(&format!("{TOP}{CARD}narration = {{ text = \"Hi\", speed = 2 }}\n"))
+                .starts_with("scene 1 (card): `narration`: unknown field `speed`")
+        );
+    }
+
+    #[test]
     fn a_scene_with_no_kind_is_named_by_its_number() {
         assert_eq!(refusal(&format!("{TOP}[[scene]]\nseconds = 1\n")), "scene 1: missing field `kind`");
     }

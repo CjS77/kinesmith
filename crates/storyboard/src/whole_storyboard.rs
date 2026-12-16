@@ -152,10 +152,10 @@ mod tests {
     #[test]
     fn narration_needs_a_voice() {
         assert_eq!(
-            fault_messages(&format!("{TOP}{CARD}{CARD}narration = \"Hi\"\n")),
+            fault_messages(&format!("{TOP}{CARD}{CARD}narration = {{ text = \"Hi\" }}\n")),
             ["`voice` is needed, because these scenes have `narration`: scene 2 (card)"]
         );
-        assert!(fault_messages(&format!("{TOP}voice = \"narrator\"\n{CARD}narration = \"Hi\"\n")).is_empty());
+        assert!(fault_messages(&format!("{TOP}voice = \"narrator\"\n{CARD}narration = {{ text = \"Hi\" }}\n")).is_empty());
     }
 
     #[test]

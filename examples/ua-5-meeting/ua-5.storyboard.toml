@@ -20,7 +20,7 @@ viewer = "owner"
 from = "part-1"
 to = "part-1.done"
 chapter = "Setting it up"
-narration = "Rita asks for a meeting. Naomi finds a time, sets out the details, and waits for her approval."
+narration = { text = "Rita asks for a meeting. Naomi finds a time, sets out the details, and waits for her approval." }
 
 [[scene]]
 kind = "mail"
@@ -30,7 +30,7 @@ device = "browser"
 from = "part-1"
 to = "part-2"
 transition_in = { kind = "slide", direction = "left", duration_s = 0.6 }
-narration = "Google sends Charlie the invitation."
+narration = { text = "Google sends Charlie the invitation." }
 
 [[scene]]
 kind = "mail"
@@ -40,7 +40,7 @@ device = "browser"
 from = "part-1"
 to = "part-2"
 transition_in = { kind = "slide", direction = "left", duration_s = 0.6 }
-narration = "And Dana gets hers."
+narration = { text = "And Dana gets hers." }
 
 [[scene]]
 kind = "chat"
@@ -50,7 +50,7 @@ from = "part-2"
 to = "part-2.done"
 chapter = "Moving it"
 transition_in = { kind = "slide", direction = "right", duration_s = 0.6 }
-narration = "Charlie can't make ten, so Rita moves it. Naomi asks again before she changes anything."
+narration = { text = "Charlie can't make ten, so Rita moves it. Naomi asks again before she changes anything." }
 thumbnail_s = 3.0
 
 [[scene]]
@@ -58,7 +58,7 @@ kind = "still"
 file = "assets/calendar.png"
 label = "Rita's calendar, Friday 18 December"
 seconds = 4
-narration = "On Rita's calendar, the review now sits at eleven."
+narration = { text = "On Rita's calendar, the review now sits at eleven." }
 
 [[scene]]
 kind = "mail"
@@ -67,7 +67,7 @@ viewer = "charlie"
 device = "browser"
 from = "part-2"
 to = "part-2.charlie.ics"
-narration = "And Charlie's inbox has the new time."
+narration = { text = "And Charlie's inbox has the new time." }
 
 [[scene]]
 kind = "card"

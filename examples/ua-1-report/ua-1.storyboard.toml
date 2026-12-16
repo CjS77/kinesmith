@@ -20,7 +20,7 @@ from = "turn-1"
 to = "turn-1.pdf"
 tap = "turn-1.pdf"
 chapter = "The request"
-narration = "Rita asks Naomi for a report on the company's own template."
+narration = { text = "Rita asks Naomi for a report on the company's own template." }
 
 [[scene]]
 kind = "pages"
@@ -28,7 +28,7 @@ file = "assets/report-v1.pdf"
 move = "pan"
 callouts = [{ page = 1, text = "The standard template", at = [0.5, 0.06] }]
 seconds = 6
-narration = "Two pages, in the house style, a minute later."
+narration = { text = "Two pages, in the house style, a minute later." }
 
 [[scene]]
 kind = "chat"
@@ -37,7 +37,7 @@ from = "turn-2"
 to = "turn-2.pdf"
 tap = "turn-2.pdf"
 chapter = "Adding pictures"
-narration = "Then she asks for the photos from the pilot."
+narration = { text = "Then she asks for the photos from the pilot." }
 thumbnail_s = 2.0
 
 [[scene]]
@@ -45,7 +45,7 @@ kind = "pages"
 file = "assets/report-v2.pdf"
 before = "assets/report-v1.pdf"
 seconds = 8
-narration = "Each page, before and after."
+narration = { text = "Each page, before and after." }
 
 [[scene]]
 kind = "card"
