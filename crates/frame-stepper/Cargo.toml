@@ -4,3 +4,11 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+data-encoding.workspace = true
+kinesmith-running-order = { path = "../running-order" }
+serde_json.workspace = true
+tungstenite.workspace = true
+
+[dev-dependencies]
+png.workspace = true
+tiny_http.workspace = true
