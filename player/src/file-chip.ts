@@ -8,7 +8,9 @@ const ICON_FRAME = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill=
 
 /** The three icons, static inline SVG: a PDF, a calendar (`text/calendar`), and any other type. */
 const ICONS = {
-    pdf: `<svg ${ICON_FRAME}><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/><text x="12" y="17" font-size="6" text-anchor="middle" fill="currentColor" stroke="none">PDF</text></svg>`,
+    pdf:
+        `<svg ${ICON_FRAME}><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/>`
+        + `<text x="12" y="17" font-size="6" text-anchor="middle" fill="currentColor" stroke="none">PDF</text></svg>`,
     calendar: `<svg ${ICON_FRAME}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`,
     other: `<svg ${ICON_FRAME}><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>`,
 } as const;
