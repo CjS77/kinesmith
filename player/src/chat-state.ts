@@ -13,6 +13,8 @@ export interface ChatMessage {
     text: string;
     /** The video time it arrived. */
     at_s: number;
+    /** The chronicle time it was sent. */
+    chronicle_t: number;
 }
 
 export interface ChatState {
@@ -51,12 +53,13 @@ function arrivedMessages(arrived: PlacedEvent[], viewer: string): ChatMessage[] 
     const edits = arrived.map(({ event }) => event).filter((event): event is EditEvent => event.kind === "edit");
     return arrived
         .filter((placed): placed is { timed: TimedEvent; event: MessageEvent } => placed.event.kind === "message")
-        .map(({ timed, event: { id, actor, text } }) => ({
+        .map(({ timed, event: { id, actor, text, t: chronicle_t } }) => ({
             ...(id && { id }),
             actor,
             viewers: actor === viewer,
             text: edits.filter((edit) => edit.replaces === id).at(-1)?.text ?? text,
             at_s: timed.at_s,
+            chronicle_t,
         }));
 }
 

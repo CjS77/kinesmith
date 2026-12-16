@@ -10,6 +10,7 @@
  * field empties and the bubble arrives. Everything is worked out from the video time alone.
  */
 import type { ChatMessage, ChatState } from "./chat-state.js";
+import { clockTime } from "./clock-time.js";
 import type { Chronicle } from "./documents.js";
 import { messageHtml } from "./message-text.js";
 
@@ -58,7 +59,7 @@ function messageRow(message: ChatMessage, chronicle: Chronicle, t: number): HTML
     if (grown < 1) {
         row.style.gridTemplateRows = `${grown}fr`;
     }
-    row.append(message.viewers ? viewerMessage(message) : otherMessage(message, chronicle.header.actors[message.actor].name));
+    row.append(message.viewers ? viewerMessage(message, chronicle) : otherMessage(message, chronicle));
     return row;
 }
 
@@ -73,25 +74,29 @@ function typingRow(name: string): HTMLElement {
     return row;
 }
 
-function viewerMessage(message: ChatMessage): HTMLElement {
+function viewerMessage(message: ChatMessage, chronicle: Chronicle): HTMLElement {
     const side = element("message viewer");
-    side.append(bubble(message));
+    side.append(bubble(message, chronicle));
     return side;
 }
 
-function otherMessage(message: ChatMessage, name: string): HTMLElement {
+function otherMessage(message: ChatMessage, chronicle: Chronicle): HTMLElement {
+    const name = chronicle.header.actors[message.actor].name;
     const column = element("message-column");
-    column.append(element("actor-name", name), bubble(message));
+    column.append(element("actor-name", name), bubble(message, chronicle));
     const side = element("message other");
     side.append(element("avatar", initials(name)), column);
     return side;
 }
 
-/** A bubble holding the message's latest text. */
-function bubble(message: ChatMessage): HTMLElement {
-    const text = element("bubble message-text");
+/** A bubble holding the message's latest text, with the clock time it was sent in its corner. */
+function bubble(message: ChatMessage, chronicle: Chronicle): HTMLElement {
+    const { started, time_zone } = chronicle.header;
+    const text = element("message-text");
     text.innerHTML = messageHtml(message.text);
-    return text;
+    const bubble = element("bubble");
+    bubble.append(text, element("clock-time", clockTime(started, time_zone, message.chronicle_t)));
+    return bubble;
 }
 
 function element(className: string, text = ""): HTMLElement {

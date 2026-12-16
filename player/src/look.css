@@ -30,6 +30,8 @@
     --colour-surface: #1c232b;
     --colour-text: #f2f4f7;
     --colour-text-muted: #8b97a6;
+    /* Text at 60%, readable over either bubble's colour: a bubble's clock time. */
+    --colour-text-faint: rgba(242, 244, 247, 0.6);
     --colour-accent: #4f8cff;
     --colour-bubble-viewer: #2f6fe4;
     --colour-bubble-other: #2a323c;

@@ -11,6 +11,8 @@ const order = JSON.parse(readFileSync(new URL("ua-1.running-order.json", import.
 const [request, pictures] = [order.scenes[1], order.scenes[3]];
 const text = (id) => chronicle.events.find((event) => event.id === id).text;
 const ask = text("turn-1.ask");
+/** The chronicle time of event `id`. */
+const chronicleT = (id) => chronicle.events.find((event) => event.id === id).t;
 /** The video time event `id` arrives in `scene`. */
 const arrival = (scene, id) => scene.events.find((event) => event.id === id).at_s;
 
@@ -31,7 +33,7 @@ describe("chatState in UA-1's request", () => {
 
     test("just after turn-1.ask is sent, it has arrived as the viewer's and the composer is empty", () => {
         assert.deepEqual(stateAt(request, 5.6), {
-            messages: [{ id: "turn-1.ask", actor: "owner", viewers: true, text: ask, at_s: arrival(request, "turn-1.ask") }],
+            messages: [{ id: "turn-1.ask", actor: "owner", viewers: true, text: ask, at_s: arrival(request, "turn-1.ask"), chronicle_t: chronicleT("turn-1.ask") }],
             typing: [],
             composer: "",
         });
@@ -52,7 +54,7 @@ describe("chatState in UA-1's pictures", () => {
 
     test("before its edits, turn-2.reply reads its own text, and Naomi has stopped typing", () => {
         const state = stateAt(pictures, 35.8);
-        assert.deepEqual(reply(state), { id: "turn-2.reply", actor: "naomi", viewers: false, text: "Done.", at_s: arrival(pictures, "turn-2.reply") });
+        assert.deepEqual(reply(state), { id: "turn-2.reply", actor: "naomi", viewers: false, text: "Done.", at_s: arrival(pictures, "turn-2.reply"), chronicle_t: chronicleT("turn-2.reply") });
         assert.deepEqual(state.typing, []);
     });
 
