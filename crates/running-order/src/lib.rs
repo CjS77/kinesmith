@@ -3,6 +3,7 @@
 
 mod pacing;
 mod running_order;
+mod running_order_json;
 mod scene_events;
 mod scene_length;
 mod transition_window;

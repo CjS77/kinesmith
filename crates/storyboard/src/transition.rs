@@ -2,7 +2,7 @@
 //!
 //! Every value here is valid on construction, so a storyboard that deserialises holds only valid transitions.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// How a scene arrives or leaves: an inline table whose `kind` is `cut`, `fade`, `slide` or `zoom`. A cut if left out.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -49,7 +49,7 @@ pub struct Zoom {
 }
 
 /// Which way a `slide` moves.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SlideDirection {
     Left,
