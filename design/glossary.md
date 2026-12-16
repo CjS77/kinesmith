@@ -162,6 +162,7 @@ Pure timing: how a checked chronicle and storyboard, with each clip's length, be
 | Term | Meaning | Defined in |
 |------|---------|------------|
 | pacing | Applying a storyboard's `[pace]` to a scene's events: cutting each wait longer than the idle limit down to it. | spec §2, §4; EP-4 |
+| paced timeline / `PacedTimeline` | The result of pacing a run of events: each event's offset from the first event in video time, and the skips. | EP-4 |
 | running order / `RunningOrder` *(proposed)* | The timing of one print. For every scene: its start and end in video time, how chronicle time maps to video time inside it, and where its skips fall; also when transitions, chapters and the thumbnail happen. Written as a small versioned JSON document, the contract between the Rust side and the player. | EP-4 |
 | scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration has finished. | storyboard §2; EP-4 |
 | skip / `Skip` | A wait in chronicle time longer than the idle limit, cut down to it in video time. Each skip keeps the duration that really passed, for the skip chip. Not: time-skip. | storyboard §1; spec §2; EP-4 |
