@@ -197,7 +197,7 @@ The HTML page that draws the frame for any video time.
 | chat state *(proposed)* | What a `chat` scene shows at one video time: the arrived messages, each with its latest text; who is typing; the composer's text; and the skip chip, if one is showing. | EP-6 |
 | composer | The device's text field and send button in a `chat` scene. | spec §8 |
 | composing | The viewer's text appearing in the composer, letter by letter, until the message is sent at its video time. | spec §8 |
-| file chip | How a non-image file is drawn: an icon for its type and its name. A file `attached_to` a message is drawn inside that message's bubble, or as that mail's attachment. | spec §8 |
+| file chip | How a non-image file is drawn: an icon for its type and its name. There are three icons: PDF, calendar (`text/calendar`), and one for any other type. A file `attached_to` a message is drawn inside that message's bubble, or as that mail's attachment. | spec §8 |
 | filled-in card text *(proposed)* | A card's `text` as drawn: `{duration}` and `{length}` replaced by the running order's `duration_s` and `length_s` in the span format. | EP-5 |
 | house look *(proposed)* | The colours, type scale, spacing and corner radii every scene draws with, set in Inter from the fonts shipped beside the player. Kept as CSS custom properties in `player/src/look.css`; `player/look.html` shows them. | EP-5 |
 | phone *(proposed)* | How a `chat` scene on the `"phone"` device is drawn: a phone frame centred on the stage, holding a title bar with the conversation's `title`, the message list, and the composer (a text field and a send button). | EP-6 |
@@ -210,7 +210,8 @@ The HTML page that draws the frame for any video time.
 | span format / `spanText` *(proposed)* | How a card or skip chip writes a duration or length: whole seconds, rounded; `45 s` under a minute, `5 min 13 s` from a minute, `2 min` on an exact minute. | EP-5 |
 | skip chip | A chip drawn over the device's screen, near its top, from a skip's `at_s` to the next event's, when `show_skips` is on. It reads the duration that really passed in the span format, then `later`, e.g. `41 s later`. It isn't an item in the message list, so it never splits a conversation or a working block; a `mail` scene draws it the same way. | storyboard §1; spec §4, §8 |
 | streamed edit | How an `edit` is drawn: the message's text is replaced in place at the edit's time, with no "edited" tag and nothing struck out; the bubble resizes. A run of edits reads as a reply being written. | spec §8 |
-| touch / `Touch` | A blue ripple drawn where the viewer touches the screen: the send button when they send, the option when they answer a poll, and the chip or message named in `tap`. Nobody else's touches are drawn. Not: hotspot, ripple. | spec §8 |
+| touch / `Touch` | A blue ripple, lasting 0.6 s, drawn where the viewer touches the screen: the send button as their message is sent, at the end of its composing; the option at their `poll_answer`; and the chip or message named in `tap`, its touch ending as the scene ends. Nobody else's touches are drawn. Not: hotspot, ripple. | spec §8 |
+| working block | How a run of `tool_call`s by one actor, with no message, poll or file between them, is drawn: one block in the conversation, on that actor's side. It grows a line as each call returns: the `tool`, its `summary`, and a tick, or a cross in the failure colour when `ok` is false. `duration_s` isn't drawn. Neither `typing` nor a skip breaks a run. Not: tool card. | spec §8 |
 
 ## Frame stepper
 

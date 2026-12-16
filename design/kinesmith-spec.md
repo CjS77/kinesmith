@@ -229,7 +229,7 @@ The device belongs to one actor, the scene's **`viewer`**. Their messages sit on
 - **Skip chips.** A skip chip is drawn over the device's screen, near its top, from the
   skip's start to the next event. It reads the time that really passed in the span format,
   then `later`, e.g. `41 s later`. It isn't an item in the message list, so it never splits
-  a conversation, and a `mail` scene draws it the same way.
+  a conversation or a working block, and a `mail` scene draws it the same way.
 - **Streamed edits.** An `edit` replaces its message's text in place, at the edit's time.
   The old text is deleted and the new text is drawn as any message's is: no "edited" tag and
   nothing struck out. The bubble changes size to fit. A reply that streams in as a run of
@@ -237,12 +237,20 @@ The device belongs to one actor, the scene's **`viewer`**. Their messages sit on
 - **Polls.** A poll is a card in the conversation: its question, then one button for each
   option. When a `poll_answer` arrives, the chosen option fills and the others dim.
 - **File chips.** A file with an image `mime` is drawn as a picture in the bubble. Any other
-  file is a chip: an icon for its type, and its name. A file `attached_to` a message is
-  drawn inside that message's bubble, or as that mail's attachment.
-- **Touches.** A blue hotspot ripple is drawn where the viewer touches the screen: on the
-  send button when they send a message, on the option when they answer a poll, and on the
-  chip or message a scene names in `tap`. Nobody else's touches are drawn. The ripple is the
-  same on every device.
+  file is a chip: an icon for its type, and its name. There are three icons: one for a PDF,
+  one for a calendar (`text/calendar`), and one for any other type. A file `attached_to` a
+  message is drawn inside that message's bubble, or as that mail's attachment.
+- **Working blocks.** A run of `tool_call`s by one actor, with no message, poll or file
+  between them, is drawn as one working block in the conversation, on that actor's side.
+  The block grows a line as each call returns: the `tool`, its `summary`, and a tick, or a
+  cross in the failure colour when `ok` is false. `duration_s` isn't drawn, so the block
+  shows only results. `typing` doesn't break a run, and neither does a skip, since the skip
+  chip sits over the screen.
+- **Touches.** A blue ripple is drawn where the viewer touches the screen, lasting 0.6 s.
+  Only the viewer's touches are drawn. The send button's touch plays as the viewer's message
+  is sent, at the end of its composing. A poll option's touch plays at the viewer's
+  `poll_answer`. A `tap`'s touch, on the chip or message the scene names, ends as the scene
+  ends. The ripple is the same on every device.
 
 ## 9. License
 
