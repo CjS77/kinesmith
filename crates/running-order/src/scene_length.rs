@@ -7,7 +7,7 @@ use kinesmith_storyboard::{
     transition::Length,
 };
 
-use crate::{pacing, scene_events};
+use crate::{PacedTimeline, pacing, scene_events};
 
 /// How long `scene` lasts: its content length, held on its last frame until its narration's offset plus `clip`, the narration
 /// clip's length, has passed. Transitions sit inside this length and add nothing.
@@ -34,11 +34,21 @@ fn content_seconds(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> f64 {
 
 /// The offset of the scene's last event from its first, after pacing.
 fn paced_span_s(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> f64 {
-    let times: Vec<_> = scene_events(chronicle, scene).into_iter().map(|(_, event)| event.t).collect();
-    pacing::pace(&times, pace.idle_limit_s())
+    paced_events(chronicle, scene, pace)
+        .1
         .offsets()
         .last()
         .map_or(0.0, |offset| offset.seconds())
+}
+
+/// A `chat` or `mail` scene's events' lines, in order, and their paced timeline. The scene's length and its events' video times both
+/// come from here, so they cannot disagree.
+pub(crate) fn paced_events(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> (Vec<usize>, PacedTimeline) {
+    let (lines, times): (Vec<_>, Vec<_>) = scene_events(chronicle, scene)
+        .into_iter()
+        .map(|(line, event)| (line, event.t))
+        .unzip();
+    (lines, pacing::pace(&times, pace.idle_limit_s()))
 }
 
 #[cfg(test)]
