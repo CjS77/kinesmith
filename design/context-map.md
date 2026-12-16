@@ -185,7 +185,8 @@ Upstream on the left, downstream on the right.
 ### 3.1 Faults: each context keeps its own
 
 **Decided: there is no shared kernel for faults.** A fault is a problem found while checking, plus where it was found. Each context
-that checks has its own fault type: `ChronicleFault` in the chronicle and `StoryboardFault` in the storyboard. They share a word and
+that checks has its own fault type: `ChronicleFault` in the chronicle, `StoryboardFault` in the storyboard and `RunningOrderFault`
+in the running order. They share a word and
 nothing else: a chronicle fault is placed by a line number, and a storyboard fault by a scene and a field. A shared kernel would tie
 both contexts to one type for no gain. The CLI reports both kinds.
 
