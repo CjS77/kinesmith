@@ -1,0 +1,13 @@
+kinesmith = 1
+chronicle = "broken.chronicle.jsonl"
+layout = "16:9"
+
+[[scene]]
+kind = "card"
+text = "Hello"
+seconds = 2
+
+[[scene]]
+kind = "card"
+text = "Bye"
+seconds = "two"

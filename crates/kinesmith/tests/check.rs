@@ -36,7 +36,10 @@ fn broken_chronicle_reports_faults_by_line() {
 
 #[test]
 fn unknown_ending_is_refused() {
-    check("notes.txt").code(2).stderr(contains(".chronicle.jsonl"));
+    check("notes.txt")
+        .code(2)
+        .stderr(contains(".chronicle.jsonl"))
+        .stderr(contains(".storyboard.toml"));
 }
 
 #[test]
@@ -44,4 +47,43 @@ fn unreadable_file_is_an_error() {
     check("missing.chronicle.jsonl")
         .code(2)
         .stderr(contains("missing.chronicle.jsonl: "));
+}
+
+fn fixture(name: &str) -> String {
+    format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
+#[test]
+fn example_storyboards_pass() {
+    [
+        "examples/ua-1-report/ua-1.storyboard.toml",
+        "examples/ua-5-meeting/ua-5.storyboard.toml",
+    ]
+    .iter()
+    .for_each(|example| {
+        let path = workspace_file(example);
+        check(&path).code(0).stdout(format!("{path}: ok\n"));
+    });
+}
+
+#[test]
+fn storyboard_with_missing_chronicle_names_its_path() {
+    check(&fixture("missing-chronicle.storyboard.toml"))
+        .failure()
+        .stderr(contains(format!("{}: ", fixture("nowhere.chronicle.jsonl"))));
+}
+
+#[test]
+fn storyboard_with_bad_scene_field_names_scene_and_field() {
+    let path = fixture("bad-scene.storyboard.toml");
+    check(&path).code(1).stderr(contains(format!("{path}: scene 2 (card): `seconds`")));
+}
+
+#[test]
+fn storyboard_over_broken_chronicle_reports_its_faults() {
+    let chronicle = fixture("broken.chronicle.jsonl");
+    check(&fixture("broken-chronicle.storyboard.toml"))
+        .code(1)
+        .stderr(contains(format!("{chronicle}:3: ")))
+        .stderr(contains(format!("{chronicle}:4: ")));
 }

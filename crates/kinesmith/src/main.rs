@@ -2,15 +2,18 @@
 //! holds no domain logic.
 
 use std::{
+    io,
     path::{Path, PathBuf},
     process::ExitCode,
 };
 
 use clap::{Parser, Subcommand};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
+use kinesmith_storyboard::{Storyboard, StoryboardFault};
 
 /// The file endings `check` accepts.
-const CHECKABLE_ENDINGS: [&str; 1] = [".chronicle.jsonl"];
+const CHRONICLE_ENDING: &str = ".chronicle.jsonl";
+const STORYBOARD_ENDING: &str = ".storyboard.toml";
 
 /// Turns a chronicle into a video using a storyboard.
 #[derive(Debug, Parser)]
@@ -52,31 +55,76 @@ fn main() -> ExitCode {
 }
 
 fn check(path: &Path) -> ExitCode {
-    let shown = path.display();
-    if !CHECKABLE_ENDINGS.iter().any(|ending| path.to_string_lossy().ends_with(ending)) {
+    let name = path.to_string_lossy();
+    if name.ends_with(CHRONICLE_ENDING) {
+        check_chronicle(path)
+    } else if name.ends_with(STORYBOARD_ENDING) {
+        check_storyboard(path)
+    } else {
         eprintln!(
-            "{shown}: cannot check this file; accepted endings: {}",
-            CHECKABLE_ENDINGS.join(", ")
+            "{}: cannot check this file; accepted endings: {CHRONICLE_ENDING}, {STORYBOARD_ENDING}",
+            path.display()
         );
-        return ExitCode::from(2);
-    }
-    match Chronicle::load(path) {
-        Ok(Ok(_)) => {
-            println!("{shown}: ok");
-            ExitCode::SUCCESS
-        }
-        Ok(Err(faults)) => report_faults(path, &faults),
-        Err(e) => {
-            eprintln!("{shown}: {e}");
-            ExitCode::from(2)
-        }
+        ExitCode::from(2)
     }
 }
 
-fn report_faults(path: &Path, faults: &[ChronicleFault]) -> ExitCode {
+fn check_chronicle(path: &Path) -> ExitCode {
+    match load_chronicle(path) {
+        Ok(_) => ok(path),
+        Err(code) => code,
+    }
+}
+
+fn check_storyboard(path: &Path) -> ExitCode {
+    let storyboard = match Storyboard::load(path) {
+        Ok(Ok(storyboard)) => storyboard,
+        Ok(Err(fault)) => return report_storyboard_faults(path, &[fault]),
+        Err(e) => return cannot_read(path, &e),
+    };
+    let chronicle = match load_chronicle(storyboard.chronicle()) {
+        Ok(chronicle) => chronicle,
+        Err(code) => return code,
+    };
+    let report = kinesmith_storyboard::check(&storyboard, &chronicle);
+    report
+        .warnings
+        .iter()
+        .for_each(|warning| eprintln!("{}: warning: {warning}", path.display()));
+    match report.faults.is_empty() {
+        true => ok(path),
+        false => report_storyboard_faults(path, &report.faults),
+    }
+}
+
+/// Loads a chronicle, printing its faults or why it could not be read, and giving the exit code when it did not load.
+fn load_chronicle(path: &Path) -> Result<Chronicle, ExitCode> {
+    match Chronicle::load(path) {
+        Ok(Ok(chronicle)) => Ok(chronicle),
+        Ok(Err(faults)) => Err(report_chronicle_faults(path, &faults)),
+        Err(e) => Err(cannot_read(path, &e)),
+    }
+}
+
+fn ok(path: &Path) -> ExitCode {
+    println!("{}: ok", path.display());
+    ExitCode::SUCCESS
+}
+
+fn cannot_read(path: &Path, e: &io::Error) -> ExitCode {
+    eprintln!("{}: {e}", path.display());
+    ExitCode::from(2)
+}
+
+fn report_chronicle_faults(path: &Path, faults: &[ChronicleFault]) -> ExitCode {
     faults
         .iter()
         .for_each(|fault| eprintln!("{}:{}: {}", path.display(), fault.line, fault.message));
+    ExitCode::from(1)
+}
+
+fn report_storyboard_faults(path: &Path, faults: &[StoryboardFault]) -> ExitCode {
+    faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
     ExitCode::from(1)
 }
 

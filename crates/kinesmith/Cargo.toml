@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 clap = { workspace = true }
 kinesmith-chronicle = { path = "../chronicle" }
+kinesmith-storyboard = { path = "../storyboard" }
 
 [dev-dependencies]
 assert_cmd = { workspace = true }

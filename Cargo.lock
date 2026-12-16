@@ -243,6 +243,7 @@ dependencies = [
  "assert_cmd",
  "clap",
  "kinesmith-chronicle",
+ "kinesmith-storyboard",
  "predicates",
 ]
 
