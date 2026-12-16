@@ -101,8 +101,67 @@
         font-size: var(--type-size-small);
         font-weight: var(--type-weight-bold);
     }
+    /* Anchored to the composer: the newest bubble sits at the bottom, and the oldest leave over the top. */
     .phone .message-list {
         flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 0 var(--space-2);
+        font-size: var(--type-size-small);
+    }
+    /* A row's single grid track is set to a fraction of its content's height while its bubble grows in. */
+    .phone .message-row {
+        flex: none;
+        display: grid;
+        grid-template-rows: 1fr;
+    }
+    .phone .message {
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: flex-end;
+        gap: var(--space-1);
+        padding-bottom: var(--space-2);
+    }
+    .phone .message.viewer {
+        justify-content: flex-end;
+    }
+    .phone .message-column {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
+    }
+    .phone .actor-name {
+        padding: 0 var(--space-2);
+        font-size: var(--type-size-caption);
+        color: var(--colour-text-muted);
+    }
+    .phone .avatar {
+        flex: none;
+        width: var(--space-5);
+        height: var(--space-5);
+        border-radius: var(--radius-pill);
+        background: var(--colour-surface);
+        text-align: center;
+        line-height: var(--space-5);
+        font-size: var(--type-size-caption);
+        font-weight: var(--type-weight-bold);
+    }
+    .phone .bubble {
+        max-width: 320px;
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-bubble);
+        overflow-wrap: anywhere;
+    }
+    .phone .viewer .bubble {
+        background: var(--colour-bubble-viewer);
+    }
+    .phone .other .bubble {
+        background: var(--colour-bubble-other);
     }
     .phone .composer {
         display: flex;

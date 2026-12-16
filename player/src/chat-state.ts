@@ -5,12 +5,14 @@
 import { chronicleEvent } from "./documents.js";
 import type { Chronicle, ChronicleEvent, EditEvent, MessageEvent, SceneTiming, Skip, TimedEvent } from "./documents.js";
 
-/** An arrived message: its id where it has one, its actor, whether it is the viewer's, and its latest text. */
+/** An arrived message: its id where it has one, its actor, whether it is the viewer's, its latest text and when it arrived. */
 export interface ChatMessage {
     id?: string;
     actor: string;
     viewers: boolean;
     text: string;
+    /** The video time it arrived. */
+    at_s: number;
 }
 
 export interface ChatState {
@@ -33,10 +35,11 @@ interface PlacedEvent {
 /** The chat state of a `chat` scene with `viewer` at video time `t`, within the scene. */
 export function chatState(scene: SceneTiming, chronicle: Chronicle, viewer: string, showSkips: boolean, t: number): ChatState {
     const placed = scene.events.map((timed) => ({ timed, event: chronicleEvent(chronicle, timed) }));
-    const arrived = placed.filter(({ timed }) => timed.at_s <= t).map(({ event }) => event);
+    const arrivedPlaced = placed.filter(({ timed }) => timed.at_s <= t);
+    const arrived = arrivedPlaced.map(({ event }) => event);
     const skipChip = showSkips ? skipShowing(scene, t) : undefined;
     return {
-        messages: arrivedMessages(arrived, viewer),
+        messages: arrivedMessages(arrivedPlaced, viewer),
         typing: typingActors(arrived, viewer),
         composer: composerText(placed, t),
         ...(skipChip && { skipChip }),
@@ -44,15 +47,16 @@ export function chatState(scene: SceneTiming, chronicle: Chronicle, viewer: stri
 }
 
 /** The arrived messages, each with the text of its last arrived `edit`, else its own. */
-function arrivedMessages(arrived: ChronicleEvent[], viewer: string): ChatMessage[] {
-    const edits = arrived.filter((event): event is EditEvent => event.kind === "edit");
+function arrivedMessages(arrived: PlacedEvent[], viewer: string): ChatMessage[] {
+    const edits = arrived.map(({ event }) => event).filter((event): event is EditEvent => event.kind === "edit");
     return arrived
-        .filter((event): event is MessageEvent => event.kind === "message")
-        .map(({ id, actor, text }) => ({
+        .filter((placed): placed is { timed: TimedEvent; event: MessageEvent } => placed.event.kind === "message")
+        .map(({ timed, event: { id, actor, text } }) => ({
             ...(id && { id }),
             actor,
             viewers: actor === viewer,
             text: edits.filter((edit) => edit.replaces === id).at(-1)?.text ?? text,
+            at_s: timed.at_s,
         }));
 }
 
