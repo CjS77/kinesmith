@@ -62,8 +62,52 @@
         font-weight: var(--type-weight-medium);
         text-align: center;
     }
+    /* The mail thread: at the top while it fits; once taller than the view, its bottom stays in view. The view is positioned
+       for the skip chip. */
     .mail-view {
+        position: relative;
         flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    .mail-thread {
+        flex: none;
+        margin-bottom: auto;
+        padding: 0 var(--space-5);
+    }
+    /* A row's single grid track is set to a fraction of its mail's height while the mail grows in. */
+    .mail-row {
+        display: grid;
+        grid-template-rows: 1fr;
+    }
+    .mail {
+        min-height: 0;
+        overflow: hidden;
+        padding: var(--space-4) 0;
+        border-bottom: 1px solid var(--colour-title-bar);
+        font-size: var(--type-size-small);
+    }
+    .mail-subject {
+        font-size: var(--type-size-body);
+        font-weight: var(--type-weight-bold);
+        line-height: var(--type-line-tight);
+    }
+    .mail-sender {
+        display: flex;
+        gap: var(--space-1);
+        margin: var(--space-2) 0;
+    }
+    .mail-sender-name {
+        font-weight: var(--type-weight-bold);
+    }
+    .mail-handle {
+        color: var(--colour-text-muted);
+    }
+    .mail .file-chip {
+        width: max-content;
     }
     /* A still: the picture fitted inside the stage, keeping its shape, with its label under it. */
     .still {

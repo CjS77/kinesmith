@@ -13,6 +13,8 @@ import { type Documents, parseChronicle, type RunningOrder, type Storyboard, typ
 import { chatState } from "./chat-state.js";
 import { cardText } from "./span.js";
 import { previewControls } from "./controls.js";
+import { mailState } from "./mail-state.js";
+import { drawMailThread } from "./mail-thread.js";
 import { drawSkipChip } from "./skip-chip.js";
 import { drawPhone } from "./phone.js";
 import { type SceneOnStage, scenesOnStage } from "./stage.js";
@@ -88,10 +90,17 @@ function drawCard(scene: StoryboardScene, _onStage: SceneOnStage, { runningOrder
     return layer;
 }
 
-/** A mail scene: a browser window centred on the stage, its title bar showing the conversation's title. */
-function drawMail(scene: StoryboardScene, _onStage: SceneOnStage, documents: Documents): HTMLElement {
+/** A mail scene: a browser window centred on the stage, its title bar showing the conversation's title over the mail thread. */
+function drawMail(scene: StoryboardScene, onStage: SceneOnStage, { chronicle, storyboard, runningOrder }: Documents): HTMLElement {
     if (scene.kind !== "mail" || scene.device !== "browser") {
         return drawKindName(scene);
+    }
+    const timing = runningOrder.scenes[onStage.scene];
+    const t = timing.start_s + onStage.localTime;
+    const state = mailState(timing, chronicle, storyboard.show_skips, t);
+    const view = drawMailThread(chronicle, state, t);
+    if (state.skipChip) {
+        view.append(drawSkipChip(state.skipChip.passed_s));
     }
     const layer = document.createElement("div");
     layer.className = "browser";
@@ -99,8 +108,8 @@ function drawMail(scene: StoryboardScene, _onStage: SceneOnStage, documents: Doc
     frame.className = "browser-window";
     const titleBar = frame.appendChild(document.createElement("div"));
     titleBar.className = "browser-title-bar";
-    titleBar.textContent = documents.chronicle.header.conversations[scene.conversation].title;
-    frame.appendChild(document.createElement("div")).className = "mail-view";
+    titleBar.textContent = chronicle.header.conversations[scene.conversation].title;
+    frame.append(view);
     return layer;
 }
 

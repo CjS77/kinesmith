@@ -76,14 +76,24 @@ export interface ChatState {
 }
 
 /** A scene's event at its video time, with its chronicle event. */
-interface PlacedEvent {
+export interface PlacedEvent {
     timed: TimedEvent;
     event: ChronicleEvent;
 }
 
+/** The scene's events, each with its chronicle event. */
+export function placedEvents(scene: SceneTiming, chronicle: Chronicle): PlacedEvent[] {
+    return scene.events.map((timed) => ({ timed, event: chronicleEvent(chronicle, timed) }));
+}
+
+/** The files among `files` that are `attached_to` the message `id`, in their order; none when it has no id. */
+export function attachedFiles(id: string | undefined, files: FileEvent[]): FileEvent[] {
+    return id === undefined ? [] : files.filter((file) => file.attached_to === id);
+}
+
 /** The chat state of a `chat` scene with `viewer` at video time `t`, within the scene. */
 export function chatState(scene: SceneTiming, chronicle: Chronicle, viewer: string, showSkips: boolean, t: number): ChatState {
-    const placed = scene.events.map((timed) => ({ timed, event: chronicleEvent(chronicle, timed) }));
+    const placed = placedEvents(scene, chronicle);
     const arrivedPlaced = placed.filter(({ timed }) => timed.at_s <= t);
     const arrived = arrivedPlaced.map(({ event }) => event);
     const skipChip = showSkips ? skipShowing(scene, t) : undefined;
@@ -126,7 +136,7 @@ function chatMessage(
     files: FileEvent[],
     viewer: string,
 ): ChatMessage {
-    const attached = id === undefined ? [] : files.filter((file) => file.attached_to === id);
+    const attached = attachedFiles(id, files);
     return {
         kind: "message",
         ...(id && { id }),
@@ -199,7 +209,7 @@ function composerText(placed: PlacedEvent[], t: number): string {
 }
 
 /** The skip whose chip shows at `t`: from the skip's `at_s` up to the next event's. */
-function skipShowing(scene: SceneTiming, t: number): Skip | undefined {
+export function skipShowing(scene: SceneTiming, t: number): Skip | undefined {
     return scene.skips.find((skip) => {
         const next = scene.events.find((timed) => timed.at_s > skip.at_s)?.at_s ?? scene.end_s;
         return skip.at_s <= t && t < next;
