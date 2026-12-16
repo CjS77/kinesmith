@@ -44,7 +44,7 @@ const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = {
     chat: drawChat,
     mail: drawMail,
     still: drawStill,
-    pages: (scene) => (scene.kind === "pages" ? drawPages(scene) : drawKindName(scene)),
+    pages: (scene) => (scene.kind === "pages" && scene.move === "none" ? drawPages(scene) : drawKindName(scene)),
 };
 
 const stage = document.getElementById("stage") as HTMLElement;

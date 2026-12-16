@@ -79,7 +79,7 @@ export function pagesLayout(sizes: Size[], labelSides: Set<Side>): Box[] {
     });
 }
 
-/** A layer covering the stage with a `pages` scene's pages and callouts, laid out still. */
+/** A layer covering the stage with a `pages` scene's pages and callouts, laid out still: for `move = "none"`. */
 export function drawPages(scene: PagesScene): HTMLElement {
     const images = scene.pages.map((page) => pictures.get(pagePictureUrl(scene.file, page))!);
     const sides = scene.callouts.map((callout) => calloutSide(scene.pages.indexOf(callout.page), scene.pages.length));
