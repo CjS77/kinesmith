@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p . && cp node_modules/marked/lib/marked.esm.js node_modules/marked/LICENSE dist/ && mv dist/LICENSE dist/marked.LICENSE",
+    "build": "tsc -p . && cp node_modules/marked/lib/marked.esm.js dist/ && cp node_modules/marked/LICENSE dist/marked.LICENSE",
     "test": "npm run build && node --test 'test/*.test.js'"
   },
   "devDependencies": {

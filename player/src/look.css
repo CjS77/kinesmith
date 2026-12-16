@@ -91,12 +91,14 @@
     color: var(--colour-accent);
 }
 .message-text code {
+    font-family: var(--type-family);
     font-size: 0.875em;
     padding: 0.1em 0.3em;
     border-radius: var(--radius-small);
     background: var(--colour-background);
 }
 .message-text pre {
+    font-family: var(--type-family);
     padding: var(--space-2);
     border-radius: var(--radius-small);
     background: var(--colour-background);
