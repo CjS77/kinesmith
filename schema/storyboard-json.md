@@ -20,12 +20,19 @@ TOML. It holds only what the player draws; a field the player doesn't draw yet i
 
 ## 2 A scene
 
-Every scene has `kind`: `"chat"`, `"mail"`, `"pages"`, `"terminal"`, `"card"` or `"still"`. Only a `card` has more so far; the
-epics that draw the other kinds add their fields.
+Every scene has `kind`: `"chat"`, `"mail"`, `"pages"`, `"terminal"`, `"card"` or `"still"`. Only `card`, `chat` and `mail` have
+more so far; the epics that draw the other kinds add their fields.
 
-| Kind   | Its own fields                                                                         |
-|--------|----------------------------------------------------------------------------------------|
-| `card` | `text`, as written in the storyboard: `{duration}` and `{length}` are left for the player |
+| Kind             | Its own fields                                                                                   |
+|------------------|--------------------------------------------------------------------------------------------------|
+| `card`           | `text`, as written in the storyboard: `{duration}` and `{length}` are left for the player        |
+| `chat` or `mail` | `conversation`, `viewer` and `device`, below                                                     |
+
+| Field          | Type   | Meaning                                                                                              |
+|----------------|--------|------------------------------------------------------------------------------------------------------|
+| `conversation` | string | The conversation's id; where the storyboard leaves it out, the chronicle's one conversation          |
+| `viewer`       | string | The viewer's actor id                                                                                |
+| `device`       | string | `"phone"`, `"tablet"` or `"browser"`: the scene's `device`, else the storyboard's, else `"phone"`    |
 
 ## 3 An example
 
@@ -36,7 +43,7 @@ epics that draw the other kinds add their fields.
   "show_skips": true,
   "scenes": [
     { "kind": "card", "text": "A finished report, from one message." },
-    { "kind": "chat" },
+    { "kind": "chat", "conversation": "hq", "viewer": "owner", "device": "phone" },
     { "kind": "card", "text": "Real session: {duration}. Shown in {length}." }
   ]
 }

@@ -40,7 +40,8 @@ export interface Storyboard {
 
 export type StoryboardScene =
     | { kind: "card"; text: string }
-    | { kind: "chat" | "mail" | "pages" | "terminal" | "still" };
+    | { kind: "chat" | "mail"; conversation: string; viewer: string; device: "phone" | "tablet" | "browser" }
+    | { kind: "pages" | "terminal" | "still" };
 
 /** The running order JSON (`schema/running-order.md`). Every `_s` field is in seconds. */
 export interface RunningOrder {

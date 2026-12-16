@@ -1,18 +1,20 @@
 //! The storyboard JSON (`schema/storyboard-json.md`): the form of a checked storyboard the player reads each scene's content from.
 
+use kinesmith_chronicle::{ActorId, Chronicle, ConversationId};
 use serde::Serialize;
 
 use crate::{
     Layout, Storyboard,
-    scene::{Scene, SceneKind},
+    anchors::left_out_conversation,
+    scene::{Device, Scene, SceneKind},
 };
 
 /// The storyboard JSON's format version.
 const FORMAT_VERSION: u64 = 1;
 
-/// Writes `storyboard` as the storyboard JSON.
-pub fn storyboard_json(storyboard: &Storyboard) -> serde_json::Value {
-    serde_json::to_value(StoryboardJson::from(storyboard)).expect("the storyboard JSON is always representable")
+/// Writes `storyboard`, checked against `chronicle`, as the storyboard JSON.
+pub fn storyboard_json(storyboard: &Storyboard, chronicle: &Chronicle) -> serde_json::Value {
+    serde_json::to_value(StoryboardJson::new(storyboard, chronicle)).expect("the storyboard JSON is always representable")
 }
 
 #[derive(Serialize)]
@@ -28,28 +30,58 @@ struct SceneJson<'a> {
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     text: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    conversation: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    viewer: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    device: Option<Device>,
 }
 
-impl<'a> From<&'a Storyboard> for StoryboardJson<'a> {
-    fn from(storyboard: &'a Storyboard) -> Self {
+impl<'a> StoryboardJson<'a> {
+    fn new(storyboard: &'a Storyboard, chronicle: &'a Chronicle) -> Self {
         Self {
             kinesmith: FORMAT_VERSION,
             layout: storyboard.layout(),
             show_skips: storyboard.pace().show_skips(),
-            scenes: storyboard.scenes().iter().map(SceneJson::from).collect(),
+            scenes: storyboard
+                .scenes()
+                .iter()
+                .map(|scene| SceneJson::new(scene, storyboard, chronicle))
+                .collect(),
         }
     }
 }
 
-impl<'a> From<&'a Scene> for SceneJson<'a> {
-    fn from(scene: &'a Scene) -> Self {
-        let text = match &scene.kind {
-            SceneKind::Card(card) => Some(card.text.as_str()),
-            _ => None,
-        };
-        Self {
+impl<'a> SceneJson<'a> {
+    fn new(scene: &'a Scene, storyboard: &Storyboard, chronicle: &'a Chronicle) -> Self {
+        let bare = Self {
             kind: scene.kind.name(),
-            text,
+            text: None,
+            conversation: None,
+            viewer: None,
+            device: None,
+        };
+        match &scene.kind {
+            SceneKind::Card(card) => Self {
+                text: Some(card.text.as_str()),
+                ..bare
+            },
+            SceneKind::Chat(chat) => bare.drawn_on(chat.conversation.as_ref(), &chat.viewer, chronicle, storyboard.device_for(scene)),
+            SceneKind::Mail(mail) => bare.drawn_on(mail.conversation.as_ref(), &mail.viewer, chronicle, storyboard.device_for(scene)),
+            _ => bare,
+        }
+    }
+
+    /// A `chat` or `mail` scene's conversation, viewer and device; a left-out conversation is the chronicle's one.
+    fn drawn_on(self, conversation: Option<&'a ConversationId>, viewer: &'a ActorId, chronicle: &'a Chronicle, device: Device) -> Self {
+        Self {
+            conversation: conversation
+                .or_else(|| left_out_conversation(chronicle))
+                .map(ConversationId::as_str),
+            viewer: Some(viewer.as_str()),
+            device: Some(device),
+            ..self
         }
     }
 }
@@ -63,12 +95,14 @@ mod tests {
     use super::*;
 
     fn written(file: &str) -> serde_json::Value {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(file);
-        storyboard_json(
-            &Storyboard::load(path)
-                .expect("the example is read")
-                .expect("the example is a storyboard"),
-        )
+        let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        let storyboard = Storyboard::load(examples.join(file))
+            .expect("the example is read")
+            .expect("the example is a storyboard");
+        let chronicle = Chronicle::load(storyboard.chronicle())
+            .expect("the chronicle is read")
+            .expect("the chronicle is valid");
+        storyboard_json(&storyboard, &chronicle)
     }
 
     fn kinds(json: &serde_json::Value) -> Vec<&str> {
@@ -92,7 +126,8 @@ mod tests {
             json["scenes"][0],
             json!({ "kind": "card", "text": "A finished report, from one message." })
         );
-        assert_eq!(json["scenes"][1], json!({ "kind": "chat" }));
+        let chat = json!({ "kind": "chat", "conversation": "hq", "viewer": "owner", "device": "phone" });
+        assert_eq!((&json["scenes"][1], &json["scenes"][3]), (&chat, &chat));
         assert_eq!(json["scenes"][5]["text"], "Real session: {duration}. Shown in {length}.");
     }
 
@@ -104,6 +139,13 @@ mod tests {
             (&json!(1), &json!("16:9"), &json!(true))
         );
         assert_eq!(kinds(&json), ["card", "chat", "mail", "mail", "chat", "still", "mail", "card"]);
+        let drawn =
+            |kind, conversation, viewer, device| json!({ "kind": kind, "conversation": conversation, "viewer": viewer, "device": device });
+        assert_eq!(json["scenes"][1], drawn("chat", "hq", "owner", "phone"));
+        assert_eq!(json["scenes"][2], drawn("mail", "charlie-mail", "charlie", "browser"));
+        assert_eq!(json["scenes"][3], drawn("mail", "dana-mail", "dana", "browser"));
+        assert_eq!(json["scenes"][4], drawn("chat", "hq", "owner", "phone"));
+        assert_eq!(json["scenes"][6], drawn("mail", "charlie-mail", "charlie", "browser"));
         assert_eq!(json["scenes"][7]["text"], "Real session: {duration}. Shown in {length}.");
     }
 }

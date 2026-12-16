@@ -5,7 +5,7 @@
 use std::{collections::BTreeMap, num::NonZeroU32, path::PathBuf};
 
 use kinesmith_chronicle::{ActorId, ConversationId, EventId};
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::transition::{Length, PositiveLength, Transition};
 
@@ -122,7 +122,7 @@ pub struct Mail {
 }
 
 /// What a `chat` or `mail` scene is drawn on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Device {
     #[default]

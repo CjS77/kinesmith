@@ -49,7 +49,7 @@ impl Site {
             player: PathBuf::from(PLAYER),
             assets: chronicle_path.parent().unwrap_or(Path::new("")).join("assets"),
             chronicle: chronicle_path,
-            storyboard_json: storyboard_json(storyboard).to_string(),
+            storyboard_json: storyboard_json(storyboard, chronicle).to_string(),
             running_order_json: running_order.to_json().to_string(),
         })
     }
