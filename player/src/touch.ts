@@ -7,7 +7,7 @@
 export const TOUCH_S = 0.6;
 
 /** The radius a ripple grows to, in pixels. */
-const RIPPLE_RADIUS_PX = 48;
+const RIPPLE_RADIUS_PX = 64;
 
 /** How opaque a ripple is as it starts. */
 const RIPPLE_OPACITY = 0.6;

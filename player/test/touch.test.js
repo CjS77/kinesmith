@@ -10,9 +10,9 @@ describe("ripple", () => {
         assert.equal(ripple(0).opacity, 0.6);
     });
     test("halfway through, it has grown more than half, easing out, and faded by half", () => {
-        assert.deepEqual(ripple(0.5), { radius_px: 36, opacity: 0.3 });
+        assert.deepEqual(ripple(0.5), { radius_px: 48, opacity: 0.3 });
     });
-    test("as it ends, it is at full size and gone", () => assert.deepEqual(ripple(1), { radius_px: 48, opacity: 0 }));
+    test("as it ends, it is at full size and gone", () => assert.deepEqual(ripple(1), { radius_px: 64, opacity: 0 }));
     test("it grows and fades steadily", () => {
         const steps = [0, 0.25, 0.5, 0.75, 1].map(ripple);
         steps.slice(1).forEach((step, i) => {
