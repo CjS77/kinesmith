@@ -178,7 +178,7 @@ The HTML page that draws the frame for any video time.
 | Term | Meaning | Defined in |
 |------|---------|------------|
 | file chip | How a non-image file is drawn: an icon for its type and its name. A file `attached_to` a message is drawn inside that message's bubble, or as that mail's attachment. | spec §8 |
-| player | HTML, CSS and TypeScript with no framework, which draws the frame for a video time `t` from the chronicle, the running order and the assets, with no timers and no wall clock. The same page serves preview and render. | spec §1, §5; EP-5 |
+| player | HTML, CSS and TypeScript with no framework, which draws the frame for a video time `t` from the chronicle, the storyboard JSON, the running order and the assets, with no timers and no wall clock. The same page serves preview and render. | spec §1, §5; EP-5 |
 | poll panel *(proposed)* | How a poll is drawn: its question, then one button per option. When its `poll_answer` arrives, the chosen option fills and the others dim. Not: poll card (a card is a scene kind). | spec §8 |
 | preview: `kinesmith preview` | The command that serves the player with a time slider, to look at a print without rendering it. | spec §5; EP-5 |
 | skip chip | A chip drawn at a skip, showing the duration that really passed. Drawn when `show_skips` is on. | storyboard §1; spec §4 |

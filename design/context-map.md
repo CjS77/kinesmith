@@ -47,7 +47,8 @@ the contexts fit together, not how any one of them works inside.
 
 ### Player
 
-- **Job:** draws the frame for any video time from the chronicle, the storyboard JSON, the running order and the assets, with no timers and no wall clock.
+- **Job:** draws the frame for any video time from the chronicle, the storyboard JSON, the running order and the assets, with no timers
+  and no wall clock.
 - **Owns:** the glossary's Player section: player, preview, file chip, poll panel, skip chip, streamed edit and touch.
 - **Lives in:** `player/`, the TypeScript player. It is not a Rust crate.
 
@@ -153,8 +154,8 @@ Upstream on the left, downstream on the right.
   is fixed by its own file format.
 - **Storyboard to speech: conformist.** Speech takes the narration and the voice as the storyboard states them.
 - **Running order to speech: conformist.** Captions are in step with their clips, so speech places them at the scene times the running
-  order gives. A scene lasts at least its narration offset plus its clip's length, so speech also measures each clip, and the CLI hands that length to
-  the running order as the storyboard's `Length`. Until speech can, EP-4 uses a stand-in estimate.
+  order gives. A scene lasts at least its narration offset plus its clip's length, so speech also measures each clip, and the CLI hands
+  that length to the running order as the storyboard's `Length`. Until speech can, EP-4 uses a stand-in estimate.
 - **Chronicle to player: published language.** The player reads the chronicle and its assets in the published format, so the same facts
   don't need a second format.
 - **Storyboard to player: published language** (decided). The storyboard crate writes the checked storyboard's drawable content, such
