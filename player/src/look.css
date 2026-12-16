@@ -166,3 +166,14 @@
 .poll-option.dimmed {
     opacity: 0.4;
 }
+
+/* The touch: a ripple centred on the element touched, which must be positioned. Its size and opacity are set as it plays. */
+.touch {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--colour-accent);
+    pointer-events: none;
+}
