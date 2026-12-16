@@ -3,27 +3,32 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
-import { scenesOnStage } from "../dist/stage.js";
+import { sceneStyle, scenesOnStage } from "../dist/stage.js";
 
 const fade = (start_s, end_s) => ({ kind: "fade", start_s, end_s });
 const slide = (start_s, end_s) => ({ kind: "slide", direction: "left", start_s, end_s });
 const timing = (start_s, end_s, windows) => ({ start_s, end_s, ...windows, events: [], skips: [] });
 
-/** Three scenes: a card with both windows, a scene fading in, and a scene sliding in that fades out. */
+/**
+ * Four scenes: a card with both fades, a scene fading in and out, a scene sliding in that ends on a cut, and a scene
+ * fading in after that cut and fading out.
+ */
 const order = {
     kinesmith: 1,
-    length_s: 16,
+    length_s: 20,
     duration_s: 100,
     chapters: [],
     scenes: [
         timing(0, 4, { transition_in: fade(0, 0.5), transition_out: fade(3.5, 4) }),
-        timing(4, 10, { transition_in: fade(4, 4.5) }),
-        timing(10, 16, { transition_in: slide(10, 11), transition_out: fade(15, 16) }),
+        timing(4, 10, { transition_in: fade(4, 4.5), transition_out: fade(9.5, 10) }),
+        timing(10, 16, { transition_in: slide(10, 11) }),
+        timing(16, 20, { transition_in: fade(16, 16.5), transition_out: fade(19, 20) }),
     ],
 };
-const [firstIn, firstOut] = [order.scenes[0].transition_in, order.scenes[0].transition_out];
-const secondIn = order.scenes[1].transition_in;
-const [thirdIn, thirdOut] = [order.scenes[2].transition_in, order.scenes[2].transition_out];
+const firstIn = order.scenes[0].transition_in;
+const [secondIn, secondOut] = [order.scenes[1].transition_in, order.scenes[1].transition_out];
+const thirdIn = order.scenes[2].transition_in;
+const [fourthIn, fourthOut] = [order.scenes[3].transition_in, order.scenes[3].transition_out];
 
 describe("scenesOnStage", () => {
     test("inside a scene with no window, the scene is on stage alone", () => {
@@ -32,14 +37,14 @@ describe("scenesOnStage", () => {
     });
 
     test("in a transition_out window, the scene is on stage with its window, through the window's end", () => {
-        const out = (localTime, progress) => [{ scene: 2, localTime, window: { transition: "out", window: thirdOut, progress } }];
-        assert.deepEqual(scenesOnStage(order, 15), out(5, 0));
-        assert.deepEqual(scenesOnStage(order, 15.5), out(5.5, 0.5));
-        assert.deepEqual(scenesOnStage(order, 14.75), [{ scene: 2, localTime: 4.75 }]);
+        const out = (localTime, progress) => [{ scene: 3, localTime, window: { transition: "out", window: fourthOut, progress } }];
+        assert.deepEqual(scenesOnStage(order, 19), out(3, 0));
+        assert.deepEqual(scenesOnStage(order, 19.5), out(3.5, 0.5));
+        assert.deepEqual(scenesOnStage(order, 18.75), [{ scene: 3, localTime: 2.75 }]);
     });
 
-    test("in a transition_in window, the previous scene is held at its last frame behind the incoming scene", () => {
-        const held = { scene: 1, localTime: 6 };
+    test("in a slide's transition_in window, the previous scene is held at its last frame behind the incoming scene", () => {
+        const held = { scene: 1, localTime: 6, window: { transition: "out", window: secondOut, progress: 1 } };
         const incoming = (localTime, progress) => ({ scene: 2, localTime, window: { transition: "in", window: thirdIn, progress } });
         assert.deepEqual(scenesOnStage(order, 10), [held, incoming(0, 0)]);
         assert.deepEqual(scenesOnStage(order, 10.5), [held, incoming(0.5, 0.5)]);
@@ -49,10 +54,10 @@ describe("scenesOnStage", () => {
         assert.deepEqual(scenesOnStage(order, 11), [{ scene: 2, localTime: 1 }]);
     });
 
-    test("a held scene with a transition_out shows that window's end", () => {
-        assert.deepEqual(scenesOnStage(order, 4), [
-            { scene: 0, localTime: 4, window: { transition: "out", window: firstOut, progress: 1 } },
-            { scene: 1, localTime: 0, window: { transition: "in", window: secondIn, progress: 0 } },
+    test("in a fade's transition_in window, the incoming scene is on stage alone, after a fade out or a cut", () => {
+        assert.deepEqual(scenesOnStage(order, 4), [{ scene: 1, localTime: 0, window: { transition: "in", window: secondIn, progress: 0 } }]);
+        assert.deepEqual(scenesOnStage(order, 16.25), [
+            { scene: 3, localTime: 0.25, window: { transition: "in", window: fourthIn, progress: 0.5 } },
         ]);
     });
 
@@ -67,9 +72,29 @@ describe("scenesOnStage", () => {
     });
 
     test("at or past the print's length is the last scene at its end", () => {
-        const end = [{ scene: 2, localTime: 6, window: { transition: "out", window: thirdOut, progress: 1 } }];
-        assert.deepEqual(scenesOnStage(order, 16), end);
+        const end = [{ scene: 3, localTime: 4, window: { transition: "out", window: fourthOut, progress: 1 } }];
+        assert.deepEqual(scenesOnStage(order, 20), end);
         assert.deepEqual(scenesOnStage(order, 30), end);
+    });
+});
+
+describe("sceneStyle", () => {
+    const opacityAt = (t) => scenesOnStage(order, t).map((onStage) => sceneStyle(onStage).opacity);
+
+    test("a fade in has opacity 0 at its window's start and nearly 1 just before its end", () => {
+        assert.deepEqual(opacityAt(16), [0]);
+        assert.ok(opacityAt(16.499)[0] > 0.99);
+        assert.deepEqual(opacityAt(16.5), [1]);
+    });
+
+    test("a fade out has opacity 1 at its window's start and 0 at its end", () => {
+        assert.deepEqual(opacityAt(19), [1]);
+        assert.deepEqual(opacityAt(20), [0]);
+    });
+
+    test("a scene outside a fade is opaque, as is each scene during a slide", () => {
+        assert.deepEqual(opacityAt(7), [1]);
+        assert.deepEqual(opacityAt(10.5), [0, 1]);
     });
 });
 
@@ -77,8 +102,8 @@ describe("UA-5's running order", () => {
     const ua5 = JSON.parse(readFileSync(new URL("ua-5.running-order.json", import.meta.url), "utf8"));
     const picked = (t) => scenesOnStage(ua5, t).map(({ scene }) => scene);
 
-    test("at the start of each scene, a scene that slides or fades in has the one before it behind", () => {
-        const expected = [[0], [1], [1, 2], [2, 3], [3, 4], [5], [6], [6, 7]];
+    test("at the start of each scene, a scene that slides in has the one before it behind", () => {
+        const expected = [[0], [1], [1, 2], [2, 3], [3, 4], [5], [6], [7]];
         assert.deepEqual(ua5.scenes.map(({ start_s }) => picked(start_s)), expected);
     });
 

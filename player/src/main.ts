@@ -20,7 +20,7 @@ import { drawPhone } from "./phone.js";
 import { beforeAfter } from "./before-after.js";
 import { drawPages, loadPagePictures } from "./pages-scene.js";
 import { drawPan } from "./pan.js";
-import { type SceneOnStage, STAGE_HEIGHT, STAGE_WIDTH, scenesOnStage } from "./stage.js";
+import { type SceneOnStage, STAGE_HEIGHT, STAGE_WIDTH, sceneStyle, scenesOnStage } from "./stage.js";
 import { TOUCH_S } from "./touch.js";
 
 /** What the frame stepper and the preview drive the player through. */
@@ -84,10 +84,16 @@ function fitStage(): void {
     stage.style.transform = `scale(${scale})`;
 }
 
-/** Draws the frame for video time `t`: each scene on stage, back to front. */
+/** Draws the frame for video time `t`: each scene on stage, back to front, in its style. */
 function drawFrame(documents: Documents, t: number): void {
     stage.dataset.t = String(t);
-    stage.replaceChildren(...scenesOnStage(documents.runningOrder, t).map((onStage) => drawScene(documents, onStage)));
+    stage.replaceChildren(...scenesOnStage(documents.runningOrder, t).map((onStage) => drawStyledScene(documents, onStage)));
+}
+
+function drawStyledScene(documents: Documents, onStage: SceneOnStage): HTMLElement {
+    const layer = drawScene(documents, onStage);
+    layer.style.opacity = String(sceneStyle(onStage).opacity);
+    return layer;
 }
 
 function drawScene(documents: Documents, onStage: SceneOnStage): HTMLElement {

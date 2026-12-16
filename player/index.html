@@ -16,16 +16,18 @@
         height: 1080px;
         transform-origin: 0 0;
         overflow: hidden;
-        background: var(--colour-background);
+        background: #000;
         color: var(--colour-text);
         font-family: var(--type-family);
         font-size: var(--type-size-body);
         line-height: var(--type-line-body);
         position: relative;
     }
+    /* Each scene layer draws on the house background itself, over the stage's black, which a fade shows through. */
     #stage > * {
         position: absolute;
         inset: 0;
+        background: var(--colour-background);
     }
     .card {
         display: flex;
@@ -33,7 +35,6 @@
         justify-content: center;
         text-align: center;
         padding: var(--space-7);
-        background: var(--colour-background);
         color: var(--colour-text);
         font-size: var(--type-size-title);
         line-height: var(--type-line-tight);
@@ -43,7 +44,6 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--colour-background);
     }
     .browser-window {
         display: flex;
@@ -116,7 +116,6 @@
         align-items: center;
         gap: var(--space-3);
         padding: var(--space-5);
-        background: var(--colour-background);
     }
     .still img {
         flex: 1;
@@ -131,7 +130,6 @@
         color: var(--colour-text);
     }
     .kind-name {
-        background: var(--colour-background);
         padding: var(--space-3);
         font-size: var(--type-size-caption);
         color: var(--colour-text-muted);
@@ -141,7 +139,6 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--colour-background);
     }
     .phone {
         box-sizing: border-box;
@@ -326,9 +323,6 @@
         font-weight: var(--type-weight-bold);
     }
     /* A pages scene: each page picture on the surface, with a soft shadow; a callout's label beside the pages. */
-    .pages-scene {
-        background: var(--colour-background);
-    }
     .pages-scene .page {
         position: absolute;
         outline: var(--space-2) solid var(--colour-surface);

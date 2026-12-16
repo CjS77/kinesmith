@@ -2,9 +2,11 @@
  * Which scenes are on stage at a video time, picked from the running order. Pure, so the frame stays a function of `t`.
  *
  * Transitions sit inside a scene's length: its `transition_in` window takes its first seconds and its `transition_out`
- * window its last. During a `transition_in` the previous scene is on stage too, held at its last frame.
+ * window its last. During a `slide` `transition_in` the previous scene is on stage too, held at its last frame; a `fade`
+ * in comes up from black, with nothing behind it.
  */
 import type { RunningOrder, SceneTiming, TransitionWindow } from "./documents.js";
+import { eased } from "./easing.js";
 
 /** The stage's size, in CSS pixels. */
 export const STAGE_WIDTH = 1920;
@@ -25,8 +27,8 @@ export interface SceneOnStage {
 }
 
 /**
- * The scenes on stage at video time `t`, back to front: one scene, or during a `transition_in` the previous scene
- * held at its last frame and then the incoming scene. Before 0 is the first scene at 0; at or past the print's
+ * The scenes on stage at video time `t`, back to front: one scene, or during a `slide` `transition_in` the previous
+ * scene held at its last frame and then the incoming scene. Before 0 is the first scene at 0; at or past the print's
  * length, which is the last scene's `end_s`, is the last scene at its end.
  */
 export function scenesOnStage(order: RunningOrder, t: number): SceneOnStage[] {
@@ -35,7 +37,22 @@ export function scenesOnStage(order: RunningOrder, t: number): SceneOnStage[] {
         return [heldAtEnd(order, order.scenes.length - 1)];
     }
     const onStage = sceneAt(order.scenes[index], index, Math.max(t, 0));
-    return onStage.window?.transition === "in" && index > 0 ? [heldAtEnd(order, index - 1), onStage] : [onStage];
+    const slidingIn = onStage.window?.transition === "in" && onStage.window.window.kind === "slide";
+    return slidingIn && index > 0 ? [heldAtEnd(order, index - 1), onStage] : [onStage];
+}
+
+/** How a scene on stage's layer is drawn over what is behind it. */
+export interface SceneStyle {
+    opacity: number;
+}
+
+/** The style of a scene on stage: a `fade` in rises from black with the eased progress, a `fade` out falls back to it. */
+export function sceneStyle({ window: windowOnStage }: SceneOnStage): SceneStyle {
+    if (windowOnStage?.window.kind !== "fade") {
+        return { opacity: 1 };
+    }
+    const moved = eased(windowOnStage.progress);
+    return { opacity: windowOnStage.transition === "in" ? moved : 1 - moved };
 }
 
 /** Scene `index` at its last frame: the end of its `transition_out`, if it has one. */
