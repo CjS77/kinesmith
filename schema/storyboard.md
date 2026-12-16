@@ -8,6 +8,8 @@
 
 `<cut>.storyboard.toml`.
 
+Every path a storyboard names, like `chronicle`, is relative to the storyboard file.
+
 ## 1 The top level
 
 | Field       | Type    | Needed                     | Meaning                                                                                                                                                |
