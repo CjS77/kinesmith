@@ -7,15 +7,17 @@
  * new ones arrive. A new bubble grows into the list over `EASE_IN_S` after it arrives, so the list moves rather than
  * jumps. While another actor is typing, a bubble of three still dots sits on their side under the last message. During
  * a composing window the composer's text field holds the chat state's composer text; at the message's video time the
- * field empties, the bubble arrives and the viewer's touch plays on the send button. A poll sits among the messages, in the order it arrived, as its poll panel on its
- * actor's side, and grows in as a bubble does. Everything is worked out from the video time alone.
+ * field empties, the bubble arrives and the viewer's touch plays on the send button. A poll sits among the messages, in the
+ * order it arrived, as its poll panel on its actor's side, and grows in as a bubble does. A working block sits among them
+ * in the same way, on its actor's side. Everything is worked out from the video time alone.
  */
-import type { ChatMessage, ChatPoll, ChatState } from "./chat-state.js";
+import type { ChatItem, ChatMessage, ChatPoll, ChatState, WorkingBlock } from "./chat-state.js";
 import { clockTime } from "./clock-time.js";
 import type { Chronicle } from "./documents.js";
 import { messageHtml } from "./message-text.js";
 import { drawPollPanel } from "./poll-panel.js";
 import { drawTouch } from "./touch.js";
+import { drawWorkingBlock } from "./working-block.js";
 
 /** How long a new bubble takes to grow into the message list, in seconds. */
 export const EASE_IN_S = 0.25;
@@ -28,7 +30,7 @@ export function drawPhone(conversation: string, chronicle: Chronicle, state: Cha
     const titleBar = element("title-bar", chronicle.header.conversations[conversation].title);
     const messageList = element("message-list");
     messageList.append(
-        ...state.items.map((item) => (item.kind === "poll" ? pollRow(item, chronicle, t) : messageRow(item, chronicle, t))),
+        ...state.items.map((item) => itemRow(item, chronicle, t)),
         ...state.typing.map((actor) => typingRow(chronicle.header.actors[actor].name)),
     );
     const composer = element("composer");
@@ -56,6 +58,18 @@ export function initials(name: string): string {
 }
 
 /** A message's row in the list: its bubble on its side, cut to the height it has grown to by `t`. */
+/** An item's row in the list, drawn by its kind. */
+function itemRow(item: ChatItem, chronicle: Chronicle, t: number): HTMLElement {
+    switch (item.kind) {
+        case "poll":
+            return pollRow(item, chronicle, t);
+        case "working-block":
+            return workingBlockRow(item, chronicle, t);
+        case "message":
+            return messageRow(item, chronicle, t);
+    }
+}
+
 function messageRow(message: ChatMessage, chronicle: Chronicle, t: number): HTMLElement {
     const row = element("message-row");
     const grown = grownIn(message.at_s, t);
@@ -92,6 +106,22 @@ function sendButton(state: ChatState, t: number): HTMLElement {
     const touch = state.sendTouch_s === undefined ? undefined : drawTouch(state.sendTouch_s, t);
     button.append(...(touch ? [touch] : []));
     return button;
+}
+
+/** A working block's row in the list: the block on its actor's side, cut to the height it has grown to by `t`. */
+function workingBlockRow(block: WorkingBlock, chronicle: Chronicle, t: number): HTMLElement {
+    const row = element("message-row");
+    const grown = grownIn(block.at_s, t);
+    if (grown < 1) {
+        row.style.gridTemplateRows = `${grown}fr`;
+    }
+    const side = element(block.viewers ? "message viewer" : "message other");
+    if (!block.viewers) {
+        side.append(element("avatar", initials(chronicle.header.actors[block.actor].name)));
+    }
+    side.append(drawWorkingBlock(block, t));
+    row.append(side);
+    return row;
 }
 
 /** The typing bubble of an actor other than the viewer: three dots on their side, beside their avatar. */

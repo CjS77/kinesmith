@@ -60,8 +60,39 @@ describe("chatState in UA-1's request", () => {
     test("after the last skip's next event arrives, no chip shows", () => assert.equal(stateAt(request, 16).skipChip, undefined));
 });
 
+describe("the working block in UA-1's request", () => {
+    /** The video time the call on chronicle line `line` returns in the request. */
+    const returned = (line) => request.events.find((event) => event.line === line).at_s;
+    const blocks = (t) => stateAt(request, t).items.filter(({ kind }) => kind === "working-block");
+
+    test("before the first call returns, there is no block", () => assert.deepEqual(blocks(returned(5) - 0.01), []));
+
+    test("it holds the calls returned so far, one line each", () => {
+        const [block] = blocks(returned(6));
+        assert.equal(block.actor, "naomi");
+        assert.equal(block.viewers, false);
+        assert.equal(block.at_s, returned(5));
+        assert.deepEqual(block.calls.map(({ summary }) => summary), ["read templates/standard.typ", "read pilot-notes.md"]);
+    });
+
+    test("turn 1's six calls form one block, with the failed compile before the fix", () => {
+        const all = blocks(returned(10));
+        assert.equal(all.length, 1);
+        assert.deepEqual(
+            all[0].calls.map(({ tool, ok }) => [tool, ok]),
+            [["read_file", true], ["read_file", true], ["write_file", true], ["shell", false], ["write_file", true], ["shell", true]],
+        );
+        assert.deepEqual(all[0].calls[3], {
+            tool: "shell",
+            summary: "typst compile report.typ: unknown variable: accent",
+            ok: false,
+            at_s: returned(8),
+        });
+    });
+});
+
 describe("chatState in UA-1's pictures", () => {
-    const reply = (state) => state.items.find((message) => message.id === "turn-2.reply");
+    const reply = (state) => state.items.find((item) => item.id === "turn-2.reply");
 
     test("before its edits, turn-2.reply reads its own text, and Naomi has stopped typing", () => {
         const state = stateAt(pictures, 35.8);
@@ -85,14 +116,19 @@ describe("chatState in UA-1's pictures", () => {
         assert.equal(reply(stateAt(pictures, 37.0)).text, "Done. Each page now has a photo, with a caption.");
     });
 
-    test("messages arrive in order", () => {
+    test("messages and the working block arrive in order", () => {
         assert.deepEqual(
-            stateAt(pictures, 37.0).items.map(({ id }) => id),
-            ["turn-2.ask", "turn-2.reply"],
+            stateAt(pictures, 37.0).items.map(({ kind, id }) => id ?? kind),
+            ["turn-2.ask", "working-block", "turn-2.reply"],
         );
     });
 
     test("no send touch before the viewer has sent a message", () => assert.equal(stateAt(request, arrival(request, "turn-1.ask") - 0.01).sendTouch_s, undefined));
+
+    test("turn 2's three calls form one working block", () => {
+        const [block] = stateAt(pictures, 37.0).items.filter(({ kind }) => kind === "working-block");
+        assert.deepEqual(block.calls.map(({ tool }) => tool), ["list_files", "write_file", "shell"]);
+    });
 });
 
 describe("chatState in UA-5's polls", () => {

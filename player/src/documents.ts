@@ -74,13 +74,23 @@ export interface PollAnswerEvent extends EventFields {
     option: string;
 }
 
+/** A tool call, written when it returned: its `t` is when it returned, and `duration_s` how long it ran. */
+export interface ToolCallEvent extends EventFields {
+    kind: "tool_call";
+    actor: string;
+    tool: string;
+    summary: string;
+    ok: boolean;
+    duration_s?: number;
+}
+
 /** An event of a kind no scene draws yet, typed only as far as the fields every event has. */
 export interface UndrawnEvent extends EventFields {
-    kind: "marker" | "redaction" | "file" | "tool_call" | "terminal";
+    kind: "marker" | "redaction" | "file" | "terminal";
 }
 
 /** A chronicle event (`schema/chronicle.md` §1.3), told apart by its `kind`. */
-export type ChronicleEvent = MessageEvent | EditEvent | TypingEvent | PollEvent | PollAnswerEvent | UndrawnEvent;
+export type ChronicleEvent = MessageEvent | EditEvent | TypingEvent | PollEvent | PollAnswerEvent | ToolCallEvent | UndrawnEvent;
 
 /** A chronicle: its header, then its events in line order, so event `i` is on line `i + 2`. */
 export interface Chronicle {

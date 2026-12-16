@@ -164,6 +164,49 @@
     .phone .other .bubble {
         background: var(--colour-bubble-other);
     }
+    /* A working block: a compact line per returned call, each line's grid track grown in like a bubble's row. */
+    .phone .working-block {
+        max-width: 360px;
+        min-width: 0;
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-bubble);
+        background: var(--colour-surface);
+        font-size: var(--type-size-caption);
+        color: var(--colour-text-muted);
+    }
+    .phone .tool-call-row {
+        display: grid;
+        grid-template-rows: 1fr;
+    }
+    .phone .tool-call {
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        gap: var(--space-1);
+        white-space: nowrap;
+    }
+    .phone .tool-call.failed {
+        color: var(--colour-failure);
+    }
+    .phone .tool-mark {
+        flex: none;
+        color: var(--colour-success);
+    }
+    .phone .tool-call.failed .tool-mark {
+        color: var(--colour-failure);
+    }
+    .phone .tool-name {
+        flex: none;
+        font-weight: var(--type-weight-medium);
+        color: var(--colour-text);
+    }
+    .phone .tool-call.failed .tool-name {
+        color: inherit;
+    }
+    .phone .tool-summary {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .phone .typing {
         display: flex;
         gap: var(--space-1);

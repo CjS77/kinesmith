@@ -36,11 +36,31 @@ export interface ChatPoll {
     at_s: number;
 }
 
-/** An item in the conversation: a message or a poll. */
-export type ChatItem = ChatMessage | ChatPoll;
+/** A returned tool call, as its working block shows it. */
+export interface ToolCallLine {
+    tool: string;
+    summary: string;
+    ok: boolean;
+    /** The video time it returned. */
+    at_s: number;
+}
+
+/** A working block: a run of one actor's tool calls with no message, poll or file between them, holding those returned so far. */
+export interface WorkingBlock {
+    kind: "working-block";
+    actor: string;
+    viewers: boolean;
+    /** The returned calls, in order; never empty. */
+    calls: ToolCallLine[];
+    /** The video time its first call returned. */
+    at_s: number;
+}
+
+/** An item in the conversation: a message, a poll or a working block. */
+export type ChatItem = ChatMessage | ChatPoll | WorkingBlock;
 
 export interface ChatState {
-    /** The arrived messages and polls, in the order they arrived. */
+    /** The arrived messages, polls and working blocks, in the order they arrived. */
     items: ChatItem[];
     /** The actors other than the viewer whose last `typing` is `on`. */
     typing: string[];
@@ -75,17 +95,19 @@ export function chatState(scene: SceneTiming, chronicle: Chronicle, viewer: stri
     };
 }
 
-/** The arrived messages and polls, in arrival order. */
+/** The arrived messages, polls and working blocks, in arrival order. */
 function arrivedItems(arrived: PlacedEvent[], viewer: string): ChatItem[] {
     const events = arrived.map(({ event }) => event);
     const edits = events.filter((event): event is EditEvent => event.kind === "edit");
     const answers = arrived.filter((placed): placed is AnswerPlaced => placed.event.kind === "poll_answer");
-    return arrived.flatMap(({ timed, event }): ChatItem[] => {
+    return arrived.flatMap(({ timed, event }, i): ChatItem[] => {
         switch (event.kind) {
             case "message":
                 return [chatMessage(timed, event, edits, viewer)];
             case "poll":
                 return [chatPoll(timed, event, answers, viewer)];
+            case "tool_call":
+                return startsRun(arrived, i, event.actor) ? [workingBlock(arrived.slice(i), event.actor, viewer)] : [];
             default:
                 return [];
         }
@@ -131,6 +153,24 @@ function chatPoll(timed: TimedEvent, { id, actor, question, options }: PollEvent
         ...(touch_s !== undefined && { touch_s }),
         at_s: timed.at_s,
     };
+}
+
+/** The kinds that end a run of tool calls, or carry one on. */
+const RUN_KINDS = new Set(["message", "poll", "file", "tool_call"]);
+
+/** Whether `actor`'s tool call `arrived[i]` starts a run: the message, poll, file or tool call before it isn't a call by `actor`. */
+function startsRun(arrived: PlacedEvent[], i: number, actor: string): boolean {
+    const before = arrived.slice(0, i).filter(({ event }) => RUN_KINDS.has(event.kind)).at(-1)?.event;
+    return before?.kind !== "tool_call" || before.actor !== actor;
+}
+
+/** The working block of the run starting at `run[0]`, `actor`'s tool call: its calls up to the next message, poll, file or other call. */
+function workingBlock(run: PlacedEvent[], actor: string, viewer: string): WorkingBlock {
+    const ends = run.findIndex(({ event }) => RUN_KINDS.has(event.kind) && (event.kind !== "tool_call" || event.actor !== actor));
+    const calls = (ends < 0 ? run : run.slice(0, ends)).flatMap(({ timed, event }) =>
+        event.kind === "tool_call" ? [{ tool: event.tool, summary: event.summary, ok: event.ok, at_s: timed.at_s }] : [],
+    );
+    return { kind: "working-block", actor, viewers: actor === viewer, calls, at_s: calls[0].at_s };
 }
 
 /** The actors other than the viewer whose last arrived `typing` is `on`, in the order they first typed. */
