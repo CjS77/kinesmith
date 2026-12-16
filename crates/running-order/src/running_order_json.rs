@@ -155,7 +155,9 @@ mod tests {
         let path = |file: &str| format!("{}/../../examples/{example}/{name}.{file}", env!("CARGO_MANIFEST_DIR"));
         let chronicle = Chronicle::load(path("chronicle.jsonl")).unwrap().unwrap();
         let storyboard = Storyboard::load(path("storyboard.toml")).unwrap().unwrap();
-        RunningOrder::new(&chronicle, &storyboard, &vec![None; storyboard.scenes().len()]).to_json()
+        RunningOrder::new(&chronicle, &storyboard, &vec![None; storyboard.scenes().len()])
+            .unwrap()
+            .to_json()
     }
 
     /// The `n`th JSON block in the schema doc.

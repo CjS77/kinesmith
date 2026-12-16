@@ -1,6 +1,7 @@
 //! Running order: works out the timing of one print from a checked chronicle and storyboard and each clip's length, as pure logic with no
 //! I/O.
 
+mod fault;
 mod pacing;
 mod running_order;
 mod running_order_json;
@@ -9,6 +10,7 @@ mod scene_length;
 mod transition_window;
 mod video_time;
 
+pub use fault::RunningOrderFault;
 pub use pacing::{PacedTimeline, Skip, pace};
 pub use running_order::{RunningOrder, SceneTiming, TimedChapter, TimedEvent, TimedSkip};
 pub use scene_events::scene_events;

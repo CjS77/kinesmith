@@ -7,7 +7,7 @@ use kinesmith_storyboard::{
     transition::Length,
 };
 
-use crate::{TransitionWindow, VideoTime, scene_length, scene_length::paced_events};
+use crate::{RunningOrderFault, TransitionWindow, VideoTime, scene_length, scene_length::paced_events, transition_window::play_length};
 
 /// The timing of one print: each scene's timing in storyboard order, where each chapter starts, the thumbnail's time, the print's
 /// length and the chronicle's duration.
@@ -58,9 +58,12 @@ impl RunningOrder {
     /// Puts the storyboard's scenes end to end from video time zero. `clips` holds one narration clip length per scene, in order,
     /// `None` where a scene has no clip.
     ///
+    /// # Errors
+    /// A fault for every scene whose transitions don't fit inside it.
+    ///
     /// # Panics
     /// If `clips` does not hold exactly one entry per scene.
-    pub fn new(chronicle: &Chronicle, storyboard: &Storyboard, clips: &[Option<Length>]) -> Self {
+    pub fn new(chronicle: &Chronicle, storyboard: &Storyboard, clips: &[Option<Length>]) -> Result<Self, Vec<RunningOrderFault>> {
         let scene_count = storyboard.scenes().len();
         assert_eq!(
             clips.len(),
@@ -68,25 +71,26 @@ impl RunningOrder {
             "one clip length per scene: {} clip lengths for {scene_count} scenes",
             clips.len()
         );
-        let scenes: Vec<_> = storyboard
+        let lengths: Vec<_> = storyboard
             .scenes()
             .iter()
             .zip(clips)
-            .scan(VideoTime::default(), |start, (scene, &clip)| {
-                let timing = SceneTiming::new(chronicle, scene, storyboard.pace(), *start, clip);
-                *start = timing.end;
-                Some(timing)
-            })
+            .map(|(scene, &clip)| scene_length(chronicle, scene, storyboard.pace(), clip))
             .collect();
-        let end = scenes.last().map_or(0.0, |scene: &SceneTiming| scene.end.seconds());
+        let faults = transition_faults(storyboard.scenes(), &lengths);
+        if !faults.is_empty() {
+            return Err(faults);
+        }
+        let scenes = end_to_end(chronicle, storyboard, &lengths);
+        let end = scenes.last().map_or(0.0, |scene| scene.end.seconds());
         let length = Length::try_from(end).expect("a video time is zero or more");
-        Self {
+        Ok(Self {
             chapters: chapters(storyboard.scenes(), &scenes),
             thumbnail: thumbnail(storyboard.scenes(), &scenes),
             scenes,
             length,
             duration: duration(chronicle),
-        }
+        })
     }
 
     /// Each scene's timing, in storyboard order.
@@ -116,13 +120,13 @@ impl RunningOrder {
 }
 
 impl SceneTiming {
-    /// Places `scene` at `start`: it ends its scene length later.
-    fn new(chronicle: &Chronicle, scene: &Scene, pace: &Pace, start: VideoTime, clip: Option<Length>) -> Self {
+    /// Places `scene` at `start`: it ends `length`, its scene length, later.
+    fn new(chronicle: &Chronicle, scene: &Scene, pace: &Pace, start: VideoTime, length: Length) -> Self {
         let (events, skips) = match scene.kind {
             SceneKind::Chat(_) | SceneKind::Mail(_) => timed_events(chronicle, scene, pace, start),
             _ => (Vec::new(), Vec::new()),
         };
-        let end = start + scene_length(chronicle, scene, pace, clip);
+        let end = start + length;
         Self {
             start,
             end,
@@ -166,6 +170,49 @@ impl SceneTiming {
     pub fn transition_out(&self) -> Option<&TransitionWindow> {
         self.transition_out.as_ref()
     }
+}
+
+/// The storyboard's scenes, each lasting its length in `lengths`, end to end from video time zero.
+fn end_to_end(chronicle: &Chronicle, storyboard: &Storyboard, lengths: &[Length]) -> Vec<SceneTiming> {
+    storyboard
+        .scenes()
+        .iter()
+        .zip(lengths)
+        .scan(VideoTime::default(), |start, (scene, &length)| {
+            let timing = SceneTiming::new(chronicle, scene, storyboard.pace(), *start, length);
+            *start = timing.end;
+            Some(timing)
+        })
+        .collect()
+}
+
+/// A fault for each scene whose `transition_in` and `transition_out` together last longer than its length in `lengths`.
+fn transition_faults(scenes: &[Scene], lengths: &[Length]) -> Vec<RunningOrderFault> {
+    scenes
+        .iter()
+        .zip(lengths)
+        .enumerate()
+        .filter_map(|(index, (scene, length))| {
+            let transitions_s = transitions_s(scene);
+            (transitions_s > length.seconds()).then(|| {
+                let message = format!(
+                    "its transitions last {transitions_s:.1} s, longer than the scene's {:.1} s",
+                    length.seconds()
+                );
+                RunningOrderFault::in_scene(index + 1, scene.kind.name(), &message)
+            })
+        })
+        .collect()
+}
+
+/// How long a scene's `transition_in` and `transition_out` last together, in seconds; a cut lasts 0.
+fn transitions_s(scene: &Scene) -> f64 {
+    [scene.transition_in, scene.transition_out]
+        .iter()
+        .flatten()
+        .filter_map(play_length)
+        .map(Length::seconds)
+        .sum()
 }
 
 /// A chapter for each scene with `chapter`, starting at the scene's start, in order.
@@ -282,7 +329,7 @@ mod tests {
     /// The running order of `example`, with no clips.
     fn running_order(example: &str) -> (Chronicle, Storyboard, RunningOrder) {
         let (chronicle, storyboard) = load(example);
-        let order = RunningOrder::new(&chronicle, &storyboard, &vec![None; storyboard.scenes().len()]);
+        let order = RunningOrder::new(&chronicle, &storyboard, &vec![None; storyboard.scenes().len()]).unwrap();
         (chronicle, storyboard, order)
     }
 
@@ -348,7 +395,7 @@ mod tests {
         let (chronicle, storyboard) = load("ua-5-meeting");
         let mut clips = vec![None; storyboard.scenes().len()];
         clips[1] = Some(Length::try_from(60.0).unwrap());
-        let order = RunningOrder::new(&chronicle, &storyboard, &clips);
+        let order = RunningOrder::new(&chronicle, &storyboard, &clips).unwrap();
         assert_close(order.scenes()[2].start().seconds(), 4.0 + 60.0);
     }
 
@@ -356,7 +403,7 @@ mod tests {
     #[should_panic(expected = "one clip length per scene")]
     fn one_clip_length_too_few_panics() {
         let (chronicle, storyboard) = load("ua-5-meeting");
-        RunningOrder::new(&chronicle, &storyboard, &vec![None; storyboard.scenes().len() - 1]);
+        let _ = RunningOrder::new(&chronicle, &storyboard, &vec![None; storyboard.scenes().len() - 1]);
     }
 
     #[test]
@@ -378,7 +425,8 @@ mod tests {
         scenes
             .iter()
             .scan(VideoTime::default(), |start, scene| {
-                let timing = SceneTiming::new(&chronicle, scene, &Pace::default(), *start, None);
+                let length = scene_length(&chronicle, scene, &Pace::default(), None);
+                let timing = SceneTiming::new(&chronicle, scene, &Pace::default(), *start, length);
                 *start = timing.end;
                 Some(timing)
             })
@@ -460,5 +508,60 @@ mod tests {
         assert_eq!(order.scenes().len(), storyboard.scenes().len());
         assert_close(order.length().seconds(), 4.0 + 11.1 + 5.6 + 5.6 + 9.4 + 4.0 + 3.6 + 4.0);
         assert_close(order.duration().seconds(), 313.9);
+    }
+
+    /// A storyboard of cards, each with `seconds` and its transitions given as TOML in `scenes`, written to a fresh folder named for
+    /// `name`.
+    fn storyboard_of_cards(name: &str, scenes: &[&str]) -> Storyboard {
+        let folder = std::env::temp_dir().join(format!("kinesmith-running-order-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("s.storyboard.toml");
+        let scenes: String = scenes
+            .iter()
+            .map(|scene| format!("[[scene]]\nkind = \"card\"\ntext = \"Hi\"\n{scene}\n"))
+            .collect();
+        let top = "kinesmith = 1\nchronicle = \"c.chronicle.jsonl\"\nlayout = \"16:9\"\n";
+        std::fs::write(&path, format!("{top}{scenes}")).unwrap();
+        Storyboard::load(&path).unwrap().unwrap()
+    }
+
+    /// The fault messages of the running order of `storyboard_of_cards(name, scenes)`, with no clips.
+    fn faults(name: &str, scenes: &[&str]) -> Vec<String> {
+        let (chronicle, _) = load("ua-5-meeting");
+        let storyboard = storyboard_of_cards(name, scenes);
+        let clips = vec![None; storyboard.scenes().len()];
+        RunningOrder::new(&chronicle, &storyboard, &clips).map_or_else(|faults| faults.into_iter().map(|f| f.message).collect(), |_| vec![])
+    }
+
+    #[test]
+    fn a_first_card_shorter_than_its_transition_out_is_a_fault_not_a_panic() {
+        let found = faults("first", &["seconds = 1\ntransition_out = { kind = \"fade\", duration_s = 2 }"]);
+        assert_eq!(found, ["scene 1 (card): its transitions last 2.0 s, longer than the scene's 1.0 s"]);
+    }
+
+    #[test]
+    fn transitions_that_each_fit_but_together_dont_are_a_fault() {
+        let both =
+            "seconds = 1\ntransition_in = { kind = \"fade\", duration_s = 0.6 }\ntransition_out = { kind = \"fade\", duration_s = 0.6 }";
+        let found = faults("together", &["seconds = 4", both]);
+        assert_eq!(found, ["scene 2 (card): its transitions last 1.2 s, longer than the scene's 1.0 s"]);
+    }
+
+    #[test]
+    fn transitions_that_fill_the_scene_and_cuts_are_no_fault() {
+        let filled = concat!(
+            "seconds = 1\ntransition_in = { kind = \"fade\", duration_s = 0.5 }\n",
+            "transition_out = { kind = \"slide\", direction = \"left\", duration_s = 0.5 }",
+        );
+        let cuts = "seconds = 1\ntransition_in = { kind = \"cut\" }\ntransition_out = { kind = \"cut\" }";
+        assert!(faults("fit", &[filled, cuts]).is_empty());
+    }
+
+    #[test]
+    fn two_bad_scenes_are_two_faults() {
+        let bad = "seconds = 1\ntransition_out = { kind = \"fade\", duration_s = 2 }";
+        let found = faults("two", &[bad, "seconds = 4", bad]);
+        let scenes: Vec<_> = found.iter().map(|fault| fault.split(':').next().unwrap()).collect();
+        assert_eq!(scenes, ["scene 1 (card)", "scene 3 (card)"]);
     }
 }

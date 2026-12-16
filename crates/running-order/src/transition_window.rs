@@ -29,7 +29,8 @@ impl TransitionWindow {
         let transition = transition?;
         play_length(&transition).map(|length| Self {
             transition,
-            start: VideoTime::try_from(scene_end.seconds() - length.seconds()).expect("the check fits a transition inside its scene"),
+            start: VideoTime::try_from(scene_end.seconds() - length.seconds())
+                .expect("the running order checks that a scene's transitions fit inside it"),
             end: scene_end,
         })
     }
@@ -49,7 +50,7 @@ impl TransitionWindow {
 }
 
 /// How long `transition` plays: a fade's or slide's `duration_s`, none for a cut.
-fn play_length(transition: &Transition) -> Option<Length> {
+pub(crate) fn play_length(transition: &Transition) -> Option<Length> {
     let duration_s = match transition {
         Transition::Cut {} => return None,
         Transition::Fade(fade) => fade.duration_s,
