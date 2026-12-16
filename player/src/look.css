@@ -120,3 +120,17 @@
 .message-text th {
     font-weight: var(--type-weight-bold);
 }
+
+/* The skip chip: over a device's screen, which must be positioned, near its top and centred. */
+.skip-chip {
+    position: absolute;
+    top: calc(var(--space-7) + var(--space-3));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--colour-surface);
+    color: var(--colour-text-muted);
+    font-size: var(--type-size-caption);
+    white-space: nowrap;
+}

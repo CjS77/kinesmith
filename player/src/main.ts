@@ -13,6 +13,7 @@ import { type Documents, parseChronicle, type RunningOrder, type Storyboard, typ
 import { chatState } from "./chat-state.js";
 import { cardText } from "./span.js";
 import { previewControls } from "./controls.js";
+import { drawSkipChip } from "./skip-chip.js";
 import { drawPhone } from "./phone.js";
 import { type SceneOnStage, scenesOnStage } from "./stage.js";
 
@@ -109,8 +110,12 @@ function drawChat(scene: StoryboardScene, onStage: SceneOnStage, { chronicle, st
     }
     const timing = runningOrder.scenes[onStage.scene];
     const t = timing.start_s + onStage.localTime;
-    const { messages } = chatState(timing, chronicle, scene.viewer, storyboard.show_skips, t);
-    return drawPhone(scene.conversation, chronicle, messages, t);
+    const { messages, skipChip } = chatState(timing, chronicle, scene.viewer, storyboard.show_skips, t);
+    const phone = drawPhone(scene.conversation, chronicle, messages, t);
+    if (skipChip) {
+        phone.querySelector(".screen")!.append(drawSkipChip(skipChip.passed_s));
+    }
+    return phone;
 }
 
 /** Stands in for a kind with no drawer yet: an empty stage with the kind's name, small, in a corner. */
