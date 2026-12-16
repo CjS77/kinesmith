@@ -478,6 +478,10 @@ version = "0.1.0"
 [[package]]
 name = "kinesmith-running-order"
 version = "0.1.0"
+dependencies = [
+ "kinesmith-chronicle",
+ "kinesmith-storyboard",
+]
 
 [[package]]
 name = "kinesmith-speech"

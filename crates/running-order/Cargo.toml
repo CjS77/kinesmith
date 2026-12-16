@@ -4,3 +4,5 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+kinesmith-chronicle = { path = "../chronicle" }
+kinesmith-storyboard = { path = "../storyboard" }
