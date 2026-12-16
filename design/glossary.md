@@ -132,7 +132,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | narration: `narration` / `Narration` | The text spoken over a scene in the storyboard's voice; captions are made from it. A table: `text`, and an optional narration offset. Not: narration line, line. | storyboard §2; spec §4 |
 | narration offset: `offset_s` | How many seconds after its scene's start a narration begins. 0 if left out. | storyboard §2 |
 | `overlap_s` | How long a `zoom` plays its two scenes on stage together before growing or shrinking. 0 if left out. | storyboard §4 |
-| pace: `[pace]` / `Pace` | The storyboard's table of pacing settings: `idle_limit_s` and `show_skips`. | storyboard §1; spec §4 |
+| pace: `[pace]` / `Pace` | The storyboard's table of pacing settings: `idle_limit_s`, `show_skips` and `hold_s`. | storyboard §1; spec §4 |
 | `pages` (field) | The page numbers of a PDF a `pages` scene shows. All of them if left out. | storyboard §3 |
 | `pages` (scene kind) / `Pages` | A scene kind: a document's pages, from a PDF or `images`, with `before`, `move`, `callouts`, lasting `seconds`. | storyboard §3; spec §4 |
 | `position` / `ZoomPosition` | Where a `zoom`'s small scene sits: `"center"`, a side, or a corner such as `"bottom-right"`. | storyboard §4 |
@@ -167,7 +167,7 @@ Pure timing: how a checked chronicle and storyboard, with each clip's length, be
 | pacing | Applying a storyboard's `[pace]` to a scene's events: cutting each wait longer than the idle limit down to it. | spec §2, §4; EP-4 |
 | paced timeline / `PacedTimeline` | The result of pacing a run of events: each event's offset from the first event in video time, and the skips. | EP-4 |
 | running order / `RunningOrder` *(proposed)* | The timing of one print. For every scene: its start and end in video time, how chronicle time maps to video time inside it, and where its skips fall; also when transitions, chapters and the thumbnail happen. Written as a small versioned JSON document, the contract between the Rust side and the player. | EP-4 |
-| scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing, plus the hold for `chat` and `mail`; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration offset plus its clip's length has passed. Transitions sit inside it: `transition_in` takes its first `duration_s`, `transition_out` its last. A print's length is the sum of its scene lengths. | storyboard §2, §4; EP-4 |
+| scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing, plus the hold for `chat` and `mail`; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene lasts at least its narration offset plus its clip's length, showing its last frame until then. Transitions sit inside it: `transition_in` takes its first `duration_s`, `transition_out` its last. A print's length is the sum of its scene lengths. | storyboard §2, §4; EP-4 |
 | skip / `Skip` | A wait in chronicle time longer than the idle limit, cut down to it in video time. Each skip keeps the duration that really passed, for the skip chip. Not: time-skip. | storyboard §1; spec §2; EP-4 |
 | video time: `t` / `VideoTime` | Seconds from the start of the print. The player draws the frame for a video time. Not to be confused with chronicle time. | spec §1, §5; EP-4 |
 

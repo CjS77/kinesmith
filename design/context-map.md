@@ -35,7 +35,8 @@ the contexts fit together, not how any one of them works inside.
 - **Job:** loads a storyboard and checks it, by itself, against its chronicle and against the files it names, reporting every fault
   with its scene and field.
 - **Owns:** the glossary's Storyboard section: storyboard, print, layout, voice, pace, idle limit, scene, scene kind (all six),
-  narration, chapter, transition (all four kinds), length, viewer, device, trim, tap, callout and music cue.
+  narration, narration offset, chapter, transition (all four kinds), length, hold, viewer, device, trim, tap, callout, music cue
+  and storyboard JSON.
 - **Lives in:** `crates/storyboard`, package `kinesmith-storyboard`.
 
 ### Running order
@@ -46,7 +47,7 @@ the contexts fit together, not how any one of them works inside.
 
 ### Player
 
-- **Job:** draws the frame for any video time from the chronicle, the running order and the assets, with no timers and no wall clock.
+- **Job:** draws the frame for any video time from the chronicle, the storyboard JSON, the running order and the assets, with no timers and no wall clock.
 - **Owns:** the glossary's Player section: player, preview, file chip, poll panel, skip chip, streamed edit and touch.
 - **Lives in:** `player/`, the TypeScript player. It is not a Rust crate.
 
@@ -152,7 +153,7 @@ Upstream on the left, downstream on the right.
   is fixed by its own file format.
 - **Storyboard to speech: conformist.** Speech takes the narration and the voice as the storyboard states them.
 - **Running order to speech: conformist.** Captions are in step with their clips, so speech places them at the scene times the running
-  order gives. A scene is held until its narration has finished, so speech also measures each clip, and the CLI hands that length to
+  order gives. A scene lasts at least its narration offset plus its clip's length, so speech also measures each clip, and the CLI hands that length to
   the running order as the storyboard's `Length`. Until speech can, EP-4 uses a stand-in estimate.
 - **Chronicle to player: published language.** The player reads the chronicle and its assets in the published format, so the same facts
   don't need a second format.
