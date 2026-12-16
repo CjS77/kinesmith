@@ -6,6 +6,7 @@
  * Every page picture is loaded and decoded before the player is ready, so the layout, which needs each picture's size,
  * is a function of the scene alone.
  */
+import { beforePictures, crossFade } from "./before-after.js";
 import type { Storyboard, StoryboardScene } from "./documents.js";
 import { STAGE_HEIGHT, STAGE_WIDTH } from "./stage.js";
 
@@ -46,6 +47,7 @@ export function pagePictureUrl(file: string, page: number): string {
 export function loadPagePictures(storyboard: Storyboard): Promise<void>[] {
     return storyboard.scenes
         .flatMap((scene) => (scene.kind === "pages" ? scene.pages.map((page) => pagePictureUrl(scene.file, page)) : []))
+        .concat(beforePictures(storyboard).map(({ file, page }) => pagePictureUrl(file, page)))
         .map((url) => {
             const img = new Image();
             img.src = url;
@@ -79,8 +81,11 @@ export function pagesLayout(sizes: Size[], labelSides: Set<Side>): Box[] {
     });
 }
 
-/** A layer covering the stage with a `pages` scene's pages and callouts, laid out still: for `move = "none"`. */
-export function drawPages(scene: PagesScene): HTMLElement {
+/**
+ * A layer covering the stage with a `pages` scene's pages and callouts, laid out still: for `move = "none"`. With
+ * `before`, each page shows its `before` picture under the new one, which has `newOpacity`.
+ */
+export function drawPages(scene: PagesScene, newOpacity: number): HTMLElement {
     const images = scene.pages.map((page) => pictures.get(pagePictureUrl(scene.file, page))!);
     const sides = scene.callouts.map((callout) => calloutSide(scene.pages.indexOf(callout.page), scene.pages.length));
     const boxes = pagesLayout(
@@ -88,7 +93,7 @@ export function drawPages(scene: PagesScene): HTMLElement {
         new Set(sides),
     );
     const layer = element("pages-scene");
-    layer.append(...images.map((img, index) => drawPage(img, boxes[index])));
+    layer.append(...images.flatMap((img, index) => pagePictures(scene, index, drawPage(img, boxes[index]), newOpacity)));
     const lines = svgElement("svg", { width: STAGE_WIDTH, height: STAGE_HEIGHT });
     lines.setAttribute("class", "callout-lines");
     const rowLeft = boxes[0].x;
@@ -104,7 +109,12 @@ export function drawPages(scene: PagesScene): HTMLElement {
     return layer;
 }
 
-function drawPage(img: HTMLImageElement, box: Box): HTMLElement {
+/** The `index`th page slot's pictures: the drawn page, or with `before`, its cross-fade. */
+function pagePictures(scene: PagesScene, index: number, page: HTMLImageElement, newOpacity: number): HTMLElement[] {
+    return scene.before === undefined ? [page] : crossFade(page, pagePictureUrl(scene.before, scene.pages[index]), newOpacity);
+}
+
+function drawPage(img: HTMLImageElement, box: Box): HTMLImageElement {
     const page = img.cloneNode() as HTMLImageElement;
     page.className = "page";
     Object.assign(page.style, px({ left: box.x, top: box.y, width: box.width, height: box.height }));

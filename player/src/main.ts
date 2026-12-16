@@ -17,6 +17,7 @@ import { mailState } from "./mail-state.js";
 import { drawMailThread } from "./mail-thread.js";
 import { drawSkipChip } from "./skip-chip.js";
 import { drawPhone } from "./phone.js";
+import { beforeAfter } from "./before-after.js";
 import { drawPages, loadPagePictures } from "./pages-scene.js";
 import { type SceneOnStage, STAGE_HEIGHT, STAGE_WIDTH, scenesOnStage } from "./stage.js";
 import { TOUCH_S } from "./touch.js";
@@ -44,7 +45,14 @@ const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = {
     chat: drawChat,
     mail: drawMail,
     still: drawStill,
-    pages: (scene) => (scene.kind === "pages" && scene.move === "none" ? drawPages(scene) : drawKindName(scene)),
+    pages: (scene, onStage, { runningOrder }) => {
+        if (scene.kind !== "pages" || scene.move !== "none") {
+            return drawKindName(scene);
+        }
+        const timing = runningOrder.scenes[onStage.scene];
+        const length_s = timing.end_s - timing.start_s;
+        return drawPages(scene, beforeAfter(onStage.localTime / length_s, length_s));
+    },
 };
 
 const stage = document.getElementById("stage") as HTMLElement;
