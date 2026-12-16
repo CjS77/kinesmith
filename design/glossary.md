@@ -113,7 +113,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `duration_s` (transition) / `PositiveLength` | How long a `fade`, `slide` or `zoom` plays: a length of more than zero, so a span of video time; see [Clashes](#clashes-and-proposals). | storyboard §4 |
 | `factor` / `ZoomFactor` | A `zoom`'s scale at its small end, between 0 and 1. | storyboard §4 |
 | `fade` / `Fade` | A transition kind: from black on the way in, to black on the way out, over `duration_s`. | storyboard §4 |
-| files on disk / `FilesOnDisk` *(proposed)* | What the disk holds of the files a storyboard names: which exist, and how many pages each PDF a `pages` scene picks pages from has. Gathered before a storyboard check, so the check itself reads no files. | EP-3 |
+| files on disk / `FilesOnDisk` *(proposed)* | What the disk holds of the files a storyboard names: which exist, and how many pages each `pages` scene's PDF has. Gathered before a storyboard check, so the check itself reads no files; preview reuses it for the storyboard JSON. | EP-3 |
 | `file` (music) | A music cue's sound file. | storyboard §1 |
 | `file` (scene) | The file a scene shows: a PDF for `pages`, an asciicast for `terminal`, a picture for `still`. | storyboard §3 |
 | `from`, `to` (music) | Where a music cue starts and ends: `"start"`, `"end"` or a chapter's name. | storyboard §1 |

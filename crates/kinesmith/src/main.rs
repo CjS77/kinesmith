@@ -88,11 +88,11 @@ fn check_storyboard(path: &Path) -> ExitCode {
 
 /// Checks the storyboard as `check` does, then serves it in the player until the process is stopped.
 fn preview(path: &Path) -> ExitCode {
-    let (storyboard, chronicle) = match load_checked_storyboard(path) {
+    let (storyboard, chronicle, files) = match load_checked_storyboard(path) {
         Ok(checked) => checked,
         Err(code) => return code,
     };
-    match preview::Site::build(&storyboard, &chronicle, &FilesOnDisk::survey(&storyboard)) {
+    match preview::Site::build(&storyboard, &chronicle, &files) {
         Ok(site) => preview::serve(&site),
         Err(faults) => {
             faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
@@ -101,22 +101,23 @@ fn preview(path: &Path) -> ExitCode {
     }
 }
 
-/// Loads a storyboard and its chronicle and checks them, printing any warnings and faults, and giving the exit code when they did
-/// not check out.
-fn load_checked_storyboard(path: &Path) -> Result<(Storyboard, Chronicle), ExitCode> {
+/// Loads a storyboard and its chronicle, surveys the files it names, and checks them, printing any warnings and faults, and giving the
+/// exit code when they did not check out.
+fn load_checked_storyboard(path: &Path) -> Result<(Storyboard, Chronicle, FilesOnDisk), ExitCode> {
     let storyboard = match Storyboard::load(path) {
         Ok(Ok(storyboard)) => storyboard,
         Ok(Err(fault)) => return Err(report_storyboard_faults(path, &[fault])),
         Err(e) => return Err(cannot_read(path, &e)),
     };
     let chronicle = load_chronicle(storyboard.chronicle())?;
-    let report = kinesmith_storyboard::check(&storyboard, &chronicle, &FilesOnDisk::survey(&storyboard));
+    let files = FilesOnDisk::survey(&storyboard);
+    let report = kinesmith_storyboard::check(&storyboard, &chronicle, &files);
     report
         .warnings
         .iter()
         .for_each(|warning| eprintln!("{}: warning: {warning}", path.display()));
     match report.faults.is_empty() {
-        true => Ok((storyboard, chronicle)),
+        true => Ok((storyboard, chronicle, files)),
         false => Err(report_storyboard_faults(path, &report.faults)),
     }
 }
