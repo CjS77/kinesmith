@@ -103,7 +103,7 @@ pub fn serve(site: &Site) -> ExitCode {
         }
     };
     let port = server.server_addr().to_ip().map_or(0, |address| address.port());
-    println!("Previewing at http://127.0.0.1:{port}/");
+    println!("Previewing at http://127.0.0.1:{port}/?preview");
     server.incoming_requests().for_each(|request| answer(site, request));
     ExitCode::SUCCESS
 }

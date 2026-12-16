@@ -27,6 +27,10 @@ impl Preview {
         BufReader::new(child.stdout.take().expect("stdout is piped"))
             .read_line(&mut line)
             .expect("preview prints its URL");
+        assert!(
+            line.trim_end().ends_with("/?preview"),
+            "the URL shows the preview controls: {line:?}"
+        );
         let address = line
             .split("http://")
             .nth(1)
