@@ -1,4 +1,5 @@
 target/
 .kanban/
+.worktrees/
 player/dist/
 player/node_modules/
