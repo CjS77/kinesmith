@@ -1,6 +1,6 @@
 //! Scene length: how long a scene lasts, from its content, the hold and its narration clip (storyboard §2).
 
-use kinesmith_chronicle::Chronicle;
+use kinesmith_chronicle::{Chronicle, Event};
 use kinesmith_storyboard::{
     Pace,
     scene::{Scene, SceneKind},
@@ -41,14 +41,13 @@ fn paced_span_s(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> f64 {
         .map_or(0.0, |offset| offset.seconds())
 }
 
-/// A `chat` or `mail` scene's events' lines, in order, and their paced timeline. The scene's length and its events' video times both
-/// come from here, so they cannot disagree.
-pub(crate) fn paced_events(chronicle: &Chronicle, scene: &Scene, pace: &Pace) -> (Vec<usize>, PacedTimeline) {
-    let (lines, times): (Vec<_>, Vec<_>) = scene_events(chronicle, scene)
-        .into_iter()
-        .map(|(line, event)| (line, event.t))
-        .unzip();
-    (lines, pacing::pace(&times, pace.idle_limit_s()))
+/// A `chat` or `mail` scene's events with their lines, in order, and their paced timeline. The scene's length and its events' video
+/// times both come from here, so they cannot disagree.
+pub(crate) fn paced_events<'c>(chronicle: &'c Chronicle, scene: &Scene, pace: &Pace) -> (Vec<(usize, &'c Event)>, PacedTimeline) {
+    let events = scene_events(chronicle, scene);
+    let times: Vec<_> = events.iter().map(|(_, event)| event.t).collect();
+    let timeline = pacing::pace(&times, pace.idle_limit_s());
+    (events, timeline)
 }
 
 #[cfg(test)]

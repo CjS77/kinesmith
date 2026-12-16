@@ -163,7 +163,7 @@ impl EventKind {
     }
 
     /// The event's id, when it has one.
-    pub(crate) fn id(&self) -> Option<&EventId> {
+    pub fn id(&self) -> Option<&EventId> {
         match self {
             Self::Marker(marker) => Some(&marker.id),
             Self::Poll(poll) => Some(&poll.id),

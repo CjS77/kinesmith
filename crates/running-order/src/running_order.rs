@@ -1,6 +1,6 @@
 //! The running order: the scenes of one print end to end in video time.
 
-use kinesmith_chronicle::{Chronicle, ChronicleTime};
+use kinesmith_chronicle::{Chronicle, ChronicleTime, EventId};
 use kinesmith_storyboard::{
     Pace, Storyboard,
     scene::{Scene, SceneKind},
@@ -40,9 +40,10 @@ pub struct TimedChapter {
 }
 
 /// One of a `chat` or `mail` scene's events in video time.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TimedEvent {
     line: usize,
+    id: Option<EventId>,
     at: VideoTime,
 }
 
@@ -191,11 +192,15 @@ fn thumbnail(scenes: &[Scene], timings: &[SceneTiming]) -> Option<VideoTime> {
 
 /// A `chat` or `mail` scene's events and skips in video time: the scene's start plus each paced offset.
 fn timed_events(chronicle: &Chronicle, scene: &Scene, pace: &Pace, start: VideoTime) -> (Vec<TimedEvent>, Vec<TimedSkip>) {
-    let (lines, timeline) = paced_events(chronicle, scene, pace);
-    let events = lines
+    let (events, timeline) = paced_events(chronicle, scene, pace);
+    let events = events
         .into_iter()
         .zip(timeline.offsets())
-        .map(|(line, &offset)| TimedEvent { line, at: start + offset })
+        .map(|((line, event), &offset)| TimedEvent {
+            line,
+            id: event.kind.id().cloned(),
+            at: start + offset,
+        })
         .collect();
     let skips = timeline
         .skips()
@@ -223,6 +228,11 @@ impl TimedEvent {
     /// The event's line in the chronicle.
     pub fn line(&self) -> usize {
         self.line
+    }
+
+    /// The event's id in the chronicle, if it has one.
+    pub fn id(&self) -> Option<&EventId> {
+        self.id.as_ref()
     }
 
     pub fn at(&self) -> VideoTime {
