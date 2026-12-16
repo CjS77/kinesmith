@@ -1,16 +1,26 @@
 /**
  * The three documents the player draws from, typed from their published languages: the storyboard JSON
  * (`schema/storyboard-json.md`) and the running order JSON (`schema/running-order.md`) field for field, and the
- * chronicle (`schema/chronicle.md`) only as far as splitting it into a header and events.
+ * chronicle (`schema/chronicle.md`) as far as its header and the event kinds the scenes draw so far.
  */
 
-/**
- * The chronicle's header, line 1 of the JSONL file (`schema/chronicle.md` §1.1), typed only as far as its version
- * and its conversations. Its other fields are typed by the scenes that draw them.
- */
+/** The chronicle's header, line 1 of the JSONL file (`schema/chronicle.md` §1.1). */
 export interface ChronicleHeader {
     kinesmith: 1;
+    title: string;
+    /** The RFC 3339 time, in UTC, of chronicle time 0. */
+    started: string;
+    /** The IANA zone clock times are shown in; UTC if left out. */
+    time_zone?: string;
+    actors: Record<string, Actor>;
     conversations: Record<string, Conversation>;
+}
+
+/** Someone who does something in the chronicle. */
+export interface Actor {
+    name: string;
+    avatar?: string;
+    handle?: string;
 }
 
 /** A conversation in the chronicle's header: its `title` is the name shown in the device's title bar. */
@@ -18,17 +28,42 @@ export interface Conversation {
     title: string;
 }
 
-/**
- * A chronicle event, typed only as far as the fields every event has (`schema/chronicle.md` §1.2).
- * Each kind's own fields are typed by the scene that draws that kind.
- */
-export interface ChronicleEvent {
+/** The fields every chronicle event has (`schema/chronicle.md` §1.2). */
+interface EventFields {
     t: number;
-    kind: string;
     id?: string;
     actor?: string;
     conversation?: string;
 }
+
+export interface MessageEvent extends EventFields {
+    kind: "message";
+    actor: string;
+    text: string;
+    subject?: string;
+    reply_to?: string;
+}
+
+/** A message's whole new text; `replaces` names the first message, never an earlier edit. */
+export interface EditEvent extends EventFields {
+    kind: "edit";
+    replaces: string;
+    text: string;
+}
+
+export interface TypingEvent extends EventFields {
+    kind: "typing";
+    actor: string;
+    on: boolean;
+}
+
+/** An event of a kind no scene draws yet, typed only as far as the fields every event has. */
+export interface UndrawnEvent extends EventFields {
+    kind: "marker" | "redaction" | "poll" | "poll_answer" | "file" | "tool_call" | "terminal";
+}
+
+/** A chronicle event (`schema/chronicle.md` §1.3), told apart by its `kind`. */
+export type ChronicleEvent = MessageEvent | EditEvent | TypingEvent | UndrawnEvent;
 
 /** A chronicle: its header, then its events in line order, so event `i` is on line `i + 2`. */
 export interface Chronicle {
@@ -75,7 +110,11 @@ export interface SceneTiming {
 }
 
 /** An event named by its chronicle `id`, or by its chronicle `line` where it has none. */
-export type TimedEvent = ({ id: string } | { line: number }) & { at_s: number };
+export type TimedEvent = ({ id: string } | { line: number }) & {
+    at_s: number;
+    /** When composing starts: only on the viewer's message in a `chat` scene. */
+    composing_start_s?: number;
+};
 
 export interface Skip {
     at_s: number;
@@ -91,6 +130,11 @@ export interface Documents {
     chronicle: Chronicle;
     storyboard: Storyboard;
     runningOrder: RunningOrder;
+}
+
+/** A timed event's chronicle event: the one with its `id`, or the one on its `line`. */
+export function chronicleEvent(chronicle: Chronicle, timed: TimedEvent): ChronicleEvent {
+    return "id" in timed ? chronicle.events.find((event) => event.id === timed.id)! : chronicle.events[timed.line - 2];
 }
 
 /** Splits a chronicle's JSONL text into its header and events. */
