@@ -142,6 +142,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `still` / `Still` | A scene kind: one picture, such as a screenshot, with an optional `label`, lasting `seconds`. | storyboard §3 |
 | storyboard: `<print>.storyboard.toml` / `Storyboard` | How to tell a chronicle: one TOML file naming its chronicle, layout, voice, pace, scenes and music cues. Each storyboard makes one print. | storyboard §1; spec §4 |
 | storyboard fault / `StoryboardFault` *(proposed)* | A fault in a storyboard, placed by its scene and field. The storyboard context's own fault type, shared with no other context. | context map §3.1; EP-3 |
+| storyboard report / `Report` *(proposed)* | What checking a storyboard against its chronicle finds: its storyboard faults and its warnings. Any fault fails the check; warnings don't. | EP-3 |
 | tap: `tap` | The id of a file or message the viewer touches as a `chat` or `mail` scene ends, leading into the next scene. Drawn as a touch. | storyboard §3; spec §8 |
 | `terminal` (scene kind) / `Terminal` | A scene kind: an asciicast `file`, played through asciinema-player. | storyboard §3; spec §2, §4 |
 | `text` (card) | A card's text. May hold `{duration}` and `{length}`. | storyboard §3 |
@@ -150,6 +151,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | trim: `trim` | In a `chat` scene, a map from a message's id to the text shown in its place, from the start; its edits aren't drawn. The chronicle is never edited for a short print. Not: trimming. | storyboard §3; spec §4 |
 | viewer: `viewer` | The actor whose device a `chat` or `mail` scene is drawn on. Their messages sit on the right and only their touches are drawn. Needed. | storyboard §3; spec §8 |
 | voice: `voice` | The name of a voice in the project settings that speaks the storyboard's narration. Needed when any scene has narration. | storyboard §1; spec §4 |
+| warning | A finding of a storyboard check that is worth telling but does not fail it, such as a `zoom` too small to read. Printed with a `warning:` prefix. Not: fault. | storyboard §4; EP-3 |
 | `zoom` (transition) / `Zoom` | A transition kind: the scene starts (in) or ends (out) at `factor` of its size at `position`, over the scene next to it, for `overlap_s`, then grows or shrinks over `duration_s`. It overrides the neighbouring scene's transition. | storyboard §4; spec §4 |
 
 ## Running order
