@@ -19,7 +19,7 @@ import { type SceneOnStage, scenesOnStage } from "./stage.js";
 
 /** What the frame stepper and the preview drive the player through. */
 interface Kinesmith {
-    /** Resolves once the three documents are loaded and the fonts have settled. */
+    /** Resolves once the three documents are loaded, the fonts have settled and every still's picture has decoded. */
     ready: Promise<Documents>;
     /** Sets the video time `t`, in seconds, and resolves once the frame for it is drawn. */
     draw(t: number): Promise<void>;
@@ -35,7 +35,7 @@ declare global {
 type SceneDrawer = (scene: StoryboardScene, onStage: SceneOnStage, documents: Documents) => HTMLElement;
 
 /** The drawer for each scene kind the player can draw so far. */
-const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard, chat: drawChat, mail: drawMail };
+const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard, chat: drawChat, mail: drawMail, still: drawStill };
 
 const STAGE_WIDTH = 1920;
 const STAGE_HEIGHT = 1080;
@@ -118,6 +118,39 @@ function drawChat(scene: StoryboardScene, onStage: SceneOnStage, { chronicle, st
     return phone;
 }
 
+/** Where the preview serves a file named relative to the storyboard. */
+function storyboardUrl(file: string): string {
+    return `/storyboard/${file}`;
+}
+
+/** A still: its picture fitted inside the stage, keeping its shape, with its label, if any, under it. */
+function drawStill(scene: StoryboardScene): HTMLElement {
+    if (scene.kind !== "still") {
+        return drawKindName(scene);
+    }
+    const layer = document.createElement("div");
+    layer.className = "still";
+    const picture = layer.appendChild(document.createElement("img"));
+    picture.src = storyboardUrl(scene.file);
+    if (scene.label !== undefined) {
+        const label = layer.appendChild(document.createElement("div"));
+        label.className = "still-label";
+        label.textContent = scene.label;
+    }
+    return layer;
+}
+
+/** Loads and decodes every still's picture, so a frame drawn after `ready` never waits on one. */
+async function decodeStills({ storyboard }: Documents): Promise<void> {
+    await Promise.all(
+        storyboard.scenes.flatMap((scene) => (scene.kind === "still" ? [scene.file] : [])).map((file) => {
+            const picture = new Image();
+            picture.src = storyboardUrl(file);
+            return picture.decode();
+        }),
+    );
+}
+
 /** Stands in for a kind with no drawer yet: an empty stage with the kind's name, small, in a corner. */
 function drawKindName(scene: StoryboardScene): HTMLElement {
     const layer = document.createElement("div");
@@ -126,7 +159,10 @@ function drawKindName(scene: StoryboardScene): HTMLElement {
     return layer;
 }
 
-const ready = loadDocuments();
+const ready = loadDocuments().then(async (documents) => {
+    await decodeStills(documents);
+    return documents;
+});
 
 window.kinesmith = {
     ready,

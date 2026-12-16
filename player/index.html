@@ -65,6 +65,27 @@
     .mail-view {
         flex: 1;
     }
+    /* A still: the picture fitted inside the stage, keeping its shape, with its label under it. */
+    .still {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-5);
+        background: var(--colour-background);
+    }
+    .still img {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        object-fit: contain;
+    }
+    .still-label {
+        font-size: var(--type-size-heading);
+        line-height: var(--type-line-tight);
+        font-weight: var(--type-weight-medium);
+        color: var(--colour-text);
+    }
     .kind-name {
         background: var(--colour-background);
         padding: var(--space-3);
