@@ -72,3 +72,49 @@
     --phone-height: 984px;
     --phone-bezel: 14px;
 }
+
+/* A message's text, rendered from its Markdown: the elements a bubble or a mail can hold. */
+.message-text > :first-child { margin-top: 0; }
+.message-text > :last-child { margin-bottom: 0; }
+.message-text p,
+.message-text ul,
+.message-text ol,
+.message-text pre,
+.message-text table {
+    margin: 0 0 var(--space-2);
+}
+.message-text ul,
+.message-text ol {
+    padding-left: var(--space-4);
+}
+.message-text a {
+    color: var(--colour-accent);
+}
+.message-text code {
+    font-size: 0.875em;
+    padding: 0.1em 0.3em;
+    border-radius: var(--radius-small);
+    background: var(--colour-background);
+}
+.message-text pre {
+    padding: var(--space-2);
+    border-radius: var(--radius-small);
+    background: var(--colour-background);
+    white-space: pre-wrap;
+}
+.message-text pre code {
+    padding: 0;
+    background: none;
+}
+.message-text table {
+    border-collapse: collapse;
+}
+.message-text th,
+.message-text td {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--colour-text-muted);
+    text-align: left;
+}
+.message-text th {
+    font-weight: var(--type-weight-bold);
+}
