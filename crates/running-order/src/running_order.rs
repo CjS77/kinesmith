@@ -8,7 +8,7 @@ use kinesmith_storyboard::{
 };
 
 use crate::{
-    COMPOSING_S, RunningOrderFault, TransitionWindow, VideoTime, scene_length,
+    COMPOSING_LENGTH_S, RunningOrderFault, TransitionWindow, VideoTime, scene_length,
     scene_length::{is_viewers_message, paced_events},
     transition_window::play_length,
 };
@@ -276,7 +276,7 @@ fn timed_events(chronicle: &Chronicle, scene: &Scene, pace: &Pace, start: VideoT
 
 /// When composing starts for a message sent at `at`: a composing window earlier.
 fn composing_start(at: VideoTime) -> VideoTime {
-    VideoTime::try_from(at.seconds() - COMPOSING_S).expect("the composing window sits inside its scene")
+    VideoTime::try_from(at.seconds() - COMPOSING_LENGTH_S).expect("the composing window sits inside its scene")
 }
 
 impl TimedChapter {
@@ -415,7 +415,7 @@ mod tests {
             .for_each(|((id, at, start), (expected_id, expected_at))| {
                 assert_eq!(id, expected_id);
                 assert_close(*at, *expected_at);
-                assert_close(at - start, COMPOSING_S);
+                assert_close(at - start, COMPOSING_LENGTH_S);
             });
     }
 

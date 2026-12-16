@@ -144,7 +144,18 @@ mod tests {
 
     #[test]
     fn a_mail_scene_gets_no_composing_window() {
-        assert!(viewers_messages("mail").is_empty());
+        let toml = "kind = \"mail\"\nconversation = \"charlie-mail\"\nviewer = \"calendar\"\nfrom = \"part-1\"\nto = \"part-2\"";
+        let scene: Scene = toml::from_str(toml).unwrap();
+        let (chronicle, storyboard) = (chronicle(), storyboard());
+        let (events, timeline) = paced_events(&chronicle, &scene, storyboard.pace());
+        let viewers = |event: &Event| matches!(&event.kind, EventKind::Message(message) if message.actor.as_str() == "calendar");
+        assert!(
+            events.iter().any(|(_, event)| viewers(event)),
+            "the scene has the viewer's messages"
+        );
+        assert!(events.iter().all(|(_, event)| !is_viewers_message(&scene, event)));
+        let times: Vec<_> = events.iter().map(|(_, event)| event.t).collect();
+        assert_eq!(timeline, pacing::pace(&times, storyboard.pace().idle_limit_s()));
     }
 
     #[test]

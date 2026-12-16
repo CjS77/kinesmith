@@ -7,14 +7,14 @@ use kinesmith_storyboard::transition::Length;
 /// A wait cut down to the idle limit.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Skip {
-    /// Where the shortened wait starts, as an offset from the first event.
+    /// Where the shortened wait starts, as an offset from the scene's start.
     pub at: Length,
     /// The chronicle time that really passed, for the skip chip.
     pub passed_s: f64,
 }
 
 /// How long the composing window before each of the viewer's messages in a `chat` scene lasts, in seconds.
-pub const COMPOSING_S: f64 = 1.5;
+pub const COMPOSING_LENGTH_S: f64 = 1.5;
 
 /// A run of events after pacing: each event's offset from the first event, in order, and the skips. After
 /// `make_room_for_composing`, the offsets count from the scene's start, which the first event no longer need sit at.
@@ -67,7 +67,7 @@ pub fn pace(times: &[ChronicleTime], idle_limit_s: Option<f64>) -> PacedTimeline
 }
 
 /// Makes a composing window before each event `composing` marks: where the wait before it, from the previous event or the scene's
-/// start, is shorter than `COMPOSING_S`, it and every later event and skip move later by the difference. Skips keep what passed.
+/// start, is shorter than `COMPOSING_LENGTH_S`, it and every later event and skip move later by the difference. Skips keep what passed.
 pub fn make_room_for_composing(timeline: &PacedTimeline, composing: &[bool]) -> PacedTimeline {
     let shifts = composing_shifts(&timeline.offsets, composing);
     let offsets = timeline
@@ -96,13 +96,13 @@ fn composing_shifts(offsets: &[Length], composing: &[bool]) -> Vec<f64> {
         .zip(composing)
         .scan(0.0, |shift_s, ((offset, previous_s), &composed)| {
             let wait_s = offset.seconds() - previous_s;
-            *shift_s += if composed { (COMPOSING_S - wait_s).max(0.0) } else { 0.0 };
+            *shift_s += if composed { (COMPOSING_LENGTH_S - wait_s).max(0.0) } else { 0.0 };
             Some(*shift_s)
         })
         .collect()
 }
 
-/// How much later a skip starting at `at` moves: as much as the last event at or before it, the one whose wait it shortened.
+/// How much later a skip starting at `at` moves: as much as the last event at or before it, the event the shortened wait starts from.
 fn shift_at(offsets: &[Length], shifts: &[f64], at: Length) -> f64 {
     offsets
         .iter()

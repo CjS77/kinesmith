@@ -11,7 +11,7 @@ mod transition_window;
 mod video_time;
 
 pub use fault::RunningOrderFault;
-pub use pacing::{COMPOSING_S, PacedTimeline, Skip, make_room_for_composing, pace};
+pub use pacing::{COMPOSING_LENGTH_S, PacedTimeline, Skip, make_room_for_composing, pace};
 pub use running_order::{RunningOrder, SceneTiming, TimedChapter, TimedEvent, TimedSkip};
 pub use scene_events::scene_events;
 pub use scene_length::scene_length;
