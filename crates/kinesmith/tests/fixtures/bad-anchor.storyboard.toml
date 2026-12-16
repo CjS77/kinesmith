@@ -1,0 +1,14 @@
+kinesmith = 1
+chronicle = "../../../../examples/ua-1-report/ua-1.chronicle.jsonl"
+layout = "16:9"
+
+[[scene]]
+kind = "card"
+text = "Hello"
+seconds = 2
+
+[[scene]]
+kind = "chat"
+viewer = "owner"
+from = "turn-1"
+to = "turn-1.pdff"

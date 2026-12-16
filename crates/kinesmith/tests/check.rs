@@ -96,3 +96,11 @@ fn storyboard_naming_a_missing_file_names_scene_field_and_path() {
         fixture("nowhere.png")
     )));
 }
+
+#[test]
+fn storyboard_with_lost_anchor_names_scene_field_and_id() {
+    let path = fixture("bad-anchor.storyboard.toml");
+    check(&path).code(1).stderr(format!(
+        "{path}: scene 2 (chat): to = \"turn-1.pdff\" is not an id in ua-1.chronicle.jsonl\n"
+    ));
+}

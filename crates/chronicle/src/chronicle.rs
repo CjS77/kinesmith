@@ -208,7 +208,11 @@ mod tests {
         let edit = r#"{"t": 4, "kind": "edit", "id": "e1", "replaces": "m1", "text": "Hey"}"#;
         let message = MESSAGE.replace(r#""kind": "message","#, r#""kind": "message", "id": "m1","#);
         let chronicle = from_text(&chronicle(&[HEADER, MARKER, &message, poll, answer, edit])).unwrap();
-        let conversation = |line: usize| chronicle.conversation_of(&chronicle.events()[line - 2].1).map(ConversationId::as_str);
+        let conversation = |line: usize| {
+            chronicle
+                .conversation_of(&chronicle.events()[line - 2].1)
+                .map(ConversationId::as_str)
+        };
         assert_eq!([2, 3, 5, 6].map(conversation), [None, Some("hq"), Some("hq"), Some("hq")]);
     }
 

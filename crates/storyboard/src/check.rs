@@ -2,7 +2,7 @@
 
 use kinesmith_chronicle::Chronicle;
 
-use crate::{FilesOnDisk, Storyboard, StoryboardFault, disk::file_faults, whole_storyboard};
+use crate::{FilesOnDisk, Storyboard, StoryboardFault, anchors, disk::file_faults, whole_storyboard};
 
 /// What checking a storyboard against its chronicle finds. Any fault fails the check; warnings don't.
 #[derive(Debug, Default)]
@@ -12,10 +12,11 @@ pub struct Report {
 }
 
 /// Checks `storyboard` against `chronicle` and against `files`, what is on disk of the files it names, finding every fault and warning.
-pub fn check(storyboard: &Storyboard, _chronicle: &Chronicle, files: &FilesOnDisk) -> Report {
+pub fn check(storyboard: &Storyboard, chronicle: &Chronicle, files: &FilesOnDisk) -> Report {
     Report {
         faults: whole_storyboard::faults(storyboard)
             .into_iter()
+            .chain(anchors::check(storyboard, chronicle))
             .chain(file_faults(storyboard, files))
             .collect(),
         warnings: whole_storyboard::warnings(storyboard),
