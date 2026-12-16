@@ -4,3 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+kinesmith-storyboard = { path = "../storyboard" }
+
+[dev-dependencies]
+toml.workspace = true

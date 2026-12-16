@@ -486,6 +486,10 @@ dependencies = [
 [[package]]
 name = "kinesmith-speech"
 version = "0.1.0"
+dependencies = [
+ "kinesmith-storyboard",
+ "toml",
+]
 
 [[package]]
 name = "kinesmith-storyboard"
