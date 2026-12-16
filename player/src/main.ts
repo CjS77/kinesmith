@@ -32,7 +32,7 @@ declare global {
 type SceneDrawer = (scene: StoryboardScene, onStage: SceneOnStage, documents: Documents) => HTMLElement;
 
 /** The drawer for each scene kind the player can draw so far. */
-const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard };
+const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard, mail: drawMail };
 
 const STAGE_WIDTH = 1920;
 const STAGE_HEIGHT = 1080;
@@ -81,6 +81,22 @@ function drawCard(scene: StoryboardScene, _onStage: SceneOnStage, { runningOrder
     layer.className = "card";
     const text = scene.kind === "card" ? scene.text : "";
     layer.textContent = cardText(text, runningOrder.duration_s, runningOrder.length_s);
+    return layer;
+}
+
+/** A mail scene: a browser window centred on the stage, its title bar showing the conversation's title. */
+function drawMail(scene: StoryboardScene, _onStage: SceneOnStage, documents: Documents): HTMLElement {
+    if (scene.kind !== "mail" || scene.device !== "browser") {
+        return drawKindName(scene);
+    }
+    const layer = document.createElement("div");
+    layer.className = "browser";
+    const frame = layer.appendChild(document.createElement("div"));
+    frame.className = "browser-window";
+    const titleBar = frame.appendChild(document.createElement("div"));
+    titleBar.className = "browser-title-bar";
+    titleBar.textContent = documents.chronicle.header.conversations[scene.conversation].title;
+    frame.appendChild(document.createElement("div")).className = "mail-view";
     return layer;
 }
 

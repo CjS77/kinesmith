@@ -5,11 +5,17 @@
  */
 
 /**
- * The chronicle's header, line 1 of the JSONL file (`schema/chronicle.md` §1.1), typed only as far as its version.
- * Its other fields are typed by the scenes that draw them.
+ * The chronicle's header, line 1 of the JSONL file (`schema/chronicle.md` §1.1), typed only as far as its version
+ * and its conversations. Its other fields are typed by the scenes that draw them.
  */
 export interface ChronicleHeader {
     kinesmith: 1;
+    conversations: Record<string, Conversation>;
+}
+
+/** A conversation in the chronicle's header: its `title` is the name shown in the device's title bar. */
+export interface Conversation {
+    title: string;
 }
 
 /**

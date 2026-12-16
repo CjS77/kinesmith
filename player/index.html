@@ -39,6 +39,32 @@
         line-height: var(--type-line-tight);
         font-weight: var(--type-weight-bold);
     }
+    .browser {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--colour-background);
+    }
+    .browser-window {
+        display: flex;
+        flex-direction: column;
+        width: 1600px;
+        height: 900px;
+        border-radius: var(--radius-medium);
+        overflow: hidden;
+        background: var(--colour-surface);
+    }
+    .browser-title-bar {
+        padding: var(--space-2) var(--space-4);
+        background: var(--colour-title-bar);
+        color: var(--colour-text);
+        font-size: var(--type-size-small);
+        font-weight: var(--type-weight-medium);
+        text-align: center;
+    }
+    .mail-view {
+        flex: 1;
+    }
     .kind-name {
         background: var(--colour-background);
         padding: var(--space-3);
