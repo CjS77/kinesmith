@@ -2,5 +2,7 @@
 //! I/O.
 
 mod pacing;
+mod scene_events;
 
 pub use pacing::{PacedTimeline, Skip, pace};
+pub use scene_events::scene_events;
