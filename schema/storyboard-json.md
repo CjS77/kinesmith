@@ -26,7 +26,7 @@ more so far; the epic that draws it adds its fields.
 | Kind             | Its own fields                                                                                   |
 |------------------|--------------------------------------------------------------------------------------------------|
 | `card`           | `text`, as written in the storyboard: `{duration}` and `{length}` are left for the player        |
-| `chat` or `mail` | `conversation`, `viewer` and `device`, below                                                     |
+| `chat` or `mail` | `conversation`, `viewer` and `device`, below; a `chat` scene also `tap`, when it has one        |
 | `pages`          | `file`, `pages`, `before`, `move` and `callouts`, below                                          |
 | `still`          | `file`, and `label` when the scene has one                                                       |
 
@@ -35,6 +35,7 @@ more so far; the epic that draws it adds its fields.
 | `conversation` | string | The conversation's id; where the storyboard leaves it out, the chronicle's one conversation          |
 | `viewer`       | string | The viewer's actor id                                                                                |
 | `device`       | string | `"phone"`, `"tablet"` or `"browser"`: the scene's `device`, else the storyboard's, else `"phone"`    |
+| `tap`          | string | The id of the file or message the viewer touches as the scene ends; left out when there is none      |
 | `file`         | string | The PDF or picture, as written in the storyboard: relative to the storyboard                         |
 | `label`        | string | A `still` scene's label; left out when it has none                                                   |
 | `pages`        | array  | The page numbers shown, from 1; where the storyboard leaves them out, every page of the PDF          |
@@ -51,7 +52,7 @@ more so far; the epic that draws it adds its fields.
   "show_skips": true,
   "scenes": [
     { "kind": "card", "text": "A finished report, from one message." },
-    { "kind": "chat", "conversation": "hq", "viewer": "owner", "device": "phone" },
+    { "kind": "chat", "conversation": "hq", "viewer": "owner", "device": "phone", "tap": "turn-1.pdf" },
     {
       "kind": "pages",
       "file": "assets/report-v1.pdf",

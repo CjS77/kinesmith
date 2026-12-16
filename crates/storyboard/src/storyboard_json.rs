@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use kinesmith_chronicle::{ActorId, Chronicle, ConversationId};
+use kinesmith_chronicle::{ActorId, Chronicle, ConversationId, EventId};
 use serde::Serialize;
 
 use crate::{
@@ -38,6 +38,8 @@ struct SceneJson<'a> {
     viewer: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     device: Option<Device>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tap: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     file: Option<&'a Path>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -75,6 +77,7 @@ impl<'a> SceneJson<'a> {
             conversation: None,
             viewer: None,
             device: None,
+            tap: None,
             file: None,
             label: None,
             pages: None,
@@ -87,7 +90,10 @@ impl<'a> SceneJson<'a> {
                 text: Some(card.text.as_str()),
                 ..bare
             },
-            SceneKind::Chat(chat) => bare.drawn_on(chat.conversation.as_ref(), &chat.viewer, chronicle, storyboard.device_for(scene)),
+            SceneKind::Chat(chat) => Self {
+                tap: chat.tap.as_ref().map(EventId::as_str),
+                ..bare.drawn_on(chat.conversation.as_ref(), &chat.viewer, chronicle, storyboard.device_for(scene))
+            },
             SceneKind::Mail(mail) => bare.drawn_on(mail.conversation.as_ref(), &mail.viewer, chronicle, storyboard.device_for(scene)),
             SceneKind::Pages(pages) => bare.pages(pages, storyboard, files),
             SceneKind::Still(still) => Self {
@@ -172,8 +178,8 @@ mod tests {
             json["scenes"][0],
             json!({ "kind": "card", "text": "A finished report, from one message." })
         );
-        let chat = json!({ "kind": "chat", "conversation": "hq", "viewer": "owner", "device": "phone" });
-        assert_eq!((&json["scenes"][1], &json["scenes"][3]), (&chat, &chat));
+        let chat = |tap| json!({ "kind": "chat", "conversation": "hq", "viewer": "owner", "device": "phone", "tap": tap });
+        assert_eq!((&json["scenes"][1], &json["scenes"][3]), (&chat("turn-1.pdf"), &chat("turn-2.pdf")));
         assert_eq!(
             json["scenes"][2],
             json!({
