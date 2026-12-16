@@ -45,6 +45,16 @@ the contexts fit together, not how any one of them works inside.
 - **Owns:** the glossary's Running order section: running order, video time, scene length, pacing and skip.
 - **Lives in:** `crates/running-order`, package `kinesmith-running-order`.
 
+### Page pictures
+
+- **Job:** turns a PDF's pages into PNG files, page pictures, before the player runs, so the player draws only pictures, never PDFs.
+- **Owns:** the glossary's Page pictures section: page picture.
+- **Lives in:** `crates/page-pictures`, package `kinesmith-page-pictures`.
+- **Sharpness,** proposed for review: a page picture's longer side is 4320 px, so a page shown at up to twice the stage's height is
+  still sharp in a 2x frame.
+- **Where the pictures go,** proposed for review: a fresh temporary folder each time preview starts, with no cache. The examples'
+  two-page PDFs take well under a second.
+
 ### Player
 
 - **Job:** draws the frame for any video time from the chronicle, the storyboard JSON, the running order and the assets, with no timers,
@@ -95,6 +105,7 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | Chronicle         | `crates/chronicle`     | `kinesmith-chronicle`     | Rust library                 |
 | Storyboard        | `crates/storyboard`    | `kinesmith-storyboard`    | Rust library                 |
 | Running order     | `crates/running-order` | `kinesmith-running-order` | Rust library                 |
+| Page pictures     | `crates/page-pictures` | `kinesmith-page-pictures` | Rust library                 |
 | Frame stepper     | `crates/frame-stepper` | `kinesmith-frame-stepper` | Rust library                 |
 | Speech            | `crates/speech`        | `kinesmith-speech`        | Rust library                 |
 | Assembly          | `crates/assembly`      | `kinesmith-assembly`      | Rust library                 |
@@ -109,6 +120,7 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | `kinesmith-chronicle`     | none                                                                     |
 | `kinesmith-storyboard`    | `kinesmith-chronicle`                                                    |
 | `kinesmith-running-order` | `kinesmith-chronicle`, `kinesmith-storyboard`                            |
+| `kinesmith-page-pictures` | `kinesmith-storyboard`                                                   |
 | `kinesmith-speech`        | `kinesmith-storyboard`, `kinesmith-running-order`                        |
 | `kinesmith-frame-stepper` | `kinesmith-running-order`                                                |
 | `kinesmith-assembly`      | `kinesmith-running-order`, `kinesmith-speech`, `kinesmith-frame-stepper` |
@@ -135,6 +147,8 @@ Upstream on the left, downstream on the right.
 | Chronicle                     | Player        | PL      | The chronicle format, and the assets it names                 |
 | Storyboard                    | Player        | PL      | The storyboard JSON: each scene's drawable content            |
 | Running order                 | Player        | PL      | The running order's JSON form                                 |
+| Storyboard                    | Page pictures | CF      | Which PDFs, and which of their pages                          |
+| Page pictures                 | Player        | C/S     | Page pictures, as files the page fetches                      |
 | Running order                 | Frame stepper | CF      | The print's length, so the video time of every frame          |
 | Player                        | Frame stepper | C/S     | A page that sets the video time and says when it has drawn    |
 | Running order                 | Assembly      | CF      | Where each clip sits, and the chapters' and thumbnail's times |
@@ -143,6 +157,7 @@ Upstream on the left, downstream on the right.
 | Chrome DevTools Protocol      | Frame stepper | ACL     | Commands to set the video time and take a screenshot          |
 | Speech provider               | Speech        | ACL     | Speech for a text in a voice                                  |
 | ffmpeg                        | Assembly      | ACL     | Command lines out, encoded files and failures back            |
+| pdftoppm                      | Page pictures | ACL     | Command lines out, PNG files and failures back                |
 
 **Why each one is so:**
 
@@ -164,6 +179,10 @@ Upstream on the left, downstream on the right.
   reads the chronicle, the storyboard JSON and the running order JSON, so the running order stays pure timing.
 - **Running order to player: published language.** The running order's JSON is the contract between the Rust side and the player. It
   crosses a language boundary and is read by both preview and render, so it is documented and versioned.
+- **Storyboard to page pictures: conformist.** Page pictures takes the PDFs and pages that the storyboard's `pages` scenes pick, as the
+  storyboard states them.
+- **Page pictures to player: customer/supplier.** The player is the customer: it draws only pictures, never PDFs, so it needs each
+  page it shows as a PNG file it can fetch.
 - **Running order to frame stepper: conformist.** The frame stepper captures every frame of the print's length, and takes that length
   as the running order gives it.
 - **Player to frame stepper: customer/supplier.** The frame stepper is the customer: it needs a page that draws the frame for a video
@@ -176,9 +195,12 @@ Upstream on the left, downstream on the right.
   - the **Chrome DevTools Protocol**, in the frame stepper: the rest of the code speaks in frames and video times, not protocol
     messages;
   - the **speech provider**, in speech: the rest of kinesmith asks for a narration in a voice and gets a clip;
-  - **ffmpeg**, in assembly: kinesmith builds the command lines and reads ffmpeg's failures back as its own.
+  - **ffmpeg**, in assembly: kinesmith builds the command lines and reads ffmpeg's failures back as its own;
+  - **pdftoppm** (poppler, GPL), in page pictures: kinesmith runs the installed program, as it runs ffmpeg, and never links it.
+    The rest of kinesmith asks for a PDF's pages and gets page pictures.
 - **The CLI.** The CLI isn't related to the contexts in Evans's sense; it calls each context, and passes each one's results to the next.
-  `kinesmith render` runs in this order: speech makes the clips, the running order takes their lengths, the frame stepper captures
+  `kinesmith preview` runs page pictures before it serves the player, and `kinesmith render` will too. `kinesmith render` runs in
+  this order: speech makes the clips, the running order takes their lengths, the frame stepper captures
   the frames and speech makes the captions, then assembly joins them.
 - **Licensing (later).** Licensing will be upstream of the player, which draws the watermark, and of assembly, which writes the
   license or the community notice into each output's metadata. Its relations are drawn when EP-14 starts.
@@ -217,11 +239,13 @@ flowchart LR
     cdp(["Chrome DevTools Protocol (outside)"])
     prov(["Speech provider (outside)"])
     ffm(["ffmpeg (outside)"])
+    ppm(["pdftoppm (outside)"])
 
     chr[Chronicle]
     stb[Storyboard]
     ro[Running order]
     spe[Speech]
+    pp[Page pictures]
     ply[Player]
     fs[Frame stepper]
     asm[Assembly]
@@ -236,6 +260,8 @@ flowchart LR
     chr -->|PL: chronicle format| ply
     stb -->|PL: storyboard JSON| ply
     ro -->|PL: running order JSON| ply
+    stb -->|CF: PDFs, pages| pp
+    pp -->|C/S: page pictures| ply
     ro -->|CF| fs
     ply -->|C/S: set video time, ready| fs
     ro -->|CF| asm
@@ -244,6 +270,7 @@ flowchart LR
     cdp -->|ACL| fs
     prov -->|ACL| spe
     ffm -->|ACL| asm
+    ppm -->|ACL| pp
     lic -.->|later| ply
     lic -.->|later| asm
 ```
@@ -257,5 +284,3 @@ decided: from the storyboard JSON (§3).
 
 - **How assembly gets the storyboard's music cues and layout.** Assembly may not depend on the storyboard crate, yet `[[music]]`
   and `layout`, which decides whether the vertical output is written, live there. EP-13 must decide how they reach it.
-- **Turning PDF pages into pictures** (EP-9) has no owning context yet. If it uses an outside program, such as `pdftoppm`, that program
-  needs an anti-corruption layer in whichever context owns it.

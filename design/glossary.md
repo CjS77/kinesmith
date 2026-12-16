@@ -179,6 +179,14 @@ Pure timing: how a checked chronicle and storyboard, with each clip's length, be
 | transition window / `TransitionWindow` *(proposed)* | When one of a scene's transitions plays, inside the scene: a `transition_in` from the scene's start for its `duration_s`, a `transition_out` over the scene's last `duration_s`. It carries the transition, for its kind and a slide's direction. A cut has none. | storyboard §4; EP-4 |
 | video time: `t` / `VideoTime` | Seconds from the start of the print. The player draws the frame for a video time. Not to be confused with chronicle time. | spec §1, §5; EP-4 |
 
+## Page pictures
+
+Turns a PDF's pages into pictures before the player runs.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| page picture *(proposed)* | One page of a PDF as a PNG, made before the player runs. The player draws only page pictures, never PDFs. | context map §1, §3 |
+
 ## Player
 
 The HTML page that draws the frame for any video time.
