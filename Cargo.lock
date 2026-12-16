@@ -498,6 +498,10 @@ name = "kinesmith-frame-stepper"
 version = "0.1.0"
 
 [[package]]
+name = "kinesmith-page-pictures"
+version = "0.1.0"
+
+[[package]]
 name = "kinesmith-running-order"
 version = "0.1.0"
 dependencies = [
