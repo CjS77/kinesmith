@@ -472,6 +472,7 @@ dependencies = [
  "assert_cmd",
  "clap",
  "kinesmith-chronicle",
+ "kinesmith-page-pictures",
  "kinesmith-running-order",
  "kinesmith-speech",
  "kinesmith-storyboard",

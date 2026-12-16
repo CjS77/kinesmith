@@ -1,26 +1,33 @@
-//! `kinesmith preview`: serves the player and a checked storyboard's three documents on a local web server.
+//! `kinesmith preview`: serves the player, a checked storyboard's three documents, its files and its page pictures on a local web server.
 
 use std::{
-    fs::File,
+    collections::{BTreeMap, BTreeSet},
+    error::Error,
+    fs::{self, File},
+    iter,
+    num::NonZeroU32,
     path::{Path, PathBuf},
-    process::ExitCode,
+    process::{self, ExitCode},
 };
 
 use kinesmith_chronicle::Chronicle;
+use kinesmith_page_pictures::{make_page_pictures, page_picture_path};
 use kinesmith_running_order::{RunningOrder, RunningOrderFault};
 use kinesmith_speech::estimated_clip_length;
-use kinesmith_storyboard::{FilesOnDisk, Storyboard, storyboard_json};
+use kinesmith_storyboard::{FilesOnDisk, Storyboard, scene::SceneKind, shown_pages, storyboard_json};
 use tiny_http::{Header, Request, Response, Server};
 
 /// The player's folder, found in the source tree this binary was built from.
 const PLAYER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../player");
 
-/// What preview serves: the player's files, the chronicle and its assets from disk, and the storyboard JSON and running order JSON
-/// built in memory.
+/// What preview serves: the player's files, the chronicle and its assets, the storyboard's folder and the page pictures from disk, and the
+/// storyboard JSON and running order JSON built in memory.
 pub struct Site {
     player: PathBuf,
     chronicle: PathBuf,
     assets: PathBuf,
+    storyboard_folder: PathBuf,
+    page_pictures: PagePictures,
     storyboard_json: String,
     running_order_json: String,
 }
@@ -33,11 +40,16 @@ enum Body {
 
 impl Site {
     /// Builds the documents for a checked storyboard and the `files` it names: the running order from each narrated scene's stand-in clip
-    /// length, and the storyboard JSON.
+    /// length, and the storyboard JSON. The site serves `page_pictures` beside them.
     ///
     /// # Errors
     /// The running order's faults.
-    pub fn build(storyboard: &Storyboard, chronicle: &Chronicle, files: &FilesOnDisk) -> Result<Self, Vec<RunningOrderFault>> {
+    pub fn build(
+        storyboard: &Storyboard,
+        chronicle: &Chronicle,
+        files: &FilesOnDisk,
+        page_pictures: PagePictures,
+    ) -> Result<Self, Vec<RunningOrderFault>> {
         let clips: Vec<_> = storyboard
             .scenes()
             .iter()
@@ -49,6 +61,8 @@ impl Site {
             player: PathBuf::from(PLAYER),
             assets: chronicle_path.parent().unwrap_or(Path::new("")).join("assets"),
             chronicle: chronicle_path,
+            storyboard_folder: storyboard.folder().to_path_buf(),
+            page_pictures,
             storyboard_json: storyboard_json(storyboard, chronicle, files).to_string(),
             running_order_json: running_order.to_json().to_string(),
         })
@@ -66,17 +80,88 @@ impl Site {
         }
     }
 
-    /// A file inside one of the served folders, for a path starting with that folder's prefix.
+    /// A file inside one of the served folders, for a path starting with that folder's prefix, or a page picture.
     fn folder_file(&self, path: &str) -> Option<PathBuf> {
+        if let Some(picture) = path.strip_prefix("/page-pictures/") {
+            return self.page_pictures.file(picture);
+        }
         [
             ("/dist/", self.player.join("dist")),
             ("/fonts/", self.player.join("fonts")),
             ("/assets/", self.assets.clone()),
+            ("/storyboard/", self.storyboard_folder.clone()),
         ]
         .into_iter()
         .find_map(|(prefix, folder)| path.strip_prefix(prefix).map(|rest| (folder, rest)))
         .and_then(|(folder, rest)| file_inside(&folder, rest))
     }
+}
+
+/// The page pictures preview makes at start, in a fresh temporary folder: a folder for each PDF, found by the PDF's path as the
+/// storyboard JSON writes it.
+pub struct PagePictures {
+    folders: BTreeMap<String, PathBuf>,
+}
+
+impl PagePictures {
+    /// Makes the page pictures of every `pages` scene's `file`, and of its `before` for the same pages, each PDF once.
+    ///
+    /// # Errors
+    /// Why the temporary folder could not be made, or the page-pictures error, such as pdftoppm missing.
+    pub fn make(storyboard: &Storyboard, files: &FilesOnDisk) -> Result<Self, Box<dyn Error>> {
+        let root = fresh_folder()?;
+        let folders = pages_to_picture(storyboard, files)
+            .into_iter()
+            .enumerate()
+            .map(|(index, (pdf, pages))| {
+                let folder = root.join(index.to_string());
+                fs::create_dir(&folder)?;
+                make_page_pictures(&storyboard.folder().join(&pdf), &Vec::from_iter(pages), &folder)?;
+                Ok((pdf.to_string_lossy().into_owned(), folder))
+            })
+            .collect::<Result<_, Box<dyn Error>>>()?;
+        Ok(Self { folders })
+    }
+
+    /// The page picture for `<PDF path>/<page>.png`, if preview made it.
+    fn file(&self, path: &str) -> Option<PathBuf> {
+        let (pdf, name) = path.rsplit_once('/')?;
+        let page = name.strip_suffix(".png")?.parse().ok()?;
+        let folder = self.folders.get(pdf)?;
+        Some(page_picture_path(folder, page)).filter(|file| file.is_file())
+    }
+}
+
+/// An empty folder of this process's own in the system's temporary folder.
+fn fresh_folder() -> std::io::Result<PathBuf> {
+    let folder = std::env::temp_dir().join(format!("kinesmith-page-pictures-{}", process::id()));
+    if folder.exists() {
+        fs::remove_dir_all(&folder)?;
+    }
+    fs::create_dir_all(&folder)?;
+    Ok(folder)
+}
+
+/// Each PDF the `pages` scenes show or compare against, as written, with every page shown of it.
+fn pages_to_picture(storyboard: &Storyboard, files: &FilesOnDisk) -> BTreeMap<PathBuf, BTreeSet<NonZeroU32>> {
+    storyboard
+        .scenes()
+        .iter()
+        .filter_map(|scene| match &scene.kind {
+            SceneKind::Pages(pages) => pages.file().map(|file| (pages, file)),
+            _ => None,
+        })
+        .flat_map(|(pages, file)| {
+            let shown: BTreeSet<_> = shown_pages(pages, storyboard, files, file)
+                .into_iter()
+                .filter_map(NonZeroU32::new)
+                .collect();
+            iter::once(file).chain(pages.before()).map(move |pdf| (pdf.clone(), shown.clone()))
+        })
+        .fold(BTreeMap::new(), |mut pdfs, (pdf, shown)| {
+            pdfs.entry(pdf).or_insert_with(BTreeSet::new).extend(shown);
+            pdfs
+        })
 }
 
 /// `relative` joined to `folder`, if that is a file that stays inside `folder` once `..` and links are resolved.
@@ -134,6 +219,7 @@ fn content_type(extension: &str) -> Header {
         "js" => "text/javascript",
         "css" => "text/css",
         "json" => "application/json",
+        "png" => "image/png",
         "woff2" => "font/woff2",
         _ => "application/octet-stream",
     };

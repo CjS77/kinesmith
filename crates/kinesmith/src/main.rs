@@ -86,13 +86,20 @@ fn check_storyboard(path: &Path) -> ExitCode {
     }
 }
 
-/// Checks the storyboard as `check` does, then serves it in the player until the process is stopped.
+/// Checks the storyboard as `check` does, makes its page pictures, then serves it in the player until the process is stopped.
 fn preview(path: &Path) -> ExitCode {
     let (storyboard, chronicle, files) = match load_checked_storyboard(path) {
         Ok(checked) => checked,
         Err(code) => return code,
     };
-    match preview::Site::build(&storyboard, &chronicle, &files) {
+    let page_pictures = match preview::PagePictures::make(&storyboard, &files) {
+        Ok(page_pictures) => page_pictures,
+        Err(e) => {
+            eprintln!("{}: {e}", path.display());
+            return ExitCode::from(2);
+        }
+    };
+    match preview::Site::build(&storyboard, &chronicle, &files, page_pictures) {
         Ok(site) => preview::serve(&site),
         Err(faults) => {
             faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));

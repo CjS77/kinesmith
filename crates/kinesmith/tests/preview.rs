@@ -40,10 +40,11 @@ impl Preview {
         Self { child, address }
     }
 
-    /// The status code and body of a GET for `path`, sent as it is, without normalising `..`.
+    /// The status code and body of a GET for `path`, sent as it is, without normalising `..`. It asks in HTTP/1.0, so a large body comes
+    /// whole, not in chunks.
     fn get(&self, path: &str) -> (u16, Vec<u8>) {
         let mut stream = TcpStream::connect(&self.address).expect("the server accepts a connection");
-        write!(stream, "GET {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n", self.address).expect("the request is sent");
+        write!(stream, "GET {path} HTTP/1.0\r\nHost: {}\r\nConnection: close\r\n\r\n", self.address).expect("the request is sent");
         let mut response = Vec::new();
         stream.read_to_end(&mut response).expect("the response is read");
         let split = response
@@ -124,7 +125,21 @@ fn a_path_outside_the_served_folders_is_not_found() {
         "/fonts/../../Cargo.toml",
         "/dist/../package.json",
         "/assets//etc/hostname",
+        "/storyboard/../../../Cargo.toml",
     ]
     .iter()
     .for_each(|path| assert_eq!(preview.get(path).0, 404, "{path}"));
+}
+
+#[test]
+fn serves_the_page_pictures_and_the_storyboards_files() {
+    let report = Preview::start(&workspace_file("examples/ua-1-report/ua-1.storyboard.toml"));
+    let (status, picture) = report.get("/page-pictures/assets/report-v1.pdf/1.png");
+    assert_eq!(status, 200);
+    assert!(picture.starts_with(b"\x89PNG"), "a page picture is a PNG");
+    assert_eq!(report.get("/page-pictures/assets/report-v1.pdf/3.png").0, 404);
+
+    let meeting = Preview::start(&workspace_file("examples/ua-5-meeting/ua-5.storyboard.toml"));
+    let calendar = std::fs::read(workspace_file("examples/ua-5-meeting/assets/calendar.png")).unwrap();
+    assert_eq!(meeting.get("/storyboard/assets/calendar.png"), (200, calendar));
 }

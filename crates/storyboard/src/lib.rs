@@ -17,4 +17,4 @@ pub use check::{Report, check};
 pub use disk::FilesOnDisk;
 pub use fault::StoryboardFault;
 pub use storyboard::{Layout, MusicCue, Pace, Storyboard};
-pub use storyboard_json::storyboard_json;
+pub use storyboard_json::{shown_pages, storyboard_json};

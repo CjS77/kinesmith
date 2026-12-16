@@ -125,7 +125,7 @@ impl<'a> SceneJson<'a> {
 }
 
 /// The page numbers a `pages` scene shows of `file`: those it names, else every page the survey counted.
-fn shown_pages(pages: &Pages, storyboard: &Storyboard, files: &FilesOnDisk, file: &Path) -> Vec<u32> {
+pub fn shown_pages(pages: &Pages, storyboard: &Storyboard, files: &FilesOnDisk, file: &Path) -> Vec<u32> {
     match pages.pages() {
         [] => (1..=files.page_count(storyboard, file).unwrap_or(0)).collect(),
         named => named.iter().map(|page| page.get()).collect(),
