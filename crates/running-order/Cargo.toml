@@ -6,3 +6,6 @@ edition.workspace = true
 [dependencies]
 kinesmith-chronicle = { path = "../chronicle" }
 kinesmith-storyboard = { path = "../storyboard" }
+
+[dev-dependencies]
+toml.workspace = true

@@ -3,6 +3,8 @@
 
 mod pacing;
 mod scene_events;
+mod scene_length;
 
 pub use pacing::{PacedTimeline, Skip, pace};
 pub use scene_events::scene_events;
+pub use scene_length::scene_length;
