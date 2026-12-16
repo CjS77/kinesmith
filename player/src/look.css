@@ -152,6 +152,7 @@
     font-weight: var(--type-weight-medium);
 }
 .poll-option {
+    position: relative;
     padding: var(--space-1) var(--space-2);
     border: 2px solid var(--colour-accent);
     border-radius: var(--radius-pill);

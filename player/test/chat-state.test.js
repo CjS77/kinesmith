@@ -31,7 +31,7 @@ describe("chatState in UA-1's request", () => {
         assert.deepEqual(state, { items: [], typing: [], composer: ask.slice(0, Math.floor(ask.length / 2)) });
     });
 
-    test("just after turn-1.ask is sent, it has arrived as the viewer's and the composer is empty", () => {
+    test("just after turn-1.ask is sent, it has arrived as the viewer's, the composer is empty and the send touch starts", () => {
         assert.deepEqual(stateAt(request, 5.6), {
             items: [
                 {
@@ -46,6 +46,7 @@ describe("chatState in UA-1's request", () => {
             ],
             typing: [],
             composer: "",
+            sendTouch_s: arrival(request, "turn-1.ask"),
         });
     });
 
@@ -90,6 +91,8 @@ describe("chatState in UA-1's pictures", () => {
             ["turn-2.ask", "turn-2.reply"],
         );
     });
+
+    test("no send touch before the viewer has sent a message", () => assert.equal(stateAt(request, arrival(request, "turn-1.ask") - 0.01).sendTouch_s, undefined));
 });
 
 describe("chatState in UA-5's polls", () => {
@@ -117,5 +120,18 @@ describe("chatState in UA-5's polls", () => {
         test(`${id} is still unanswered just before its poll_answer`, () => assert.equal(pollAt(scene, id, answered - 0.01).chosen, undefined));
 
         test(`${id} has "Approve" chosen once its poll_answer arrives`, () => assert.equal(pollAt(scene, id, answered).chosen, "Approve"));
+
+        test(`${id} gives the owner's touch the video time of their poll_answer`, () => assert.equal(pollAt(scene, id, answered).touch_s, answered));
+
+        test(`${id} gives no touch to a viewer who did not answer it`, () => {
+            const poll = chatState(scene, ua5, "naomi", true, answered).items.find((item) => item.id === id);
+            assert.equal(poll.chosen, "Approve");
+            assert.equal(poll.touch_s, undefined);
+        });
+
+        const ask = id.replace("approve", "ask");
+        test(`${ask} gives the owner's send touch its video time`, () => {
+            assert.equal(chatState(scene, ua5, "owner", true, answered).sendTouch_s, scene.events.find((event) => event.id === ask).at_s);
+        });
     });
 });

@@ -7,7 +7,7 @@
  * new ones arrive. A new bubble grows into the list over `EASE_IN_S` after it arrives, so the list moves rather than
  * jumps. While another actor is typing, a bubble of three still dots sits on their side under the last message. During
  * a composing window the composer's text field holds the chat state's composer text; at the message's video time the
- * field empties and the bubble arrives. A poll sits among the messages, in the order it arrived, as its poll panel on its
+ * field empties, the bubble arrives and the viewer's touch plays on the send button. A poll sits among the messages, in the order it arrived, as its poll panel on its
  * actor's side, and grows in as a bubble does. Everything is worked out from the video time alone.
  */
 import type { ChatMessage, ChatPoll, ChatState } from "./chat-state.js";
@@ -15,6 +15,7 @@ import { clockTime } from "./clock-time.js";
 import type { Chronicle } from "./documents.js";
 import { messageHtml } from "./message-text.js";
 import { drawPollPanel } from "./poll-panel.js";
+import { drawTouch } from "./touch.js";
 
 /** How long a new bubble takes to grow into the message list, in seconds. */
 export const EASE_IN_S = 0.25;
@@ -31,7 +32,7 @@ export function drawPhone(conversation: string, chronicle: Chronicle, state: Cha
         ...state.typing.map((actor) => typingRow(chronicle.header.actors[actor].name)),
     );
     const composer = element("composer");
-    composer.append(element("text-field", state.composer), element("send-button", "↑"));
+    composer.append(element("text-field", state.composer), sendButton(state, t));
     const screen = element("screen");
     screen.append(titleBar, messageList, composer);
     const phone = element("phone");
@@ -75,14 +76,22 @@ function pollRow(poll: ChatPoll, chronicle: Chronicle, t: number): HTMLElement {
     const name = chronicle.header.actors[poll.actor].name;
     const side = element(poll.viewers ? "message viewer" : "message other");
     if (poll.viewers) {
-        side.append(drawPollPanel(poll));
+        side.append(drawPollPanel(poll, t));
     } else {
         const column = element("message-column");
-        column.append(element("actor-name", name), drawPollPanel(poll));
+        column.append(element("actor-name", name), drawPollPanel(poll, t));
         side.append(element("avatar", initials(name)), column);
     }
     row.append(side);
     return row;
+}
+
+/** The composer's send button, with the viewer's touch on it as their latest message is sent. */
+function sendButton(state: ChatState, t: number): HTMLElement {
+    const button = element("send-button", "↑");
+    const touch = state.sendTouch_s === undefined ? undefined : drawTouch(state.sendTouch_s, t);
+    button.append(...(touch ? [touch] : []));
+    return button;
 }
 
 /** The typing bubble of an actor other than the viewer: three dots on their side, beside their avatar. */

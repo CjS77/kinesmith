@@ -30,6 +30,8 @@ export interface ChatPoll {
     options: string[];
     /** The option its arrived `poll_answer` chose, once one has arrived. */
     chosen?: string;
+    /** The video time of that `poll_answer`, when it is the viewer's: their touch on the chosen option starts then. */
+    touch_s?: number;
     /** The video time it arrived. */
     at_s: number;
 }
@@ -44,6 +46,8 @@ export interface ChatState {
     typing: string[];
     /** The composer's text: the start of the viewer's message as typed so far, or empty outside a composing window. */
     composer: string;
+    /** The video time the viewer's latest arrived message was sent: their touch on the send button starts then. */
+    sendTouch_s?: number;
     /** The skip chip showing, if any. */
     skipChip?: Skip;
 }
@@ -60,10 +64,13 @@ export function chatState(scene: SceneTiming, chronicle: Chronicle, viewer: stri
     const arrivedPlaced = placed.filter(({ timed }) => timed.at_s <= t);
     const arrived = arrivedPlaced.map(({ event }) => event);
     const skipChip = showSkips ? skipShowing(scene, t) : undefined;
+    const items = arrivedItems(arrivedPlaced, viewer);
+    const sendTouch_s = items.filter((item) => item.kind === "message" && item.viewers).at(-1)?.at_s;
     return {
-        items: arrivedItems(arrivedPlaced, viewer),
+        items,
         typing: typingActors(arrived, viewer),
         composer: composerText(placed, t),
+        ...(sendTouch_s !== undefined && { sendTouch_s }),
         ...(skipChip && { skipChip }),
     };
 }
@@ -72,7 +79,7 @@ export function chatState(scene: SceneTiming, chronicle: Chronicle, viewer: stri
 function arrivedItems(arrived: PlacedEvent[], viewer: string): ChatItem[] {
     const events = arrived.map(({ event }) => event);
     const edits = events.filter((event): event is EditEvent => event.kind === "edit");
-    const answers = events.filter((event): event is PollAnswerEvent => event.kind === "poll_answer");
+    const answers = arrived.filter((placed): placed is AnswerPlaced => placed.event.kind === "poll_answer");
     return arrived.flatMap(({ timed, event }): ChatItem[] => {
         switch (event.kind) {
             case "message":
@@ -103,10 +110,27 @@ function chatMessage(
     };
 }
 
-/** A poll, with the option of its last arrived `poll_answer`, if any. */
-function chatPoll(timed: TimedEvent, { id, actor, question, options }: PollEvent, answers: PollAnswerEvent[], viewer: string): ChatPoll {
-    const chosen = answers.filter((answer) => answer.poll === id).at(-1)?.option;
-    return { kind: "poll", id, actor, viewers: actor === viewer, question, options, ...(chosen && { chosen }), at_s: timed.at_s };
+/** An arrived `poll_answer`, with its video time. */
+interface AnswerPlaced extends PlacedEvent {
+    event: PollAnswerEvent;
+}
+
+/** A poll, with the option of its last arrived `poll_answer`, if any, and that answer's video time if it is the viewer's. */
+function chatPoll(timed: TimedEvent, { id, actor, question, options }: PollEvent, answers: AnswerPlaced[], viewer: string): ChatPoll {
+    const answer = answers.filter(({ event }) => event.poll === id).at(-1);
+    const chosen = answer?.event.option;
+    const touch_s = answer?.event.actor === viewer ? answer.timed.at_s : undefined;
+    return {
+        kind: "poll",
+        id,
+        actor,
+        viewers: actor === viewer,
+        question,
+        options,
+        ...(chosen && { chosen }),
+        ...(touch_s !== undefined && { touch_s }),
+        at_s: timed.at_s,
+    };
 }
 
 /** The actors other than the viewer whose last arrived `typing` is `on`, in the order they first typed. */
