@@ -36,6 +36,7 @@
     --colour-title-bar: #2a323c;
     --colour-success: #3fb97a;
     --colour-failure: #e5534b;
+    --colour-device: #05070a;
 
     /* Type scale: size, then line height */
     --type-size-display: 96px;
@@ -64,4 +65,10 @@
     --radius-medium: 16px;
     --radius-bubble: 28px;
     --radius-pill: 9999px;
+    --radius-phone: 64px;
+
+    /* The phone: its frame's outer size and the width of the frame around its screen */
+    --phone-width: 480px;
+    --phone-height: 984px;
+    --phone-bezel: 14px;
 }

@@ -71,6 +71,62 @@
         font-size: var(--type-size-caption);
         color: var(--colour-text-muted);
     }
+    /* The phone a chat scene is drawn on: a frame centred on the stage, then title bar, message list and composer. */
+    .phone-scene {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--colour-background);
+    }
+    .phone {
+        box-sizing: border-box;
+        width: var(--phone-width);
+        height: var(--phone-height);
+        padding: var(--phone-bezel);
+        border-radius: var(--radius-phone);
+        background: var(--colour-device);
+    }
+    .phone .screen {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        border-radius: calc(var(--radius-phone) - var(--phone-bezel));
+        background: var(--colour-background);
+    }
+    .phone .title-bar {
+        padding: var(--space-5) var(--space-3) var(--space-2);
+        background: var(--colour-surface);
+        text-align: center;
+        font-size: var(--type-size-small);
+        font-weight: var(--type-weight-bold);
+    }
+    .phone .message-list {
+        flex: 1;
+    }
+    .phone .composer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3) var(--space-5);
+        background: var(--colour-surface);
+    }
+    .phone .text-field {
+        flex: 1;
+        height: var(--space-5);
+        border-radius: var(--radius-pill);
+        background: var(--colour-background);
+    }
+    .phone .send-button {
+        width: var(--space-5);
+        height: var(--space-5);
+        border-radius: var(--radius-pill);
+        background: var(--colour-accent);
+        text-align: center;
+        line-height: var(--space-5);
+        font-size: var(--type-size-small);
+        font-weight: var(--type-weight-bold);
+    }
     /* The preview controls: beside the stage, fixed under it, in the window's own pixels. */
     #controls {
         position: fixed;

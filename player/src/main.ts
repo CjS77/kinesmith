@@ -12,6 +12,7 @@
 import { type Documents, parseChronicle, type RunningOrder, type Storyboard, type StoryboardScene } from "./documents.js";
 import { cardText } from "./span.js";
 import { previewControls } from "./controls.js";
+import { drawPhone } from "./phone.js";
 import { type SceneOnStage, scenesOnStage } from "./stage.js";
 
 /** What the frame stepper and the preview drive the player through. */
@@ -32,7 +33,7 @@ declare global {
 type SceneDrawer = (scene: StoryboardScene, onStage: SceneOnStage, documents: Documents) => HTMLElement;
 
 /** The drawer for each scene kind the player can draw so far. */
-const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard, mail: drawMail };
+const drawers: Partial<Record<StoryboardScene["kind"], SceneDrawer>> = { card: drawCard, chat: drawChat, mail: drawMail };
 
 const STAGE_WIDTH = 1920;
 const STAGE_HEIGHT = 1080;
@@ -98,6 +99,11 @@ function drawMail(scene: StoryboardScene, _onStage: SceneOnStage, documents: Doc
     titleBar.textContent = documents.chronicle.header.conversations[scene.conversation].title;
     frame.appendChild(document.createElement("div")).className = "mail-view";
     return layer;
+}
+
+/** A chat scene: on a phone, its conversation's phone; on another device, the kind-name stand-in. */
+function drawChat(scene: StoryboardScene, _onStage: SceneOnStage, { chronicle }: Documents): HTMLElement {
+    return scene.kind === "chat" && scene.device === "phone" ? drawPhone(scene.conversation, chronicle) : drawKindName(scene);
 }
 
 /** Stands in for a kind with no drawer yet: an empty stage with the kind's name, small, in a corner. */
