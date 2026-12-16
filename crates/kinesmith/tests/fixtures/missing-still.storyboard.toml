@@ -1,0 +1,8 @@
+kinesmith = 1
+chronicle = "../../../../examples/ua-5-meeting/ua-5.chronicle.jsonl"
+layout = "16:9"
+
+[[scene]]
+kind = "still"
+file = "nowhere.png"
+seconds = 2

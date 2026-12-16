@@ -9,7 +9,7 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
-use kinesmith_storyboard::{Storyboard, StoryboardFault};
+use kinesmith_storyboard::{FilesOnDisk, Storyboard, StoryboardFault};
 
 /// The file endings `check` accepts.
 const CHRONICLE_ENDING: &str = ".chronicle.jsonl";
@@ -86,7 +86,7 @@ fn check_storyboard(path: &Path) -> ExitCode {
         Ok(chronicle) => chronicle,
         Err(code) => return code,
     };
-    let report = kinesmith_storyboard::check(&storyboard, &chronicle);
+    let report = kinesmith_storyboard::check(&storyboard, &chronicle, &FilesOnDisk::survey(&storyboard));
     report
         .warnings
         .iter()

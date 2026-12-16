@@ -19,6 +19,7 @@ const FORMAT_VERSION: u64 = 1;
 /// How to tell a chronicle: its layout, voice, pace, scenes and music cues. Valid by construction: it always has a scene.
 #[derive(Debug)]
 pub struct Storyboard {
+    folder: PathBuf,
     chronicle: PathBuf,
     layout: Layout,
     voice: Option<String>,
@@ -116,12 +117,13 @@ impl Storyboard {
         Ok(Self::parse(&text, path.parent().unwrap_or(Path::new(""))))
     }
 
-    /// Parses a storyboard's text; `folder` is the storyboard's own folder, which its `chronicle` is relative to.
+    /// Parses a storyboard's text; `folder` is the storyboard's own folder, which every path it names is relative to.
     pub(crate) fn parse(text: &str, folder: &Path) -> Result<Self, StoryboardFault> {
         let table: StoryboardTable = toml::from_str(text).map_err(|e| toml_fault(text, &e))?;
         check_version(table.kinesmith)?;
         check_has_scenes(&table.scene)?;
         Ok(Self {
+            folder: folder.to_path_buf(),
             chronicle: folder.join(table.chronicle),
             layout: table.layout,
             voice: table.voice,
@@ -130,6 +132,11 @@ impl Storyboard {
             scenes: scenes(table.scene)?,
             music: table.music,
         })
+    }
+
+    /// The storyboard's own folder: the paths its scenes and music cues name are relative to it.
+    pub fn folder(&self) -> &Path {
+        &self.folder
     }
 
     /// The chronicle's path: the storyboard's `chronicle`, joined to the storyboard's folder.

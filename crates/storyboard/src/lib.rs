@@ -2,6 +2,7 @@
 //! with its scene and field.
 
 mod check;
+mod disk;
 mod fault;
 pub mod scene;
 mod storyboard;
@@ -9,5 +10,6 @@ pub mod transition;
 mod whole_storyboard;
 
 pub use check::{Report, check};
+pub use disk::FilesOnDisk;
 pub use fault::StoryboardFault;
 pub use storyboard::{Layout, MusicCue, Pace, Storyboard};

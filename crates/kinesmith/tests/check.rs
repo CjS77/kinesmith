@@ -87,3 +87,12 @@ fn storyboard_over_broken_chronicle_reports_its_faults() {
         .stderr(contains(format!("{chronicle}:3: ")))
         .stderr(contains(format!("{chronicle}:4: ")));
 }
+
+#[test]
+fn storyboard_naming_a_missing_file_names_scene_field_and_path() {
+    let path = fixture("missing-still.storyboard.toml");
+    check(&path).code(1).stderr(contains(format!(
+        "{path}: scene 1 (still): `file`: no file at {}",
+        fixture("nowhere.png")
+    )));
+}
