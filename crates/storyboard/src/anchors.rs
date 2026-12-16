@@ -10,6 +10,13 @@ use crate::{
     scene::{Scene, SceneKind},
 };
 
+/// The conversation a `chat` or `mail` scene draws when it leaves `conversation` out: the chronicle's only one, or none when it has
+/// several.
+pub fn left_out_conversation(chronicle: &Chronicle) -> Option<&ConversationId> {
+    let conversations = chronicle.header().conversations();
+    (conversations.len() == 1).then(|| conversations.keys().next()).flatten()
+}
+
 /// Checks every `chat` and `mail` scene's names against `chronicle`.
 pub(crate) fn check(storyboard: &Storyboard, chronicle: &Chronicle) -> Vec<StoryboardFault> {
     let file = storyboard.chronicle().file_name().unwrap_or_default().to_string_lossy();
@@ -117,12 +124,13 @@ impl<'c> SceneCheck<'c> {
                 .get_key_value(id)
                 .map(|(id, _)| id)
                 .ok_or_else(|| self.fault(format!("conversation = \"{}\" is not a conversation in {}", id.as_str(), self.file))),
-            None if conversations.len() == 1 => Ok(conversations.keys().next().expect("one conversation")),
-            None => Err(self.fault(format!(
-                "conversation is left out, but {} has {} conversations; name one",
-                self.file,
-                conversations.len()
-            ))),
+            None => left_out_conversation(self.chronicle).ok_or_else(|| {
+                self.fault(format!(
+                    "conversation is left out, but {} has {} conversations; name one",
+                    self.file,
+                    conversations.len()
+                ))
+            }),
         }
     }
 

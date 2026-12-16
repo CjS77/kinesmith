@@ -104,7 +104,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | chapter: `chapter` / `Chapter` | A named part of the print. A scene with `chapter = "..."` starts one. Chapters are listed in the chapters file and may bound a music cue. | storyboard §2; spec §4 |
 | `chat` / `Chat` | A scene kind: a range of one conversation drawn as bubbles on a device. Fields: `conversation`, `from`, `to`, `viewer`, `device`, `trim`, `tap`. | storyboard §3; spec §4, §8 |
 | `chronicle` (field) | The storyboard's path to its chronicle, relative to the storyboard. | storyboard §1 |
-| `conversation` (scene) | The conversation a `chat` or `mail` scene draws. May be left out when the chronicle has one. | storyboard §3 |
+| `conversation` (scene) | The conversation a `chat` or `mail` scene draws. May be left out when the chronicle has one; the scene then draws that one (`left_out_conversation`). | storyboard §3 |
 | `cut` (transition) | A transition kind: a hard change, with no fields. The default when a scene gives no transition. Only this meaning of "cut" is used; see [Clashes](#clashes-and-proposals). | storyboard §4; spec §4 |
 | device: `device` / `Device` | What a `chat` or `mail` scene is drawn on: `"phone"` (the default), `"tablet"` or `"browser"`. It belongs to the scene's viewer. Set for the storyboard, and per scene. | storyboard §1, §3; spec §8 |
 | `direction` (music) | A music cue's note in words on how the track sits in the mix. kinesmith doesn't read it. Not: director's note. | storyboard §1; spec §4 |
