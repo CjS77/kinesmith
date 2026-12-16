@@ -19,7 +19,7 @@ Every path a storyboard names, like `chronicle`, is relative to the storyboard f
 | `layout`    | string  | yes                        | `"16:9"` or `"9:16"`                                                                                                                                   |
 | `voice`     | string  | if any scene has narration | A voice named in the project's settings                                                                                                                |
 | `device`    | string  | no                         | The device `chat` and `mail` scenes are drawn on, unless a scene says otherwise: `"phone"` (the default), `"tablet"` or `"browser"`                    |
-| `[pace]`    | table   | no                         | `idle_limit_s`: waits longer than this are skipped; none are if left out. `show_skips`: true (the default) draws a chip with the real time that passed |
+| `[pace]`    | table   | no                         | `idle_limit_s`: waits longer than this are skipped; none are if left out. `show_skips`: true (the default) draws a chip with the real time that passed. `hold_s`: a length of zero or more, 1.5 if left out, that a scene stays on screen after its last event; only chat and mail scenes use it |
 | `[[scene]]` | tables  | yes                        | The scenes, in order. At least one                                                                                                                     |
 | `[[music]]` | tables  | no                         | `file`; `from` and `to`, each `"start"`, `"end"` or a chapter's name; `direction`, a note in words that kinesmith doesn't read                         |
 
@@ -28,15 +28,16 @@ Every path a storyboard names, like `chronicle`, is relative to the storyboard f
 | Field            | Type       | Meaning                                                                      |
 |------------------|------------|------------------------------------------------------------------------------|
 | `kind`           | string     | Needed. One of the kinds in §3                                               |
-| `narration`      | string     | The line spoken over the scene, and its caption                              |
+| `narration`      | table      | `text`, spoken over the scene and its caption; `offset_s`, seconds after the scene's start that it begins, 0 if left out |
 | `chapter`        | string     | Starts a chapter with this name                                              |
 | `transition_in`  | transition | How the scene arrives (§4). A cut if left out                                |
 | `transition_out` | transition | How the scene leaves. A cut if left out                                      |
 | `thumbnail_s`    | number     | Seconds into this scene of the thumbnail and poster frame. On one scene only |
 
 **How long a scene lasts.** A `chat`, `mail` or `terminal` scene lasts as long as its events
-do, after pacing. A `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held
-on its last frame until its narration has finished.
+do, after pacing; a `chat` or `mail` scene then stays on screen for `hold_s`, and a `tap`'s touch plays
+during that hold. A `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last
+frame until its narration's `offset_s` plus its clip's length has passed. A print lasts the sum of its scenes' lengths.
 
 ## 3 Scene kinds
 
@@ -91,6 +92,8 @@ A transition is an inline table with a `kind`.
 - **Where two scenes meet,** the first scene's `transition_out` plays, then the second's
   `transition_in`. A `zoom` ignores the adjacent scene's transition and prints a warning during verification. If both scenes define a 
   `zoom` only the `transition_out` from the earlier scene will be used.
+- **Transitions sit inside a scene's length:** `transition_in` takes the scene's first `duration_s`, and `transition_out` its last.
+  During the second scene's `transition_in`, the first scene shows its last frame.
 
 ```toml
 kinesmith = 1
@@ -109,7 +112,7 @@ device = "browser"
 from = "part-1"
 to = "m2"
 chapter = "A customer writes"
-narration = "Charlie asks for a meeting, and gets an answer within a minute."
+narration = { text = "Charlie asks for a meeting, and gets an answer within a minute." }
 
 [[scene]]
 kind = "chat"
@@ -118,7 +121,7 @@ viewer = "owner"
 from = "h1"
 to = "part-2"
 transition_in = { kind = "zoom", factor = 0.3, position = "bottom-right", overlap_s = 5, duration_s = 2 }
-narration = "Meanwhile Naomi tells Rita, who changes the time."
+narration = { text = "Meanwhile Naomi tells Rita, who changes the time.", offset_s = 1.0 }
 thumbnail_s = 4.0
 ```
 

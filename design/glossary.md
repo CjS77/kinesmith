@@ -118,6 +118,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `file` (scene) | The file a scene shows: a PDF for `pages`, an asciicast for `terminal`, a picture for `still`. | storyboard §3 |
 | `from`, `to` (music) | Where a music cue starts and ends: `"start"`, `"end"` or a chapter's name. | storyboard §1 |
 | `from`, `to` (scene) | The range a `chat` or `mail` scene draws: each a marker's or event's id, both ends included. | storyboard §3 |
+| hold: `hold_s` | In `[pace]`: how long a `chat` or `mail` scene stays on screen after its last event, a length of zero or more, 1.5 if left out. A `tap`'s touch plays during it. Other scene kinds ignore it. | storyboard §1, §2 |
 | idle limit: `idle_limit_s` | In `[pace]`: waits longer than this many seconds of chronicle time are skipped. None are if left out. From asciicast's `idle_time_limit`. | storyboard §1; spec §2, §4 |
 | `images` | A `pages` scene's list of pictures, such as a deck's slides, shown in order in place of a PDF. | storyboard §3 |
 | `kinesmith` (storyboard) | The storyboard field giving the storyboard format's version: `1`. | storyboard §1 |
@@ -128,7 +129,8 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `mail` / `Mail` | A scene kind: a range of one conversation drawn as a thread of mails with sender, subject and attachments. Fields as `chat`, without `trim`. | storyboard §3; spec §4 |
 | `move` / `Move` | How a `pages` scene moves over its pages: `"none"` (the default), `"pan"` or `"zoom"`. Not a transition. | storyboard §3 |
 | music cue: `[[music]]` / `MusicCue` | A sound file mixed under the print, with `file`, `from`, `to` and `direction`. The music itself is made elsewhere. | storyboard §1; spec §4 |
-| narration: `narration` / `Narration` | The text spoken over a scene in the storyboard's voice; captions are made from it. Not: narration line, line. | storyboard §2; spec §4 |
+| narration: `narration` / `Narration` | The text spoken over a scene in the storyboard's voice; captions are made from it. A table: `text`, and an optional narration offset. Not: narration line, line. | storyboard §2; spec §4 |
+| narration offset: `offset_s` | How many seconds after its scene's start a narration begins. 0 if left out. | storyboard §2 |
 | `overlap_s` | How long a `zoom` plays its two scenes on stage together before growing or shrinking. 0 if left out. | storyboard §4 |
 | pace: `[pace]` / `Pace` | The storyboard's table of pacing settings: `idle_limit_s` and `show_skips`. | storyboard §1; spec §4 |
 | `pages` (field) | The page numbers of a PDF a `pages` scene shows. All of them if left out. | storyboard §3 |
@@ -143,6 +145,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | `still` / `Still` | A scene kind: one picture, such as a screenshot, with an optional `label`, lasting `seconds`. | storyboard §3 |
 | storyboard: `<print>.storyboard.toml` / `Storyboard` | How to tell a chronicle: one TOML file naming its chronicle, layout, voice, pace, scenes and music cues. Each storyboard makes one print. | storyboard §1; spec §4 |
 | storyboard fault / `StoryboardFault` *(proposed)* | A fault in a storyboard, placed by its scene and field. The storyboard context's own fault type, shared with no other context. | context map §3.1; EP-3 |
+| storyboard JSON *(proposed)* | The checked storyboard's drawable content, such as cards' text, viewers, devices and callouts, written by the storyboard crate as a small versioned JSON document. The player reads it beside the chronicle and the running order JSON. | context map §3 |
 | storyboard report / `Report` *(proposed)* | What checking a storyboard against its chronicle finds: its storyboard faults and its warnings. Any fault fails the check; warnings don't. | EP-3 |
 | tap: `tap` | The id of a file or message the viewer touches as a `chat` or `mail` scene ends, leading into the next scene. Drawn as a touch. | storyboard §3; spec §8 |
 | `terminal` (scene kind) / `Terminal` | A scene kind: an asciicast `file`, played through asciinema-player. | storyboard §3; spec §2, §4 |
@@ -164,7 +167,7 @@ Pure timing: how a checked chronicle and storyboard, with each clip's length, be
 | pacing | Applying a storyboard's `[pace]` to a scene's events: cutting each wait longer than the idle limit down to it. | spec §2, §4; EP-4 |
 | paced timeline / `PacedTimeline` | The result of pacing a run of events: each event's offset from the first event in video time, and the skips. | EP-4 |
 | running order / `RunningOrder` *(proposed)* | The timing of one print. For every scene: its start and end in video time, how chronicle time maps to video time inside it, and where its skips fall; also when transitions, chapters and the thumbnail happen. Written as a small versioned JSON document, the contract between the Rust side and the player. | EP-4 |
-| scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration has finished. | storyboard §2; EP-4 |
+| scene length | How long a scene lasts. A `chat`, `mail` or `terminal` scene lasts as long as its events after pacing, plus the hold for `chat` and `mail`; a `card`, `still` or `pages` scene lasts its `seconds`. Any scene is held on its last frame until its narration offset plus its clip's length has passed. Transitions sit inside it: `transition_in` takes its first `duration_s`, `transition_out` its last. A print's length is the sum of its scene lengths. | storyboard §2, §4; EP-4 |
 | skip / `Skip` | A wait in chronicle time longer than the idle limit, cut down to it in video time. Each skip keeps the duration that really passed, for the skip chip. Not: time-skip. | storyboard §1; spec §2; EP-4 |
 | video time: `t` / `VideoTime` | Seconds from the start of the print. The player draws the frame for a video time. Not to be confused with chronicle time. | spec §1, §5; EP-4 |
 

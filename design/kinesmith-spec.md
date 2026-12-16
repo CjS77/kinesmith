@@ -118,7 +118,7 @@ kind = "chat"
 viewer = "owner"                # whose device this is
 from = "turn-1"                 # a marker, or an event id
 to = "e8"
-narration = "Rita asks for a report on the company's own template."
+narration = { text = "Rita asks for a report on the company's own template." }
 
 [[scene]]
 kind = "pages"
@@ -126,7 +126,7 @@ file = "assets/turn-1/report.pdf"
 pages = [1, 3, 4]
 move = "pan"
 callouts = [{ page = 1, text = "Your template" }]
-narration = "Ten sections, on the house style."
+narration = { text = "Ten sections, on the house style.", offset_s = 1.0 }
 
 [[scene]]
 kind = "card"

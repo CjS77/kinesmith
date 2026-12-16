@@ -130,6 +130,7 @@ Upstream on the left, downstream on the right.
 | Storyboard                    | Speech        | CF      | Each scene's narration, and the voice                         |
 | Running order                 | Speech        | CF      | Each scene's start in video time, for its captions            |
 | Chronicle                     | Player        | PL      | The chronicle format, and the assets it names                 |
+| Storyboard                    | Player        | PL      | The storyboard JSON: each scene's drawable content            |
 | Running order                 | Player        | PL      | The running order's JSON form                                 |
 | Running order                 | Frame stepper | CF      | The print's length, so the video time of every frame          |
 | Player                        | Frame stepper | C/S     | A page that sets the video time and says when it has drawn    |
@@ -155,6 +156,9 @@ Upstream on the left, downstream on the right.
   the running order as the storyboard's `Length`. Until speech can, EP-4 uses a stand-in estimate.
 - **Chronicle to player: published language.** The player reads the chronicle and its assets in the published format, so the same facts
   don't need a second format.
+- **Storyboard to player: published language** (decided). The storyboard crate writes the checked storyboard's drawable content, such
+  as a card's text, a chat scene's viewer and device and a pages scene's callouts, as a small versioned JSON document. The player
+  reads the chronicle, the storyboard JSON and the running order JSON, so the running order stays pure timing.
 - **Running order to player: published language.** The running order's JSON is the contract between the Rust side and the player. It
   crosses a language boundary and is read by both preview and render, so it is documented and versioned.
 - **Running order to frame stepper: conformist.** The frame stepper captures every frame of the print's length, and takes that length
@@ -226,6 +230,7 @@ flowchart LR
     stb -->|CF| spe
     ro -->|CF: scene times| spe
     chr -->|PL: chronicle format| ply
+    stb -->|PL: storyboard JSON| ply
     ro -->|PL: running order JSON| ply
     ro -->|CF| fs
     ply -->|C/S: set video time, ready| fs
@@ -243,12 +248,9 @@ flowchart LR
 
 ## 5. Not yet placed
 
-These need deciding in the epics named; each changes a relation above.
+These need deciding in the epics named; each changes a relation above. How the player gets the storyboard's scene content is
+decided: from the storyboard JSON (§3).
 
-- **How the player gets the storyboard's scene content,** such as a card's text, a chat scene's viewer and device, and a pages
-  scene's callouts. The running order is pure timing. Spec §5's pipeline has the storyboard feeding the player, but EP-5 says the
-  player reads only the chronicle and the running order. EP-4 and EP-5 must decide whether the running order carries them or the
-  player reads them from somewhere else.
 - **How assembly gets the storyboard's music cues and layout.** Assembly may not depend on the storyboard crate, yet `[[music]]`
   and `layout`, which decides whether the vertical output is written, live there. EP-13 must decide how they reach it.
 - **Turning PDF pages into pictures** (EP-9) has no owning context yet. If it uses an outside program, such as `pdftoppm`, that program
