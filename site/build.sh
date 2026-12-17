@@ -24,6 +24,8 @@ printf '%s\n' "${page/"$marker"/"$addresses"}" > "$out/index.html"
 ! grep -qF "$marker" "$out/index.html" || { echo "error: the donation-addresses marker is still in index.html" >&2; exit 1; }
 
 cp "$root/site/site.css" "$out/"
+# GitHub Pages serves the site at the custom domain named here, the address every video's metadata notice gives.
+cp "$root/site/CNAME" "$out/"
 cp -R "$root/site/frames" "$out/"
 for f in tokens.css lockup-dark.svg favicon.svg favicon-32.png favicon-180.png social.png; do
     cp "$root/assets/brand/$f" "$out/assets/"

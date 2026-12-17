@@ -8,6 +8,8 @@
 **kinesmith turns an account of what happened into finished, professional-looking, reproducible video, from plain
 text, without a timeline editor.**
 
+[Manual](https://kinesmith.sharrock.dev/manual/)
+
 ## Mission
 
 A **chronicle** records the facts once. Each **storyboard** says how to tell them. From one chronicle come many
