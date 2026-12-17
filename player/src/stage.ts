@@ -41,19 +41,51 @@ export function scenesOnStage(order: RunningOrder, t: number): SceneOnStage[] {
     return slidingIn && index > 0 ? [heldAtEnd(order, index - 1), onStage] : [onStage];
 }
 
-/** How a scene on stage's layer is drawn over what is behind it. */
+/** How a scene on stage's layer is drawn over what is behind it: its opacity, and its offset from rest, in CSS pixels. */
 export interface SceneStyle {
     opacity: number;
+    offset: { x: number; y: number };
 }
 
-/** The style of a scene on stage: a `fade` in rises from black with the eased progress, a `fade` out falls back to it. */
-export function sceneStyle({ window: windowOnStage }: SceneOnStage): SceneStyle {
+/**
+ * The style of a scene on stage, given the scene in front of it, if any. A `fade` in rises from black with the eased
+ * progress, a `fade` out falls back to it. A `slide` in pushes: the incoming scene enters from the edge opposite its
+ * `direction`, and the scene held behind it leaves in `direction`, a stage's width (or height) ahead of it.
+ */
+export function sceneStyle({ window: windowOnStage }: SceneOnStage, inFront?: SceneOnStage): SceneStyle {
+    return { opacity: opacityIn(windowOnStage), offset: inFront ? heldOffset(inFront.window) : incomingOffset(windowOnStage) };
+}
+
+function opacityIn(windowOnStage?: WindowOnStage): number {
     if (windowOnStage?.window.kind !== "fade") {
-        return { opacity: 1 };
+        return 1;
     }
     const moved = eased(windowOnStage.progress);
-    return { opacity: windowOnStage.transition === "in" ? moved : 1 - moved };
+    return windowOnStage.transition === "in" ? moved : 1 - moved;
 }
+
+/** The incoming scene of a `slide` in: one less the eased progress of the way back from rest, against `direction`. */
+function incomingOffset(windowOnStage?: WindowOnStage): { x: number; y: number } {
+    return slideOffset(windowOnStage, (moved) => moved - 1);
+}
+
+/** The scene held behind a `slide` in: the eased progress of the way on from rest, in `direction`. */
+function heldOffset(windowOnStage?: WindowOnStage): { x: number; y: number } {
+    return slideOffset(windowOnStage, (moved) => moved);
+}
+
+/** The offset `along(eased progress)` stages in a `slide` in's `direction`; at rest outside one. */
+function slideOffset(windowOnStage: WindowOnStage | undefined, along: (moved: number) => number): { x: number; y: number } {
+    if (windowOnStage?.transition !== "in" || windowOnStage.window.kind !== "slide") {
+        return { x: 0, y: 0 };
+    }
+    const stages = along(eased(windowOnStage.progress));
+    const [x, y] = MOVES[windowOnStage.window.direction];
+    return { x: x * stages * STAGE_WIDTH, y: y * stages * STAGE_HEIGHT };
+}
+
+/** Which way each `direction` moves the scenes, as unit steps across and down the stage. */
+const MOVES = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] } as const;
 
 /** Scene `index` at its last frame: the end of its `transition_out`, if it has one. */
 function heldAtEnd(order: RunningOrder, index: number): SceneOnStage {

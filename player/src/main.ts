@@ -87,12 +87,15 @@ function fitStage(): void {
 /** Draws the frame for video time `t`: each scene on stage, back to front, in its style. */
 function drawFrame(documents: Documents, t: number): void {
     stage.dataset.t = String(t);
-    stage.replaceChildren(...scenesOnStage(documents.runningOrder, t).map((onStage) => drawStyledScene(documents, onStage)));
+    const onStage = scenesOnStage(documents.runningOrder, t);
+    stage.replaceChildren(...onStage.map((scene, index) => drawStyledScene(documents, scene, onStage[index + 1])));
 }
 
-function drawStyledScene(documents: Documents, onStage: SceneOnStage): HTMLElement {
+function drawStyledScene(documents: Documents, onStage: SceneOnStage, inFront?: SceneOnStage): HTMLElement {
     const layer = drawScene(documents, onStage);
-    layer.style.opacity = String(sceneStyle(onStage).opacity);
+    const { opacity, offset } = sceneStyle(onStage, inFront);
+    layer.style.opacity = String(opacity);
+    layer.style.translate = `${offset.x}px ${offset.y}px`;
     return layer;
 }
 

@@ -98,6 +98,43 @@ describe("sceneStyle", () => {
     });
 });
 
+describe("sceneStyle in a slide's transition_in", () => {
+    const slideIn = (direction, progress) => {
+        const window = { kind: "slide", direction, start_s: 10, end_s: 11 };
+        const held = { scene: 1, localTime: 6 };
+        const incoming = { scene: 2, localTime: progress, window: { transition: "in", window, progress } };
+        return { held: sceneStyle(held, incoming).offset, incoming: sceneStyle(incoming).offset };
+    };
+    /** Where the incoming scene enters from, as a stage's width or height across and down, for each direction. */
+    const entries = { left: [1920, 0], right: [-1920, 0], up: [0, 1080], down: [0, -1080] };
+
+    for (const [direction, [x, y]] of Object.entries(entries)) {
+        describe(direction, () => {
+            test("at progress 0, the incoming scene is fully off the stage and the held scene is at rest", () => {
+                const { held, incoming } = slideIn(direction, 0);
+                assert.ok(incoming.x === x && incoming.y === y);
+                assert.ok(held.x === 0 && held.y === 0);
+            });
+
+            test("just before progress 1, the incoming scene is nearly at rest", () => {
+                const { incoming } = slideIn(direction, 0.999);
+                assert.ok(Math.abs(incoming.x) < 1 && Math.abs(incoming.y) < 1);
+            });
+
+            test("at every progress, the two layers touch edge to edge", () => {
+                Array.from({ length: 31 }, (_, step) => slideIn(direction, step / 30)).forEach(({ held, incoming }) => {
+                    assert.ok(Math.abs(incoming.x - held.x - x) < 1e-9 && Math.abs(incoming.y - held.y - y) < 1e-9);
+                });
+            });
+        });
+    }
+
+    test("outside a slide's transition_in, a scene is at rest", () => {
+        assert.deepEqual(scenesOnStage(order, 7).map((onStage) => sceneStyle(onStage).offset), [{ x: 0, y: 0 }]);
+        assert.deepEqual(scenesOnStage(order, 16.25).map((onStage) => sceneStyle(onStage).offset), [{ x: 0, y: 0 }]);
+    });
+});
+
 describe("UA-5's running order", () => {
     const ua5 = JSON.parse(readFileSync(new URL("ua-5.running-order.json", import.meta.url), "utf8"));
     const picked = (t) => scenesOnStage(ua5, t).map(({ scene }) => scene);
