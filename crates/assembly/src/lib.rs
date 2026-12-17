@@ -12,5 +12,5 @@ pub use crate::{
     chapters::chapters_file,
     covers::{thumbnail_frame, write_poster, write_thumbnail},
     error::AssemblyError,
-    ffmpeg::{MASTER_ENCODERS, check_encoders, encode_master, make_narration_track},
+    ffmpeg::{MASTER_ENCODERS, WEB_ENCODERS, check_encoders, encode_master, encode_mp4, encode_webm, make_narration_track},
 };

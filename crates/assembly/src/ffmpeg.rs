@@ -13,6 +13,7 @@ use std::{
 pub use self::{
     master::{MASTER_ENCODERS, encode_master},
     narration_track::make_narration_track,
+    web::{WEB_ENCODERS, encode_mp4, encode_webm},
 };
 use crate::AssemblyError;
 
@@ -20,6 +21,9 @@ mod colour;
 mod master;
 mod narration_track;
 mod poster;
+#[cfg(test)]
+mod testing;
+mod web;
 
 pub use poster::poster;
 
