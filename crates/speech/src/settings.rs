@@ -62,20 +62,23 @@ impl Provider {
     }
 }
 
-/// One `[voices.<name>]` table: the provider's model and its own name for the voice.
+/// One `[voices.<name>]` table: the provider's model, its own name for the voice and, optionally, the voice's style.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct VoiceTable {
     model: String,
     voice: String,
+    style: Option<String>,
 }
 
-/// What a storyboard's voice stands for: the provider kind, its model and its own name for the voice.
+/// What a storyboard's voice stands for: the provider kind, its model, its own name for the voice and the voice's style, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Voice {
     pub provider: ProviderKind,
     pub model: String,
     pub voice: String,
+    /// How the narration is delivered, in plain words; sent to the provider as its style prompt.
+    pub style: Option<String>,
 }
 
 /// One parsed `kinesmith.toml`. Either table may be missing, so another file can supply it.
@@ -155,6 +158,7 @@ impl Settings {
                 provider: self.provider.kind,
                 model: table.model.clone(),
                 voice: table.voice.clone(),
+                style: table.style.clone(),
             })
             .ok_or_else(|| SettingsError::UnknownVoice {
                 name: name.to_string(),
@@ -205,8 +209,9 @@ socket = "/run/iron-vault/proxy.sock"
 key_env = "VENICE_API_KEY"
 
 [voices.narrator]
-model = "tts-kokoro"
-voice = "bm_george"
+model = "tts-qwen3-1-7b"
+voice = "Serena"
+style = "Bright, sunny and welcoming."
 "#;
 
     fn parse(text: &str) -> Result<SettingsFile, SettingsError> {
@@ -233,10 +238,19 @@ voice = "bm_george"
             narrator,
             Voice {
                 provider: ProviderKind::Venice,
-                model: "tts-kokoro".into(),
-                voice: "bm_george".into()
+                model: "tts-qwen3-1-7b".into(),
+                voice: "Serena".into(),
+                style: Some("Bright, sunny and welcoming.".into())
             }
         );
+    }
+
+    #[test]
+    fn a_voice_without_a_style_has_none() {
+        let narrator = settings("[voices.narrator]\nmodel = \"tts-kokoro\"\nvoice = \"bm_george\"")
+            .voice("narrator")
+            .expect("narrator is named");
+        assert_eq!(narrator.style, None);
     }
 
     #[test]

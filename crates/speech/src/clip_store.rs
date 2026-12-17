@@ -16,20 +16,17 @@ use crate::settings::{ProviderKind, Voice};
 /// The name of the clip store's folder, beside the storyboard.
 pub const CLIPS_FOLDER: &str = "clips";
 
-/// The hex SHA-256 of the provider kind, model, voice and narration text, each prefixed by its length so no two inputs run
-/// together. How the provider is reached isn't part of it, because that doesn't change the clip.
+/// The hex SHA-256 of the provider kind, model, voice, narration text and, when the voice has one, its style, each prefixed by its
+/// length so no two inputs run together. A voice with no style keeps the key it had before styles existed. How the provider is
+/// reached isn't part of it, because that doesn't change the clip.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ClipKey(String);
 
 impl ClipKey {
     /// The key of `narration` spoken in `voice`.
     pub fn new(voice: &Voice, narration: &Narration) -> Self {
-        Self(hex_sha256_of([
-            provider_name(voice.provider),
-            &voice.model,
-            &voice.voice,
-            narration.text(),
-        ]))
+        let inputs = [provider_name(voice.provider), &voice.model, &voice.voice, narration.text()];
+        Self(hex_sha256_of(inputs.into_iter().chain(voice.style.as_deref())))
     }
 
     pub fn as_str(&self) -> &str {
@@ -44,8 +41,8 @@ impl fmt::Display for ClipKey {
 }
 
 /// The hex SHA-256 of `inputs`, each prefixed by its length in bytes so no two inputs run together.
-fn hex_sha256_of(inputs: [&str; 4]) -> String {
-    let hasher = inputs.iter().fold(Sha256::new(), |hasher, input| {
+fn hex_sha256_of<'a>(inputs: impl IntoIterator<Item = &'a str>) -> String {
+    let hasher = inputs.into_iter().fold(Sha256::new(), |hasher, input| {
         hasher
             .chain_update((input.len() as u64).to_le_bytes())
             .chain_update(input.as_bytes())
@@ -207,6 +204,7 @@ mod tests {
             provider: ProviderKind::Venice,
             model: model.into(),
             voice: name.into(),
+            style: None,
         }
     }
 
@@ -257,6 +255,25 @@ mod tests {
         let venice = ClipKey::new(&voice("tts-kokoro", "bm_george"), &narration("Hello."));
         assert_eq!(venice.as_str(), hex_sha256_of(["venice", "tts-kokoro", "bm_george", "Hello."]));
         assert_ne!(venice.as_str(), hex_sha256_of(["other", "tts-kokoro", "bm_george", "Hello."]));
+    }
+
+    #[test]
+    fn a_style_changes_the_key() {
+        let plain = voice("tts-qwen3-1-7b", "Serena");
+        let styled = Voice {
+            style: Some("Bright and warm.".into()),
+            ..plain.clone()
+        };
+        assert_ne!(
+            ClipKey::new(&plain, &narration("Hello.")),
+            ClipKey::new(&styled, &narration("Hello."))
+        );
+    }
+
+    #[test]
+    fn a_voice_with_no_style_keeps_the_key_it_had_before_styles() {
+        let key = ClipKey::new(&voice("tts-kokoro", "bm_george"), &narration("Hello."));
+        assert_eq!(key.as_str(), "9840204bee2240d50427d6607c36c1f399c6226ee586703f8d75a22dcd25a583");
     }
 
     #[test]

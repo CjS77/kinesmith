@@ -80,9 +80,13 @@ fn speak_with_key(provider: &Provider, voice: &Voice, text: &str, key: Option<&s
     }
 }
 
-/// Venice's speech request, asking for WAV.
+/// Venice's speech request, asking for WAV. A voice's style goes in as Venice's style `prompt`; models that don't take one ignore it.
 fn venice_body(voice: &Voice, text: &str) -> String {
-    json!({ "model": voice.model, "voice": voice.voice, "input": text, "response_format": "wav" }).to_string()
+    let mut body = json!({ "model": voice.model, "voice": voice.voice, "input": text, "response_format": "wav" });
+    if let Some(style) = &voice.style {
+        body["prompt"] = json!(style);
+    }
+    body.to_string()
 }
 
 /// POSTs the JSON `body` to `url` with curl, and returns the answer's body if its status is 2xx.
@@ -221,7 +225,12 @@ mod tests {
             provider: ProviderKind::Venice,
             model: "tts-kokoro".into(),
             voice: "bm_george".into(),
+            style: None,
         }
+    }
+
+    fn sent_body(voice: &Voice) -> serde_json::Value {
+        serde_json::from_str(&venice_body(voice, "Hello.")).expect("the body is JSON")
     }
 
     fn tcp_server() -> (Server, String) {
@@ -245,6 +254,20 @@ mod tests {
             sent.body,
             json!({ "model": "tts-kokoro", "voice": "bm_george", "input": "Hello.", "response_format": "wav" })
         );
+    }
+
+    #[test]
+    fn a_style_is_sent_as_the_prompt() {
+        let styled = Voice {
+            style: Some("Bright and warm.".into()),
+            ..narrator()
+        };
+        assert_eq!(sent_body(&styled)["prompt"], "Bright and warm.");
+    }
+
+    #[test]
+    fn no_style_sends_no_prompt() {
+        assert_eq!(sent_body(&narrator()).get("prompt"), None);
     }
 
     #[test]
