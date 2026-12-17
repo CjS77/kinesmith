@@ -1,0 +1,8 @@
+{"kinesmith": 1, "title": "Planning the walk", "started": "2026-12-12T18:00:00Z", "actors": {"ana": {"name": "Ana"}, "bo": {"name": "Bo"}}, "conversations": {"walk": {"title": "Bo"}}}
+{"t": 0.0, "kind": "marker", "id": "plan", "label": "Planning the walk"}
+{"t": 0.4, "kind": "message", "id": "plan.ask", "actor": "ana", "text": "Are we still on for Saturday?"}
+{"t": 1260.0, "kind": "typing", "actor": "bo", "on": true}
+{"t": 1264.5, "kind": "typing", "actor": "bo", "on": false}
+{"t": 1264.6, "kind": "message", "id": "plan.yes", "actor": "bo", "text": "Sorry, I was out! Yes, here's the plan."}
+{"t": 1264.6, "kind": "file", "id": "plan.route", "actor": "bo", "path": "assets/route.pdf", "mime": "application/pdf", "name": "Saturday.pdf", "attached_to": "plan.yes"}
+{"t": 1290.0, "kind": "message", "id": "plan.thanks", "actor": "ana", "text": "Lunch at the **lighthouse**, perfect."}

@@ -1,0 +1,28 @@
+kinesmith = 1
+chronicle = "walk.chronicle.jsonl"
+layout = "16:9"
+
+[pace]
+idle_limit_s = 2.0
+
+[[scene]]
+kind = "card"
+text = "Planning Saturday's walk"
+seconds = 3
+chapter = "Introduction"
+transition_in = { kind = "fade", duration_s = 0.5 }
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "plan"
+to = "plan.thanks"
+chapter = "The plan"
+thumbnail_s = 7.0
+
+[[scene]]
+kind = "card"
+text = "Real chat: {duration}. Shown in {length}."
+seconds = 3
+chapter = "The end"
+transition_out = { kind = "fade", duration_s = 1.0 }
