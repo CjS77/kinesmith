@@ -1,0 +1,2 @@
+{"t": 312.5, "kind": "message", "id": "part-2.slip", "actor": "owner", "conversation": "hq", "text": "Charlie's PIN is 4471"}
+{"t": 315.0, "kind": "redaction", "redacts": "part-2.slip"}

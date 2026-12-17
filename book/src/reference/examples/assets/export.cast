@@ -1,0 +1,3 @@
+{"version": 2, "width": 80, "height": 24}
+[0.3, "o", "$ sales export --week 50 > sales.csv\r\n"]
+[1.8, "o", "7 rows written\r\n$ "]

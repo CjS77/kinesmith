@@ -1,0 +1,1 @@
+{"t": 7.4, "kind": "tool_call", "actor": "naomi", "conversation": "hq", "tool": "sales.query", "summary": "read 412 sales from 7 to 13 December", "ok": true, "duration_s": 3.4}
