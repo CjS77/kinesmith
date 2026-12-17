@@ -27,6 +27,10 @@ const WEBM_VIDEO: &str = "-c:v libsvtav1 -crf 32 -preset 6 -pix_fmt yuv420p -r 3
 /// Opus at 48 kHz and 128 kb/s.
 const WEBM_AUDIO: &str = "-c:a libopus -ar 48000 -b:a 128k";
 
+/// Keeps the WebM muxer from writing a random segment UID and the time of writing, so that two encodes of the same frames and
+/// narration are the same, byte for byte.
+const WEBM_BITEXACT: &str = "-fflags +bitexact";
+
 /// H.264 High at CRF 20, 4:2:0 at 30 fps, with its index at the front so it starts playing before it has fully downloaded.
 const MP4_VIDEO: &str = "-c:v libx264 -profile:v high -crf 20 -pix_fmt yuv420p -r 30 -movflags +faststart";
 
@@ -36,20 +40,22 @@ const MP4_AUDIO: &str = "-c:a aac -ar 48000 -b:a 160k";
 /// Encodes the web WebM to `out` from the frames in `frames` (`<n:06>.png`, 30 to a second) and the narration in the WAV file
 /// `narration`.
 pub fn encode_webm(frames: &Path, narration: &Path, out: &Path) -> Result<(), AssemblyError> {
-    run(web_args(frames, narration, [WEBM_VIDEO, WEBM_AUDIO], out)).map(drop)
+    run(web_args(frames, narration, WEBM_VIDEO, &[WEBM_AUDIO, WEBM_BITEXACT], out)).map(drop)
 }
 
 /// Encodes the web MP4 to `out` from the frames in `frames` (`<n:06>.png`, 30 to a second) and the narration in the WAV file
 /// `narration`.
 pub fn encode_mp4(frames: &Path, narration: &Path, out: &Path) -> Result<(), AssemblyError> {
-    run(web_args(frames, narration, [MP4_VIDEO, MP4_AUDIO], out)).map(drop)
+    run(web_args(frames, narration, MP4_VIDEO, &[MP4_AUDIO], out)).map(drop)
 }
 
-/// The ffmpeg arguments that encode a web file with `codecs`, scaled to 1080p and in BT.709.
-fn web_args(frames: &Path, narration: &Path, codecs: [&str; 2], out: &Path) -> Vec<OsString> {
+/// The ffmpeg arguments that encode a web file with the `video` options, then the BT.709 tags, then the options in `rest`, scaled to
+/// 1080p and in BT.709.
+fn web_args(frames: &Path, narration: &Path, video: &str, rest: &[&str], out: &Path) -> Vec<OsString> {
     let filter = ["-vf".to_owned(), format!("{TO_1080P},{TO_BT709}")].map(OsString::from);
-    let codecs = [codecs[0], BT709_TAGS, codecs[1]]
+    let codecs = [video, BT709_TAGS]
         .into_iter()
+        .chain(rest.iter().copied())
         .flat_map(str::split_whitespace)
         .map(OsString::from);
     inputs(frames, narration)
@@ -89,7 +95,8 @@ mod tests {
         let got = web_args(
             Path::new("frames"),
             Path::new("narration.wav"),
-            [WEBM_VIDEO, WEBM_AUDIO],
+            WEBM_VIDEO,
+            &[WEBM_AUDIO, WEBM_BITEXACT],
             Path::new("web.webm"),
         );
         let expected = concat!(
@@ -97,7 +104,7 @@ mod tests {
             "-vf scale=1920:1080:flags=lanczos,scale=out_color_matrix=bt709:out_range=tv ",
             "-c:v libsvtav1 -crf 32 -preset 6 -pix_fmt yuv420p -r 30 ",
             "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv ",
-            "-c:a libopus -ar 48000 -b:a 128k web.webm",
+            "-c:a libopus -ar 48000 -b:a 128k -fflags +bitexact web.webm",
         );
         assert_eq!(got, args(expected));
     }
@@ -107,7 +114,8 @@ mod tests {
         let got = web_args(
             Path::new("frames"),
             Path::new("narration.wav"),
-            [MP4_VIDEO, MP4_AUDIO],
+            MP4_VIDEO,
+            &[MP4_AUDIO],
             Path::new("web.mp4"),
         );
         let expected = concat!(
