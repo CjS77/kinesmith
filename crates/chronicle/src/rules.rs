@@ -1,85 +1,156 @@
-//! The rules of chronicle §1.2 and §1.3 that span lines: time order, unique ids, who and where, and references.
+//! The rules of chronicle §1.2 and §1.3 that span lines: time order, unique ids, who and where, and references. Each looks only
+//! backward, so a [`ChronicleContext`] can apply them one event at a time.
 
 use std::collections::BTreeMap;
 
-use crate::{ChronicleFault, ConversationId, Edit, Event, EventId, EventKind, File, Header, Message, PollAnswer, Redaction};
+use crate::{
+    ChronicleFault, ChronicleTime, ConversationId, Edit, Event, EventId, EventKind, File, Header, Message, PollAnswer, Redaction,
+    asset::{asset_path, check_shape},
+};
 
-/// Applies the rules to the events that parsed, whatever else in the file failed. Time order and unique ids need only the
-/// events; who and where need the header, so they run only when it parsed, after a left-out `conversation` is filled in with
-/// the header's only one. Returns the events and the faults found, in no particular order.
-pub(crate) fn check(header: Option<&Header>, mut events: Vec<(usize, Event)>) -> (Vec<(usize, Event)>, Vec<ChronicleFault>) {
-    if let Some(header) = header {
-        fill_left_out_conversation(header, &mut events);
-    }
-    let header_faults = header.map(|header| who_and_where(header, &events)).unwrap_or_default();
-    let index = id_index(&events);
-    let faults = [
-        time_order(&events),
-        unique_ids(&index, &events),
-        references(&index, &events),
-        header_faults,
-    ]
-    .concat();
-    (events, faults)
+/// What the rules that span lines remember of the lines already read, so that one more event can be checked: the header when
+/// it parsed, the `t` of the line before, and each id with its first line, its kind and, for a poll, its options. It keeps no
+/// events.
+///
+/// Checking and remembering are separate steps: [`faults_in`](Self::faults_in) judges an event and changes nothing, and
+/// [`admit`](Self::admit) remembers it. An event that is checked but never admitted leaves no trace.
+#[derive(Debug)]
+pub struct ChronicleContext {
+    header: Option<Header>,
+    last_t: Option<ChronicleTime>,
+    named: BTreeMap<EventId, Named>,
 }
 
-/// An event that leaves out its conversation belongs to the header's only one, when there is only one.
-fn fill_left_out_conversation(header: &Header, events: &mut [(usize, Event)]) {
-    let Some(only) = only_conversation(header) else {
-        return;
-    };
-    events
+/// What an id names: the line of its first use, that line's kind, and, when it is a poll, the poll's options.
+#[derive(Debug)]
+struct Named {
+    line: usize,
+    kind: &'static str,
+    options: Vec<String>,
+}
+
+impl ChronicleContext {
+    /// The context before the first event, after `header`, or after a header that did not parse. Without a header, `actor` and
+    /// `conversation` are not checked.
+    pub fn after(header: Option<&Header>) -> Self {
+        Self {
+            header: header.cloned(),
+            last_t: None,
+            named: BTreeMap::new(),
+        }
+    }
+
+    /// Every fault in `event` on `line` that can be found without the disk. A left-out `conversation` is read as the header's
+    /// only conversation when it has exactly one.
+    pub fn faults_in(&self, line: usize, event: &Event) -> Vec<ChronicleFault> {
+        let who_and_where = self.header.iter().flat_map(|header| {
+            unknown_actor(header, line, event)
+                .into_iter()
+                .chain(unknown_conversation(header, line, event))
+        });
+        self.out_of_time_order(line, event)
+            .into_iter()
+            .chain(self.reused_id(line, event))
+            .chain(self.bad_reference(line, &event.kind))
+            .chain(who_and_where)
+            .chain(asset_path(event).and_then(|path| check_shape(line, path).err()))
+            .collect()
+    }
+
+    /// Remembers `event` on `line` as the line before the next one. A left-out `conversation` is filled in with the header's
+    /// only conversation, when it has exactly one. An id already in use keeps its first line.
+    pub fn admit(&mut self, line: usize, event: &mut Event) {
+        if let (Some(only), Some(conversation @ None)) = (self.header.as_ref().and_then(only_conversation), event.kind.conversation_mut()) {
+            *conversation = Some(only.clone());
+        }
+        self.last_t = Some(event.t);
+        if let Some(id) = event.kind.id() {
+            self.named.entry(id.clone()).or_insert_with(|| Named::at(line, &event.kind));
+        }
+    }
+
+    /// An event's `t` is never less than the `t` of the line before it.
+    fn out_of_time_order(&self, line: usize, event: &Event) -> Option<ChronicleFault> {
+        let before = self.last_t.filter(|before| event.t < *before)?;
+        Some(ChronicleFault::new(
+            line,
+            format!(
+                "`t` is {}, but the line before is at {before}: lines must be in time order",
+                event.t
+            ),
+        ))
+    }
+
+    /// Each id is used once in the file; a later use is a fault naming the line of the first.
+    fn reused_id(&self, line: usize, event: &Event) -> Option<ChronicleFault> {
+        let id = event.kind.id()?;
+        let first = self.named.get(id)?.line;
+        Some(ChronicleFault::new(
+            line,
+            format!("the id `{}` is already used on line {first}", id.as_str()),
+        ))
+    }
+
+    /// A reference names an earlier line of a kind it may name, and a poll answer's `option` is one of its poll's options. An
+    /// edit naming an earlier edit is refused as the wrong kind: an edit always names the first message.
+    fn bad_reference(&self, line: usize, kind: &EventKind) -> Option<ChronicleFault> {
+        let reference = reference(kind)?;
+        self.named_line(line, &reference)
+            .and_then(|named| unknown_option(line, kind, named))
+            .err()
+    }
+
+    /// What a reference names, or the fault when it names no earlier line, or a line of the wrong kind.
+    fn named_line(&self, line: usize, reference: &Reference) -> Result<&Named, ChronicleFault> {
+        let Reference { field, id, kinds } = reference;
+        let fault = |problem: String| ChronicleFault::new(line, format!("`{field}` `{}` {problem}", id.as_str()));
+        let named = self.named.get(*id).ok_or_else(|| fault("names no line".to_string()))?;
+        if kinds.contains(&named.kind) {
+            Ok(named)
+        } else {
+            Err(fault(format!(
+                "names line {}, whose kind is `{}`, but it must name a {}",
+                named.line,
+                named.kind,
+                either(kinds)
+            )))
+        }
+    }
+}
+
+impl Named {
+    fn at(line: usize, kind: &EventKind) -> Self {
+        let options = match kind {
+            EventKind::Poll(poll) => poll.options().to_vec(),
+            _ => Vec::new(),
+        };
+        Self {
+            line,
+            kind: kind.name(),
+            options,
+        }
+    }
+}
+
+/// Applies the rules to the events that parsed, whatever else in the file failed, checking each event against the ones before
+/// it and then admitting it. Returns the events, with a left-out `conversation` filled in where the header has only one, and
+/// the faults found, in line order.
+pub(crate) fn check(header: Option<&Header>, mut events: Vec<(usize, Event)>) -> (Vec<(usize, Event)>, Vec<ChronicleFault>) {
+    let mut context = ChronicleContext::after(header);
+    let faults = events
         .iter_mut()
-        .filter_map(|(_, event)| event.kind.conversation_mut())
-        .filter(|conversation| conversation.is_none())
-        .for_each(|conversation| *conversation = Some(only.clone()));
+        .flat_map(|(line, event)| {
+            let faults = context.faults_in(*line, event);
+            context.admit(*line, event);
+            faults
+        })
+        .collect();
+    (events, faults)
 }
 
 fn only_conversation(header: &Header) -> Option<&ConversationId> {
     let conversations = header.conversations();
     conversations.keys().next().filter(|_| conversations.len() == 1)
-}
-
-/// An event's `t` is never less than the `t` of the line before it.
-fn time_order(events: &[(usize, Event)]) -> Vec<ChronicleFault> {
-    events
-        .windows(2)
-        .filter_map(|pair| match pair {
-            [(_, before), (line, event)] if event.t < before.t => Some(ChronicleFault::new(
-                *line,
-                format!(
-                    "`t` is {}, but the line before is at {}: lines must be in time order",
-                    event.t, before.t
-                ),
-            )),
-            _ => None,
-        })
-        .collect()
-}
-
-/// Each id's first use, with its line. A later use of the same id is a fault of its own and is not in the index.
-type IdIndex<'a> = BTreeMap<&'a EventId, &'a (usize, Event)>;
-
-fn id_index(events: &[(usize, Event)]) -> IdIndex<'_> {
-    events
-        .iter()
-        .rev()
-        .filter_map(|entry| entry.1.kind.id().map(|id| (id, entry)))
-        .collect()
-}
-
-/// Each id is used once in the file; every later use is a fault naming the line of the first.
-fn unique_ids(index: &IdIndex, events: &[(usize, Event)]) -> Vec<ChronicleFault> {
-    ids(events)
-        .filter_map(|(line, id)| {
-            let first = index[id].0;
-            (first != line).then(|| ChronicleFault::new(line, format!("the id `{}` is already used on line {first}", id.as_str())))
-        })
-        .collect()
-}
-
-fn ids(events: &[(usize, Event)]) -> impl Iterator<Item = (usize, &EventId)> {
-    events.iter().filter_map(|(line, event)| event.kind.id().map(|id| (*line, id)))
 }
 
 /// A reference on a line: the field it is in, the id it names, and the kinds of line it may name.
@@ -104,38 +175,6 @@ fn reference(kind: &EventKind) -> Option<Reference<'_>> {
     Some(Reference { field, id, kinds })
 }
 
-/// Each reference names an earlier line of a kind it may name, and a poll answer's `option` is one of its poll's options.
-/// An edit naming an earlier edit is refused as the wrong kind: an edit always names the first message.
-fn references(index: &IdIndex, events: &[(usize, Event)]) -> Vec<ChronicleFault> {
-    events
-        .iter()
-        .filter_map(|(line, event)| {
-            let reference = reference(&event.kind)?;
-            named_event(index, *line, &reference)
-                .and_then(|named| unknown_option(*line, &event.kind, named))
-                .err()
-        })
-        .collect()
-}
-
-/// The event a reference names, or the fault when it names no line, a line that is not earlier, or a line of the wrong kind.
-fn named_event<'a>(index: &IdIndex<'a>, line: usize, reference: &Reference) -> Result<&'a Event, ChronicleFault> {
-    let Reference { field, id, kinds } = reference;
-    let fault = |problem: String| ChronicleFault::new(line, format!("`{field}` `{}` {problem}", id.as_str()));
-    let (named_line, named) = index.get(id).ok_or_else(|| fault("names no line".to_string()))?;
-    let kind = named.kind.name();
-    if *named_line >= line {
-        Err(fault(format!("names line {named_line}, but a reference must name an earlier line")))
-    } else if !kinds.contains(&kind) {
-        Err(fault(format!(
-            "names line {named_line}, whose kind is `{kind}`, but it must name a {}",
-            either(kinds)
-        )))
-    } else {
-        Ok(named)
-    }
-}
-
 /// Lists kinds the way a sentence does: `a`, `b` or `c`.
 fn either(kinds: &[&str]) -> String {
     let quoted: Vec<_> = kinds.iter().map(|kind| format!("`{kind}`")).collect();
@@ -147,26 +186,18 @@ fn either(kinds: &[&str]) -> String {
 }
 
 /// A poll answer's `option` is one of its poll's options, word for word.
-fn unknown_option(line: usize, kind: &EventKind, named: &Event) -> Result<(), ChronicleFault> {
-    match (kind, &named.kind) {
-        (EventKind::PollAnswer(answer), EventKind::Poll(poll)) if !poll.options().contains(&answer.option) => Err(ChronicleFault::new(
+fn unknown_option(line: usize, kind: &EventKind, named: &Named) -> Result<(), ChronicleFault> {
+    match kind {
+        EventKind::PollAnswer(answer) if !named.options.contains(&answer.option) => Err(ChronicleFault::new(
             line,
-            format!("`option` `{}` is not one of poll `{}`'s options", answer.option, poll.id().as_str()),
+            format!(
+                "`option` `{}` is not one of poll `{}`'s options",
+                answer.option,
+                answer.poll.as_str()
+            ),
         )),
         _ => Ok(()),
     }
-}
-
-/// `actor` names an actor in the header, and `conversation` names a conversation in the header.
-fn who_and_where(header: &Header, events: &[(usize, Event)]) -> Vec<ChronicleFault> {
-    events
-        .iter()
-        .flat_map(|(line, event)| {
-            unknown_actor(header, *line, event)
-                .into_iter()
-                .chain(unknown_conversation(header, *line, event))
-        })
-        .collect()
 }
 
 fn unknown_actor(header: &Header, line: usize, event: &Event) -> Option<ChronicleFault> {
@@ -175,7 +206,7 @@ fn unknown_actor(header: &Header, line: usize, event: &Event) -> Option<Chronicl
         .then(|| ChronicleFault::new(line, format!("`actor` `{}` is not one of the header's actors", actor.as_str())))
 }
 
-/// A conversation not in the header, or one left out when the header has more than one to choose from.
+/// A conversation not in the header, or one left out when the header does not have exactly one to fill it with.
 fn unknown_conversation(header: &Header, line: usize, event: &Event) -> Option<ChronicleFault> {
     let conversations = header.conversations();
     match event.kind.conversation()? {
@@ -187,6 +218,7 @@ fn unknown_conversation(header: &Header, line: usize, event: &Event) -> Option<C
                 conversation.as_str()
             ),
         )),
+        None if conversations.len() == 1 => None,
         None => Some(ChronicleFault::new(
             line,
             format!(
@@ -375,12 +407,14 @@ mod tests {
     fn refuses_each_reference_that_names_a_later_line() {
         REFERRING.iter().for_each(|(field, referring, kind)| {
             let faults = faults(ONE_CONVERSATION, &[MARKER, &referring.replace("ID", "x"), &named(kind)]);
-            assert_one_fault(
-                &faults,
-                3,
-                &format!("`{field}` `x` names line 4, but a reference must name an earlier line"),
-            );
+            assert_one_fault(&faults, 3, &format!("`{field}` `x` names no line"));
         });
+    }
+
+    #[test]
+    fn refuses_a_reference_that_names_its_own_line() {
+        let own = r#"{"t": 1, "kind": "message", "id": "x", "actor": "ana", "text": "Hi", "reply_to": "x"}"#;
+        assert_one_fault(&faults(ONE_CONVERSATION, &[MARKER, own]), 3, "`reply_to` `x` names no line");
     }
 
     #[test]
@@ -434,5 +468,69 @@ mod tests {
     fn refuses_a_poll_answer_with_an_option_its_poll_does_not_have() {
         let faults = faults(ONE_CONVERSATION, &[MARKER, POLL, &ANSWER.replace("Yes", "yes")]);
         assert_one_fault(&faults, 4, "`option` `yes` is not one of poll `p1`'s options");
+    }
+
+    fn header(text: &str) -> Header {
+        Header::parse(&text.replace('\n', "")).unwrap()
+    }
+
+    fn event(line: usize, text: &str) -> Event {
+        Event::parse(line, text).unwrap()
+    }
+
+    /// A context that has admitted `lines`, numbered from line 2.
+    fn admitted(header: &Header, lines: &[&str]) -> ChronicleContext {
+        let mut context = ChronicleContext::after(Some(header));
+        events(lines).iter_mut().for_each(|(line, event)| context.admit(*line, event));
+        context
+    }
+
+    #[test]
+    fn an_event_checked_but_not_admitted_leaves_no_trace() {
+        let header = header(ONE_CONVERSATION);
+        let context = admitted(&header, &[MARKER]);
+        let late = MESSAGE.replace(r#""t": 1"#, r#""t": 9"#).replacen('{', r#"{"id": "m1", "#, 1);
+        assert!(context.faults_in(3, &event(3, &late)).is_empty());
+        let reuses_the_id = MESSAGE.replacen('{', r#"{"id": "m1", "#, 1);
+        assert!(context.faults_in(3, &event(3, &reuses_the_id)).is_empty());
+    }
+
+    #[test]
+    fn judges_time_order_against_the_last_admitted_event() {
+        let context = admitted(&header(ONE_CONVERSATION), &[&MESSAGE.replace(r#""t": 1"#, r#""t": 5"#)]);
+        let faults = context.faults_in(3, &event(3, MESSAGE));
+        assert_one_fault(&faults, 3, "`t` is 1, but the line before is at 5");
+    }
+
+    #[test]
+    fn a_left_out_conversation_is_accepted_with_one_conversation_and_filled_in_on_admit() {
+        let mut context = ChronicleContext::after(Some(&header(ONE_CONVERSATION)));
+        let mut message = event(2, MESSAGE);
+        assert!(context.faults_in(2, &message).is_empty());
+        context.admit(2, &mut message);
+        let conversation = message.kind.conversation().and_then(Option::as_ref).map(ConversationId::as_str);
+        assert_eq!(conversation, Some("hq"));
+    }
+
+    #[test]
+    fn a_left_out_conversation_is_refused_with_two_conversations() {
+        let context = ChronicleContext::after(Some(&header(&two_conversations())));
+        let faults = context.faults_in(2, &event(2, MESSAGE));
+        assert_one_fault(&faults, 2, "`conversation` is left out, but the header has 2 conversations");
+    }
+
+    #[test]
+    fn checks_a_poll_answer_against_an_admitted_polls_options() {
+        let context = admitted(&header(ONE_CONVERSATION), &[MARKER, POLL]);
+        assert!(context.faults_in(4, &event(4, ANSWER)).is_empty());
+        let faults = context.faults_in(4, &event(4, &ANSWER.replace("Yes", "Maybe")));
+        assert_one_fault(&faults, 4, "`option` `Maybe` is not one of poll `p1`'s options");
+    }
+
+    #[test]
+    fn reports_a_badly_shaped_asset_path() {
+        let file = r#"{"t": 1, "kind": "file", "actor": "ana", "path": "/tmp/a.pdf", "mime": "application/pdf"}"#;
+        let faults = ChronicleContext::after(None).faults_in(2, &event(2, file));
+        assert_one_fault(&faults, 2, "the path \"/tmp/a.pdf\" must be relative, inside assets/");
     }
 }

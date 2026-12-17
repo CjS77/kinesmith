@@ -15,3 +15,4 @@ pub use event::{Edit, Event, EventKind, File, Marker, Message, Poll, PollAnswer,
 pub use fault::ChronicleFault;
 pub use header::{Actor, Conversation, Header};
 pub use ids::{ActorId, ConversationId, EventId};
+pub use rules::ChronicleContext;

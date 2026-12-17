@@ -107,13 +107,14 @@ fn parse_event(line: usize, text: &str) -> Result<(usize, Event), ChronicleFault
     parse_line(line, text, |t| Event::parse(line, t)).map(|event| (line, event))
 }
 
-/// Refuses every event whose asset path breaks the shape rule or names no file in `folder`. A path that breaks the shape rule
-/// is never looked up on disk.
+/// Refuses every event whose well-shaped asset path names no file in `folder`. A path that breaks the shape rule is a fault the
+/// rules already report, and is never looked up on disk.
 fn asset_faults(events: &[(usize, Event)], folder: &Path) -> Vec<ChronicleFault> {
     events
         .iter()
         .filter_map(|(line, event)| asset_path(event).map(|path| (*line, path)))
-        .filter_map(|(line, path)| check_shape(line, path).and_then(|()| check_exists(line, folder, path)).err())
+        .filter(|(line, path)| check_shape(*line, path).is_ok())
+        .filter_map(|(line, path)| check_exists(line, folder, path).err())
         .collect()
 }
 
