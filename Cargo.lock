@@ -668,6 +668,7 @@ dependencies = [
  "ed25519-dalek",
  "jiff",
  "serde",
+ "serde_json",
  "toml",
 ]
 
