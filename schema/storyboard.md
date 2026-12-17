@@ -6,7 +6,7 @@
 | **Builds on** | `kinesmith-spec.md` §3 and §4, which sketch the two formats. This file is the detail |
 | **Version**   | version 1: `kinesmith = 1` in the storyboard                                         |
 
-`<cut>.storyboard.toml`.
+`<print>.storyboard.toml`.
 
 Every path a storyboard names, like `chronicle`, is relative to the storyboard file.
 

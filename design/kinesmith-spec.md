@@ -95,7 +95,7 @@ Every field is in [the chronicle schema](../schema/chronicle.md).
 
 ## 4. Storyboards
 
-`<cut>.storyboard.toml`. A storyboard names its chronicle, its layout and its scenes, in
+`<print>.storyboard.toml`. A storyboard names its chronicle, its layout and its scenes, in
 order.
 
 ```toml
