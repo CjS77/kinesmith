@@ -1,9 +1,10 @@
 //! The player opened in the installed headless Chrome, with fixture pages standing in for the real player.
 
-use std::{io::Cursor, thread};
+use std::{env, fs, io::Cursor, process, thread};
 
 use kinesmith_frame_stepper::{FrameStepperError, Player};
 use kinesmith_running_order::VideoTime;
+use kinesmith_storyboard::transition::Length;
 use tiny_http::{Header, Response, Server};
 
 /// A fake player whose `draw(t)` paints the whole stage rgb(20t, 120, 200).
@@ -72,4 +73,25 @@ fn a_player_whose_ready_rejects_gives_a_page_error_with_its_message() {
             message: "Error: the running order is missing".to_owned()
         }
     );
+}
+
+#[test]
+fn a_print_of_a_tenth_of_a_second_is_written_as_three_numbered_pngs() {
+    let folder = env::temp_dir().join(format!("kinesmith-frame-stepper-test-{}", process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let mut reported = Vec::new();
+    let mut player = Player::open(&serve(COLOUR_FROM_T)).unwrap();
+    player
+        .write_frames(Length::try_from(0.1).unwrap(), None, &folder, |done, total| {
+            reported.push((done, total))
+        })
+        .unwrap();
+    let mut written: Vec<String> = fs::read_dir(&folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    written.sort();
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(written, ["000000.png", "000001.png", "000002.png"]);
+    assert_eq!(reported, [(1, 3), (2, 3), (3, 3)]);
 }

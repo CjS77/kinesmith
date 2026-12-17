@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 data-encoding.workspace = true
 kinesmith-running-order = { path = "../running-order" }
+kinesmith-storyboard = { path = "../storyboard" }
 serde_json.workspace = true
 tungstenite.workspace = true
 

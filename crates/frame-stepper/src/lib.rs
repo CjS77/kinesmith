@@ -6,11 +6,19 @@
 mod chrome;
 mod devtools;
 mod error;
+mod numbering;
+
+use std::{fs, ops::Range, path::Path};
 
 use kinesmith_running_order::VideoTime;
+use kinesmith_storyboard::transition::Length;
 
 pub use crate::error::FrameStepperError;
-use crate::{chrome::Chrome, devtools::Tab};
+use crate::{
+    chrome::Chrome,
+    devtools::Tab,
+    numbering::{frame_time, frames_in},
+};
 
 /// Waits for the page to load, then for the player's `ready`. The player's script runs before the load event, so `window.kinesmith`
 /// exists by then.
@@ -43,6 +51,34 @@ impl Player {
         self.tab
             .await_script(&format!("window.kinesmith.draw({}).then(() => {{}})", t.seconds()))?;
         self.tab.capture_png().map(|png| Frame { png })
+    }
+
+    /// Writes each frame of a print `length` long whose video time falls in `span`, `[from, to)`, or every frame when there is no
+    /// span. Frame `n` goes to `<folder>/<n:06>.png`, counted from the print's start, so a span's files have the names the same frames
+    /// have in the whole print. After each frame, `progress` is told how many are done and how many there are in all.
+    pub fn write_frames(
+        &mut self,
+        length: Length,
+        span: Option<Range<VideoTime>>,
+        folder: &Path,
+        mut progress: impl FnMut(u64, u64),
+    ) -> Result<(), FrameStepperError> {
+        let frames = frames_in(length, span);
+        let total = frames.end - frames.start;
+        frames.zip(1..).try_for_each(|(n, done)| {
+            self.write_frame(n, folder)?;
+            progress(done, total);
+            Ok(())
+        })
+    }
+
+    fn write_frame(&mut self, n: u64, folder: &Path) -> Result<(), FrameStepperError> {
+        let frame = self.frame_at(frame_time(n))?;
+        let path = folder.join(format!("{n:06}.png"));
+        fs::write(&path, frame.png()).map_err(|e| FrameStepperError::WriteFailed {
+            path: path.display().to_string(),
+            reason: e.to_string(),
+        })
     }
 }
 

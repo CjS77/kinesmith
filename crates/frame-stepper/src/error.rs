@@ -12,6 +12,8 @@ pub enum FrameStepperError {
     ChromeFailed { reason: String },
     /// The player's page couldn't be opened, or its `ready` or `draw` rejected or threw. `message` is the page's own.
     PageError { message: String },
+    /// A frame's PNG couldn't be written to `path`.
+    WriteFailed { path: String, reason: String },
 }
 
 impl fmt::Display for FrameStepperError {
@@ -20,6 +22,7 @@ impl fmt::Display for FrameStepperError {
             Self::ChromeNotFound { tried } => write!(f, "can't find Chrome: none of {} is on PATH", tried.join(", ")),
             Self::ChromeFailed { reason } => write!(f, "Chrome failed: {reason}"),
             Self::PageError { message } => write!(f, "the player reported an error: {message}"),
+            Self::WriteFailed { path, reason } => write!(f, "can't write the frame {path}: {reason}"),
         }
     }
 }
