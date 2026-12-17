@@ -56,6 +56,10 @@
     --searchresults-li-bg: var(--ks-chalk);
     --search-mark-bg: var(--ks-marquee-wash);
 
+    --theme-popup-bg: var(--ks-card);
+    --theme-popup-border: var(--ks-rule);
+    --theme-hover: var(--ks-chalk);
+
     --footnote-highlight: var(--ks-marquee-deep);
     --overlay-bg: rgb(14 12 10 / 0.35);
     --color-scheme: light;
@@ -98,6 +102,10 @@
     --searchresults-li-bg: var(--ks-aisle);
     --search-mark-bg: var(--ks-marquee-dusk);
 
+    --theme-popup-bg: var(--ks-house);
+    --theme-popup-border: var(--ks-seam);
+    --theme-hover: var(--ks-aisle);
+
     --footnote-highlight: var(--ks-marquee);
     --overlay-bg: rgb(0 0 0 / 0.5);
     --color-scheme: dark;
@@ -117,6 +125,12 @@ html {
 }
 ::selection { background: color-mix(in srgb, var(--ks-marquee) 35%, transparent); }
 :focus-visible { outline: 2px solid var(--links); outline-offset: 3px; border-radius: 2px; }
+/* These surfaces are dark in both themes, where light mode's marquee-deep would not show. */
+#mdbook-menu-bar :focus-visible,
+.theme-popup :focus-visible,
+pre:not(.mermaid) :focus-visible { outline-color: var(--ks-marquee); }
+/* mdBook leaves the text colour of search hits to the browser, which paints it black. */
+mark { color: var(--fg); }
 
 .content main { line-height: 1.65; }
 
@@ -132,7 +146,7 @@ html {
 .content h1 code, .content h2 code { text-transform: none; letter-spacing: 0; }
 .content h1 { font-size: 4rem; margin-block: 1.1em 0.8em; }
 /* the page title ends on a short marquee rule, like the bar under a title card */
-.content main > h1:first-of-type::after {
+.content main > h1::after {
     content: "";
     display: block;
     width: 48px;
@@ -142,8 +156,9 @@ html {
 }
 .content h2 { font-size: 2.6rem; margin-block-start: 1.8em; }
 
-/* Numbered reels: each section of a page is a reel, counted 01, 02, ... */
-.content main { counter-reset: reel; }
+/* Numbered reels: each section of a page is a reel, counted 01, 02, ... Each page has one h1, and print.html puts
+   every chapter in one main, so the count restarts at each h1 as well. */
+.content main, .content main > h1 { counter-reset: reel; }
 .content main > h2::before {
     counter-increment: reel;
     content: counter(reel, decimal-leading-zero);
@@ -242,6 +257,9 @@ html {
     padding: 0.1em 0.35em;
     border-radius: var(--ks-radius);
 }
+/* mdBook links have no resting underline, so linked code keeps the link colour. Heading anchors are links too, and
+   keep the heading's. */
+.content a:not(.header) code { color: var(--links); }
 pre:not(.mermaid) {
     background: var(--ks-house);
     border: 1px solid var(--ks-seam);
@@ -256,16 +274,53 @@ pre:not(.mermaid) > code.hljs {
     line-height: 1.7;
     padding: 1.4rem 1.6rem;
 }
-pre .hljs-comment, pre .hljs-quote { color: var(--ks-ash); }
-pre .hljs-keyword, pre .hljs-selector-tag, pre .hljs-attr, pre .hljs-attribute,
-pre .hljs-name, pre .hljs-tag, pre .hljs-section, pre .hljs-built_in { color: var(--ks-marquee); }
-pre .hljs-string, pre .hljs-symbol, pre .hljs-bullet, pre .hljs-addition { color: var(--ks-gel-green); }
-pre .hljs-number, pre .hljs-literal, pre .hljs-type, pre .hljs-meta { color: var(--ks-gel-rose); }
-pre .hljs-title, pre .hljs-variable, pre .hljs-template-variable, pre .hljs-params,
-pre .hljs-link, pre .hljs-regexp { color: var(--ks-gel-blue); }
-pre .hljs-deletion { color: var(--ks-gel-rose); background: none; }
-pre .hljs-addition { background: none; }
-pre .buttons button { color: var(--ks-ash); }
+/* mdBook loads highlight.css (light) or tomorrow-night.css (dark) for every page; both are written for other grounds.
+   Scoped under code.hljs, these rules outrank their compound selectors, and any class not mapped here stays silver. */
+pre:not(.mermaid) code.hljs [class*="hljs-"] { color: var(--ks-silver); }
+pre:not(.mermaid) code.hljs .hljs-comment,
+pre:not(.mermaid) code.hljs .hljs-quote { color: var(--ks-ash); }
+pre:not(.mermaid) code.hljs .hljs-keyword,
+pre:not(.mermaid) code.hljs .hljs-selector-tag,
+pre:not(.mermaid) code.hljs .hljs-attr,
+pre:not(.mermaid) code.hljs .hljs-attribute,
+pre:not(.mermaid) code.hljs .hljs-name,
+pre:not(.mermaid) code.hljs .hljs-tag,
+pre:not(.mermaid) code.hljs .hljs-section,
+pre:not(.mermaid) code.hljs .hljs-built_in,
+pre:not(.mermaid) code.hljs .hljs-builtin-name { color: var(--ks-marquee); }
+pre:not(.mermaid) code.hljs .hljs-string,
+pre:not(.mermaid) code.hljs .hljs-symbol,
+pre:not(.mermaid) code.hljs .hljs-bullet,
+pre:not(.mermaid) code.hljs .hljs-value,
+pre:not(.mermaid) code.hljs .hljs-addition { color: var(--ks-gel-green); background: none; }
+pre:not(.mermaid) code.hljs .hljs-number,
+pre:not(.mermaid) code.hljs .hljs-literal,
+pre:not(.mermaid) code.hljs .hljs-type,
+pre:not(.mermaid) code.hljs .hljs-meta,
+pre:not(.mermaid) code.hljs .hljs-constant,
+pre:not(.mermaid) code.hljs .hljs-preprocessor,
+pre:not(.mermaid) code.hljs .hljs-pragma { color: var(--ks-gel-rose); }
+pre:not(.mermaid) code.hljs .hljs-title,
+pre:not(.mermaid) code.hljs .hljs-variable,
+pre:not(.mermaid) code.hljs .hljs-template-variable,
+pre:not(.mermaid) code.hljs .hljs-params,
+pre:not(.mermaid) code.hljs .hljs-link,
+pre:not(.mermaid) code.hljs .hljs-regexp,
+pre:not(.mermaid) code.hljs .hljs-selector-id,
+pre:not(.mermaid) code.hljs .hljs-selector-class { color: var(--ks-gel-blue); }
+pre:not(.mermaid) code.hljs .hljs-deletion { color: var(--ks-gel-rose); background: none; }
+
+/* mdBook paints the copy button from the page's popup colours; the code panel is dark in both themes. */
+pre:not(.mermaid) .buttons button {
+    background-color: var(--ks-house);
+    border-color: var(--ks-seam);
+    color: var(--ks-ash);
+}
+pre:not(.mermaid) .buttons button:hover {
+    background-color: var(--ks-aisle);
+    border-color: var(--ks-ash);
+    color: var(--ks-silver);
+}
 
 /* ---- Tables, quotes, search ---------------------------------------------- */
 .content table { margin: 1.6em 0; font-size: 0.95em; }

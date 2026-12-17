@@ -4,16 +4,26 @@
 // onto these two.
 
 (() => {
+    const image = (className, file, width) => {
+        const img = document.createElement('img');
+        img.className = className;
+        img.src = `${path_to_root}assets/${file}`;
+        img.alt = '';
+        img.width = width;
+        img.height = 26;
+        return img;
+    };
+
     const brandLink = () => {
         const link = document.createElement('a');
         link.className = 'ksb-brand';
         link.href = `${path_to_root}../`;
         link.title = 'kinesmith home';
         link.setAttribute('aria-label', 'kinesmith home');
-        link.innerHTML = `
-            <img class="ksb-lockup" src="${path_to_root}assets/lockup-dark.svg" alt="" width="133" height="26">
-            <img class="ksb-mark" src="${path_to_root}assets/mark.svg" alt="" width="26" height="26">
-            <span class="ksb-section">Manual</span>`;
+        const section = document.createElement('span');
+        section.className = 'ksb-section';
+        section.textContent = 'Manual';
+        link.append(image('ksb-lockup', 'lockup-dark.svg', 133), image('ksb-mark', 'mark.svg', 26), section);
         // The menu title scrolls the page to the top on click; the link should navigate instead.
         link.addEventListener('click', (event) => event.stopPropagation());
         return link;
