@@ -11,8 +11,10 @@ use clap::{Parser, Subcommand};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
 use kinesmith_running_order::VideoTime;
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, StoryboardFault};
+use narration::{Missing, clip_lengths};
 use site::{PagePictures, Site};
 
+mod narration;
 mod render;
 mod site;
 
@@ -53,7 +55,7 @@ fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Check { path } => check(&path),
         Command::Preview { storyboard } => preview(&storyboard),
-        Command::Render { storyboard, from, to } => match checked_site(&storyboard) {
+        Command::Render { storyboard, from, to } => match checked_site(&storyboard, Missing::Speak) {
             Ok(site) => render::render(&storyboard, site, from, to),
             Err(code) => code,
         },
@@ -89,9 +91,10 @@ fn check_storyboard(path: &Path) -> ExitCode {
     }
 }
 
-/// Checks the storyboard as `check` does, makes its page pictures, then serves it in the player until the process is stopped.
+/// Checks the storyboard as `check` does, makes its page pictures, then serves it in the player until the process is stopped. A clip
+/// that isn't in the clip store is timed by the stand-in estimate.
 fn preview(path: &Path) -> ExitCode {
-    let site = match checked_site(path) {
+    let site = match checked_site(path, Missing::Estimate) {
         Ok(site) => site,
         Err(code) => return code,
     };
@@ -111,15 +114,26 @@ fn preview(path: &Path) -> ExitCode {
     }
 }
 
-/// Checks the storyboard as `check` does, makes its page pictures and builds the site that serves them, giving the exit code when any
-/// step fails.
-fn checked_site(path: &Path) -> Result<Site, ExitCode> {
+/// Checks the storyboard as `check` does, measures its clips, doing as `missing` says for any not in the clip store, makes its page
+/// pictures and builds the site that serves them, giving the exit code when any step fails.
+fn checked_site(path: &Path, missing: Missing) -> Result<Site, ExitCode> {
     let (storyboard, chronicle, files) = load_checked_storyboard(path)?;
+    let clips = clip_lengths(&storyboard, missing).map_err(|e| {
+        eprintln!("{}: {e}", path.display());
+        ExitCode::from(2)
+    })?;
+    match missing {
+        Missing::Speak => println!("{}", clips.spoken_summary()),
+        Missing::Estimate if clips.estimated() > 0 => {
+            eprintln!("narration: {} timed by the stand-in estimate", clips.estimated())
+        }
+        Missing::Estimate => {}
+    }
     let page_pictures = PagePictures::make(&storyboard, &files).map_err(|e| {
         eprintln!("{}: {e}", path.display());
         ExitCode::from(2)
     })?;
-    Site::build(&storyboard, &chronicle, &files, page_pictures).map_err(|faults| {
+    Site::build(&storyboard, &chronicle, &files, &clips.lengths(), page_pictures).map_err(|faults| {
         faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
         ExitCode::from(1)
     })

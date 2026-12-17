@@ -14,7 +14,6 @@ use std::{
 use kinesmith_chronicle::Chronicle;
 use kinesmith_page_pictures::{make_page_pictures, page_picture_path};
 use kinesmith_running_order::{Length, RunningOrder, RunningOrderFault};
-use kinesmith_speech::estimated_clip_length;
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, scene::SceneKind, shown_pages, storyboard_json};
 use tiny_http::{Header, Request, Response, Server};
 
@@ -41,8 +40,8 @@ enum Body {
 }
 
 impl Site {
-    /// Builds the documents for a checked storyboard and the `files` it names: the running order from each narrated scene's stand-in clip
-    /// length, and the storyboard JSON. The site serves `page_pictures` beside them.
+    /// Builds the documents for a checked storyboard and the `files` it names: the running order from each scene's clip length in `clips`,
+    /// and the storyboard JSON. The site serves `page_pictures` beside them.
     ///
     /// # Errors
     /// The running order's faults.
@@ -50,14 +49,10 @@ impl Site {
         storyboard: &Storyboard,
         chronicle: &Chronicle,
         files: &FilesOnDisk,
+        clips: &[Option<Length>],
         page_pictures: PagePictures,
     ) -> Result<Self, Vec<RunningOrderFault>> {
-        let clips: Vec<_> = storyboard
-            .scenes()
-            .iter()
-            .map(|scene| scene.narration.as_ref().map(estimated_clip_length))
-            .collect();
-        let running_order = RunningOrder::new(chronicle, storyboard, &clips)?;
+        let running_order = RunningOrder::new(chronicle, storyboard, clips)?;
         let chronicle_path = storyboard.chronicle().to_path_buf();
         Ok(Self {
             player: PathBuf::from(PLAYER),
