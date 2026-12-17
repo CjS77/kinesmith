@@ -1,0 +1,10 @@
+{"kinesmith": 1, "title": "Booking lunch", "started": "2026-12-16T18:00:00Z", "actors": {"ana": {"name": "Ana"}, "bo": {"name": "Bo", "handle": "bo@example.com"}, "cafe": {"name": "Lighthouse Café", "handle": "bookings@lighthouse.example"}}, "conversations": {"walk": {"title": "Saturday's walk"}, "bo-mail": {"title": "Inbox: bo@example.com"}}}
+{"t": 0.0, "kind": "marker", "id": "ask", "label": "Asking Bo"}
+{"t": 0.5, "kind": "message", "id": "ask.lunch", "actor": "ana", "conversation": "walk", "text": "Can you book lunch at the lighthouse?"}
+{"t": 4.0, "kind": "message", "id": "ask.ok", "actor": "bo", "conversation": "walk", "text": "I'll mail them now."}
+{"t": 10.0, "kind": "marker", "id": "mail", "label": "Mailing the café"}
+{"t": 60.0, "kind": "message", "id": "mail.ask", "actor": "bo", "conversation": "bo-mail", "subject": "Lunch on Saturday", "text": "Hello,\n\nCould we have a table for four on Saturday at 12:30, on the terrace?\n\nBo"}
+{"t": 1260.0, "kind": "message", "id": "mail.reply", "actor": "cafe", "conversation": "bo-mail", "subject": "Re: Lunch on Saturday", "text": "Dear Bo,\n\nYour table for four is booked for **Saturday at 12:30**, on the terrace.\n\nLighthouse Café"}
+{"t": 1300.0, "kind": "marker", "id": "done", "label": "Telling Ana"}
+{"t": 1302.0, "kind": "message", "id": "done.booked", "actor": "bo", "conversation": "walk", "text": "Booked: 12:30, on the terrace."}
+{"t": 1308.0, "kind": "message", "id": "done.thanks", "actor": "ana", "conversation": "walk", "text": "Perfect, thanks!"}

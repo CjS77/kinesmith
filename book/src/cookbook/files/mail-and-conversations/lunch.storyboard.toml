@@ -1,0 +1,34 @@
+kinesmith = 1
+chronicle = "lunch.chronicle.jsonl"
+layout = "16:9"
+
+[pace]
+idle_limit_s = 2.0
+
+[[scene]]
+kind = "chat"
+conversation = "walk"
+viewer = "ana"
+from = "ask"
+to = "ask.ok"
+
+[[scene]]
+kind = "mail"
+conversation = "bo-mail"
+viewer = "bo"
+device = "browser"
+from = "mail"
+to = "mail.reply"
+
+[[scene]]
+kind = "still"
+file = "assets/booking.png"
+label = "The café's booking page"
+seconds = 3
+
+[[scene]]
+kind = "chat"
+conversation = "walk"
+viewer = "ana"
+from = "done"
+to = "done.thanks"
