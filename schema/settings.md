@@ -32,20 +32,24 @@ A field this document doesn't list is refused, with the path of the file it is i
 
 ## 2 `[provider]`
 
+<!-- ANCHOR: provider -->
 | Field     | Type   | Needed | Meaning                                                                                       |
 |-----------|--------|--------|-----------------------------------------------------------------------------------------------|
 | `kind`    | string | no     | The kind of speech provider: `"venice"`, the only kind so far and the default                 |
 | `url`     | string | no     | Where the provider's API is. For `venice`, `"https://api.venice.ai/api/v1"` if left out       |
 | `socket`  | path   | no     | A Unix socket to reach `url` through, such as a proxy that adds the key                       |
 | `key_env` | string | no     | The name of an environment variable whose value is sent as the bearer key. None if left out   |
+<!-- ANCHOR_END: provider -->
 
 ## 3 `[voices.<name>]`
 
 One table per voice, named by what a storyboard's `voice` says.
 
+<!-- ANCHOR: voice -->
 | Field   | Type   | Needed | Meaning                                                      |
 |---------|--------|--------|--------------------------------------------------------------|
 | `model` | string | yes    | The provider's speech model, such as `"tts-kokoro"`          |
 | `voice` | string | yes    | The provider's own name for the voice, such as `"bm_george"` |
+<!-- ANCHOR_END: voice -->
 
 A storyboard's `voice` that no `[voices]` table names is an error that lists the settings files looked in.
