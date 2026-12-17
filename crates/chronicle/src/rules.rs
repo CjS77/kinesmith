@@ -69,6 +69,11 @@ impl ChronicleContext {
         }
     }
 
+    /// The `t` of the line before the next one: the last event admitted, if any.
+    pub fn last_t(&self) -> Option<ChronicleTime> {
+        self.last_t
+    }
+
     /// An event's `t` is never less than the `t` of the line before it.
     fn out_of_time_order(&self, line: usize, event: &Event) -> Option<ChronicleFault> {
         let before = self.last_t.filter(|before| event.t < *before)?;

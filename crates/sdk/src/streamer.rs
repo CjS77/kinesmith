@@ -6,9 +6,9 @@ use std::{
 };
 
 use jiff::Timestamp;
-use kinesmith_chronicle::{ChronicleContext, ChronicleFault};
+use kinesmith_chronicle::{ChronicleContext, ChronicleFault, ChronicleTime};
 
-use crate::{Event, Header};
+use crate::{Event, Header, Marker};
 
 /// The line number of the header; events follow it.
 const HEADER_LINE: usize = 1;
@@ -24,6 +24,7 @@ pub struct ChronicleStreamer<W: Write> {
     policy: FaultPolicy,
     clock: ChronicleClock,
     next_line: usize,
+    closed: bool,
 }
 
 /// What the streamer does with a faulty event.
@@ -33,6 +34,11 @@ pub enum FaultPolicy {
     /// treat it in a file.
     #[default]
     Keep,
+    /// Writes a placeholder in its place, a `marker` with id `fault-<line>` and the faults' messages as its `label`, and
+    /// carries on (chronicle §1.5).
+    Replace,
+    /// Writes nothing, returns the event's faults and closes the streamer.
+    Abort,
 }
 
 /// Why the streamer could not write.
@@ -40,6 +46,8 @@ pub enum FaultPolicy {
 pub enum StreamError {
     Io(io::Error),
     Faults(Vec<ChronicleFault>),
+    /// An earlier event was refused under [`FaultPolicy::Abort`]; the streamer writes nothing more.
+    Closed,
 }
 
 /// Chronicle time now: the time from `started` to the moment the streamer started, plus a monotonic clock since then.
@@ -67,7 +75,13 @@ impl<W: Write> ChronicleStreamer<W> {
                 since,
             },
             next_line: HEADER_LINE + 1,
+            closed: false,
         })
+    }
+
+    /// Sets what the streamer does with a faulty event; [`FaultPolicy::Keep`] unless set.
+    pub fn fault_policy(self, policy: FaultPolicy) -> Self {
+        Self { policy, ..self }
     }
 
     /// Writes `event` stamped with the chronicle time now, rounded to milliseconds.
@@ -78,10 +92,19 @@ impl<W: Write> ChronicleStreamer<W> {
 
     /// Writes `event` at the chronicle time `t` the recorder gives, as when replaying a log.
     pub fn add_at(&mut self, t: f64, event: impl Into<Event>) -> Result<(), StreamError> {
+        if self.closed {
+            return Err(StreamError::Closed);
+        }
         let line = event.into().line(t);
-        let _faults = self.check(&line);
+        let (parsed, faults) = self.check(&line);
         match self.policy {
-            FaultPolicy::Keep => Ok(writeln!(self.out, "{line}")?),
+            _ if faults.is_empty() => self.write(&line, parsed),
+            FaultPolicy::Keep => self.write(&line, parsed),
+            FaultPolicy::Replace => self.write_placeholder(t, &faults),
+            FaultPolicy::Abort => {
+                self.closed = true;
+                Err(StreamError::Faults(faults))
+            }
         }
     }
 
@@ -90,18 +113,45 @@ impl<W: Write> ChronicleStreamer<W> {
         self.out.flush()
     }
 
-    /// The faults in `line`, the next line of the file, which is admitted to the chronicle context if it parsed.
-    fn check(&mut self, line: &str) -> Vec<ChronicleFault> {
-        let number = self.next_line;
-        self.next_line += 1;
-        match kinesmith_chronicle::Event::parse(number, line) {
-            Ok(mut event) => {
-                let faults = self.context.faults_in(number, &event);
-                self.context.admit(number, &mut event);
-                faults
+    /// `line` as the next line of the file: the event, if it parsed, and its faults against the chronicle context.
+    fn check(&self, line: &str) -> (Option<kinesmith_chronicle::Event>, Vec<ChronicleFault>) {
+        match kinesmith_chronicle::Event::parse(self.next_line, line) {
+            Ok(event) => {
+                let faults = self.context.faults_in(self.next_line, &event);
+                (Some(event), faults)
             }
-            Err(fault) => vec![fault],
+            Err(fault) => (None, vec![fault]),
         }
+    }
+
+    /// Writes `line` as the next line, admitting `parsed` to the chronicle context.
+    fn write(&mut self, line: &str, parsed: Option<kinesmith_chronicle::Event>) -> Result<(), StreamError> {
+        if let Some(mut event) = parsed {
+            self.context.admit(self.next_line, &mut event);
+        }
+        self.next_line += 1;
+        Ok(writeln!(self.out, "{line}")?)
+    }
+
+    /// Writes the placeholder for an event at `t` refused with `faults`. It is checked and admitted like any event, and written
+    /// even if faulty, as when the recorder has used its id.
+    fn write_placeholder(&mut self, t: f64, faults: &[ChronicleFault]) -> Result<(), StreamError> {
+        let label = faults.iter().map(|fault| fault.message.as_str()).collect::<Vec<_>>().join("; ");
+        let marker = Marker::new(format!("fault-{}", self.next_line)).label(label);
+        let line = Event::from(marker).line(self.placeholder_t(t));
+        let (parsed, _faults) = self.check(&line);
+        self.write(&line, parsed)
+    }
+
+    /// The refused event's `t`, unless that `t` is itself a fault: not a chronicle time, or earlier than the line before. Then
+    /// the line before's `t`, or 0 when there is none.
+    fn placeholder_t(&self, t: f64) -> f64 {
+        let before = self.context.last_t().map_or(0.0, ChronicleTime::seconds);
+        ChronicleTime::try_from(t)
+            .ok()
+            .map(ChronicleTime::seconds)
+            .filter(|t| *t >= before)
+            .unwrap_or(before)
     }
 }
 
