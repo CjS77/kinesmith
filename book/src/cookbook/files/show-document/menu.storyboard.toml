@@ -1,0 +1,20 @@
+kinesmith = 1
+chronicle = "menu.chronicle.jsonl"
+layout = "16:9"
+
+[[scene]]
+kind = "pages"
+file = "assets/menu-v2.pdf"
+before = "assets/menu-v1.pdf"
+seconds = 6
+callouts = [
+    { page = 1, text = "Up by €1", at = [0.85, 0.29] },
+    { page = 1, text = "New", at = [0.3, 0.37] },
+]
+
+[[scene]]
+kind = "pages"
+file = "assets/menu-v2.pdf"
+move = "pan"
+seconds = 5
+callouts = [{ page = 1, text = "Back on the menu", at = [0.3, 0.37] }]

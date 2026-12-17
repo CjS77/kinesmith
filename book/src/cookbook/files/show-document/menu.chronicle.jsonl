@@ -1,0 +1,5 @@
+{"kinesmith": 1, "title": "The new lunch menu", "started": "2026-12-15T10:00:00Z", "actors": {"rui": {"name": "Rui"}, "ana": {"name": "Ana"}}, "conversations": {"cafe": {"title": "Café"}}}
+{"t": 0.0, "kind": "message", "id": "draft", "actor": "rui", "text": "Here's the lunch menu."}
+{"t": 0.0, "kind": "file", "id": "draft.menu", "actor": "rui", "path": "assets/menu-v1.pdf", "mime": "application/pdf", "name": "menu.pdf", "attached_to": "draft"}
+{"t": 600.0, "kind": "message", "id": "revised", "actor": "rui", "text": "Sardines went up, and the octopus is back."}
+{"t": 600.0, "kind": "file", "id": "revised.menu", "actor": "rui", "path": "assets/menu-v2.pdf", "mime": "application/pdf", "name": "menu.pdf", "attached_to": "revised"}
