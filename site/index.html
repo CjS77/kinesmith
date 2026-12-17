@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>kinesmith: plain text in, a finished video out</title>
+    <meta name="description"
+          content="kinesmith turns an account of what happened into finished, professional-looking, reproducible video, from plain text, without a timeline editor.">
+    <link rel="canonical" href="https://kinesmith.sharrock.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://kinesmith.sharrock.dev/">
+    <meta property="og:title" content="kinesmith">
+    <meta property="og:description"
+          content="Turns an account of what happened into finished, reproducible video, from plain text, without a timeline editor.">
+    <meta property="og:image" content="https://kinesmith.sharrock.dev/assets/social.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="assets/favicon-180.png">
+    <link rel="stylesheet" href="assets/tokens.css">
+    <link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="wrap">
+        <a class="brand" href="#top" aria-label="kinesmith home"><img src="assets/lockup-dark.svg" alt="kinesmith" width="143" height="28"></a>
+        <nav class="nav" aria-label="Main">
+            <a class="nav-hide" href="#how">How it works</a>
+            <a class="nav-hide" href="#install">Install</a>
+            <a href="manual/">Manual</a>
+            <a class="nav-repo" href="https://github.com/CjS77/kinesmith">Repository</a>
+        </nav>
+    </div>
+</header>
+
+<main id="top">
+
+    <!-- ======================================== HERO ======================================== -->
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap hero-grid">
+            <div class="hero-copy">
+                <p class="label">Plain text in. A finished video out.</p>
+                <h1 id="hero-title">kinesmith turns an account of what happened into finished, professional-looking, reproducible video,
+                    from plain text, without a timeline editor.</h1>
+                <div class="cta-row">
+                    <a class="btn btn-primary" href="manual/">Read the manual</a>
+                    <a class="btn btn-ghost" href="https://github.com/CjS77/kinesmith">The repository</a>
+                </div>
+                <p class="status"><span class="pill">v0.1</span><span><strong>Not finished.</strong> kinesmith is built from source.
+                    It checks, previews and renders 16:9 prints today; the vertical layout, music and terminal scenes are not built yet.</span>
+                </p>
+            </div>
+            <figure class="screen">
+                <div class="screen-frame">
+                    <img src="frames/ua-5-poll.webp" width="1600" height="900"
+                         alt="A phone on a dark stage. Naomi lists a meeting's details, then asks: Create this event and invite Charlie and Dana? Approve and Deny buttons below.">
+                </div>
+                <figcaption>A frame of the <code>ua-5-meeting</code> example print, rendered from its chronicle and storyboard.</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <!-- ======================================== FACTS ONCE ======================================== -->
+    <section class="section" id="prints" aria-labelledby="prints-title">
+        <div class="wrap">
+            <div class="section-head">
+                <p class="label"><span class="reel">01</span> The idea</p>
+                <h2 id="prints-title">Facts once, told many ways</h2>
+                <p>A <strong>chronicle</strong> records what happened, once. Each <strong>storyboard</strong> says how to tell it, and
+                    makes one <strong>print</strong>: a 75-second marketing print, a 4-minute training print, a vertical print (not built
+                    yet). Change the facts or the telling, and one command rebuilds every print.</p>
+            </div>
+
+            <div class="flow">
+                <div class="sources">
+                    <div class="code">
+                        <div class="code-bar"><span>ua-1.chronicle.jsonl</span><span class="code-what">the facts</span></div>
+                        <pre class="wrap-lines">{"t": 0.0, "kind": "marker", "id": "turn-1", "label": "The request"}
+{"t": 0.4, "kind": "message", "id": "turn-1.ask", "actor": "owner", "text": "Write a two-page report on the harbour café pilot, on our standard template. The notes are in `pilot-notes.md`."}
+{"t": 6.8, "kind": "tool_call", "actor": "naomi", "tool": "read_file", "summary": "read templates/standard.typ", "ok": true}
+<span class="c">⋮</span>
+{"t": 61.4, "kind": "message", "id": "turn-1.reply", "actor": "naomi", "text": "Here is the report: two pages, on the standard template."}
+{"t": 61.6, "kind": "file", "id": "turn-1.pdf", "actor": "naomi", "path": "assets/report-v1.pdf", "mime": "application/pdf", "name": "report.pdf", "attached_to": "turn-1.reply"}</pre>
+                    </div>
+                    <div class="code">
+                        <div class="code-bar"><span>ua-1.storyboard.toml</span><span class="code-what">the telling</span></div>
+                        <pre class="wrap-lines"><span class="k">kinesmith</span> = 1
+<span class="k">chronicle</span> = "ua-1.chronicle.jsonl"
+<span class="k">layout</span> = "16:9"
+<span class="k">voice</span> = "narrator"
+<span class="c">⋮</span>
+<span class="k">[[scene]]</span>
+<span class="k">kind</span> = "chat"
+<span class="k">viewer</span> = "owner"
+<span class="k">from</span> = "turn-1"
+<span class="k">to</span> = "turn-1.pdf"
+<span class="k">tap</span> = "turn-1.pdf"
+<span class="k">chapter</span> = "The request"
+<span class="k">narration</span> = { text = "Rita asks Naomi for a report on the company's own template." }</pre>
+                    </div>
+                </div>
+
+                <div class="flow-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5" preserveAspectRatio="none">
+                        <line x1="0" y1="12" x2="44" y2="12"></line>
+                        <polyline points="38 6 44 12 38 18"></polyline>
+                    </svg>
+                </div>
+
+                <div class="prints">
+                    <figure class="print print-wide">
+                        <div class="screen-frame"><img src="frames/ua-1-chat.webp" width="1600" height="900" loading="lazy"
+                                                       alt="The chat scene on a phone: Rita's request, Naomi's working block of tool calls with one failed compile, and her reply with report.pdf attached."></div>
+                        <figcaption><strong>16:9.</strong> The <code>ua-1-report</code> print, 19.5 s in: a minute of the session, its long
+                            waits skipped.</figcaption>
+                    </figure>
+                    <figure class="print print-tall">
+                        <div class="screen-frame screen-empty">
+                            <p><span class="pill">Not built yet</span>The 9:16 layout</p>
+                        </div>
+                        <figcaption><strong>9:16.</strong> With <code>layout = "9:16"</code>, the same scenes are rendered upright, not cropped
+                            from the 16:9 print. Not built yet.</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================== HOW IT WORKS ======================================== -->
+    <section class="section" id="how" aria-labelledby="how-title">
+        <div class="wrap">
+            <div class="section-head">
+                <p class="label"><span class="reel">02</span> How it works</p>
+                <h2 id="how-title">A thin layer over mature tools</h2>
+                <p>kinesmith joins programs that already do their job well; it does not replace them. <code>kinesmith check</code> checks
+                    the inputs, <code>kinesmith preview</code> shows a print in the browser, and <code>kinesmith render</code> writes it.</p>
+            </div>
+
+            <p class="scroll-cue" aria-hidden="true">Scroll sideways for the whole pipeline →</p>
+            <div class="diagram">
+                <svg class="pipeline" viewBox="0 0 960 330" role="img" aria-labelledby="pipeline-title pipeline-desc">
+                    <title id="pipeline-title">The render pipeline</title>
+                    <desc id="pipeline-desc">The chronicle with its assets and the storyboard go into the player. The frame stepper captures the
+                        player's frames as PNGs. Speech turns the narration into clips and caption timings. ffmpeg joins the frames, the
+                        clips and the music cues into the outputs.</desc>
+                    <defs>
+                        <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M0 0 10 5 0 10z" class="p-head"></path>
+                        </marker>
+                    </defs>
+
+                    <g class="p-input">
+                        <rect x="8" y="20" width="160" height="56"></rect>
+                        <text x="88" y="46">chronicle</text>
+                        <text x="88" y="64" class="p-sub">+ assets</text>
+                        <rect x="8" y="100" width="160" height="56"></rect>
+                        <text x="88" y="133">storyboard</text>
+                        <rect x="8" y="190" width="160" height="56"></rect>
+                        <text x="88" y="216">narration</text>
+                        <text x="88" y="234" class="p-sub">from the storyboard</text>
+                        <rect x="8" y="264" width="160" height="56" class="p-later"></rect>
+                        <text x="88" y="290">music cues</text>
+                        <text x="88" y="308" class="p-sub">not built yet</text>
+                    </g>
+
+                    <g class="p-stage">
+                        <rect x="232" y="48" width="190" height="80"></rect>
+                        <text x="327" y="78">player</text>
+                        <text x="327" y="98" class="p-tool">HTML, CSS, TypeScript</text>
+                        <text x="327" y="114" class="p-sub">a pure function of t</text>
+
+                        <rect x="486" y="48" width="190" height="80"></rect>
+                        <text x="581" y="78">frame stepper</text>
+                        <text x="581" y="98" class="p-tool">headless Chrome</text>
+                        <text x="581" y="114" class="p-sub">30 fps, at 2x</text>
+
+                        <rect x="232" y="190" width="190" height="56"></rect>
+                        <text x="327" y="214">speech</text>
+                        <text x="327" y="232" class="p-tool">a configured provider</text>
+
+                        <rect x="730" y="150" width="150" height="80" class="p-ffmpeg"></rect>
+                        <text x="805" y="186">ffmpeg</text>
+                        <text x="805" y="206" class="p-sub">mix, loudness, encode</text>
+                    </g>
+
+                    <g class="p-lines">
+                        <path d="M168 48H200V80H232" marker-end="url(#head)"></path>
+                        <path d="M168 128H200V96H232" marker-end="url(#head)"></path>
+                        <path d="M422 88H486" marker-end="url(#head)"></path>
+                        <path d="M676 88H805V150" marker-end="url(#head)"></path>
+                        <path d="M168 218H232" marker-end="url(#head)"></path>
+                        <path d="M422 218H730" marker-end="url(#head)"></path>
+                        <path d="M168 292H805V230" class="p-later" marker-end="url(#head)"></path>
+                        <path d="M880 190H952" marker-end="url(#head)"></path>
+                    </g>
+                    <g class="p-notes">
+                        <text x="740" y="80" class="p-sub">PNG frames</text>
+                        <text x="581" y="210" class="p-sub">clips + caption timings</text>
+                        <text x="916" y="180" class="p-sub">outputs</text>
+                    </g>
+                </svg>
+            </div>
+
+            <ul class="tools">
+                <li><strong>Headless Chrome draws.</strong> The player is one web page that draws the frame for any video time; the frame
+                    stepper opens it once and screenshots each frame.</li>
+                <li><strong>ffmpeg assembles.</strong> It joins the frames and the narration, normalises loudness and encodes a 4K
+                    master and a 1080p web video. Captions, a chapters file and a thumbnail are written beside them.</li>
+                <li><strong>A speech provider speaks.</strong> Clips are kept by a hash of their narration, so only changed narration is
+                    spoken again.</li>
+                <li><strong>asciinema-player will play terminals.</strong> Terminal scenes are not built yet.</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ======================================== PRINCIPLES ======================================== -->
+    <section class="section" id="principles" aria-labelledby="principles-title">
+        <div class="wrap">
+            <div class="section-head">
+                <p class="label"><span class="reel">03</span> What we hold to</p>
+                <h2 id="principles-title">Five things kinesmith holds to</h2>
+            </div>
+            <ol class="principles">
+                <li><h3>Facts and telling stay separate</h3>
+                    <p>The chronicle says what happened; storyboards say how to show it. Regenerating a chronicle never breaks its
+                        storyboards.</p></li>
+                <li><h3>Plain text for people and programs</h3>
+                    <p>JSON lines and TOML. Inputs diff, grep and edit like code.</p></li>
+                <li><h3>Same inputs, same video</h3>
+                    <p>A video is a pure function of its chronicle, storyboard and assets: no timers, no wall clock, no machine-dependent
+                        fonts. On one machine, with the same Chrome and ffmpeg, two renders are the same files, byte for byte.</p></li>
+                <li><h3>A thin layer over mature tools</h3>
+                    <p>Headless Chrome draws, ffmpeg assembles, asciinema plays terminals. kinesmith joins them.</p></li>
+                <li><h3>Build for the next real video</h3>
+                    <p>A new scene or event kind arrives when a video needs it, not before.</p></li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- ======================================== WHO ======================================== -->
+    <section class="section" id="who" aria-labelledby="who-title">
+        <div class="wrap">
+            <div class="section-head">
+                <p class="label"><span class="reel">04</span> Who it is for</p>
+                <h2 id="who-title">Written by people, or by programs</h2>
+            </div>
+            <div class="cards">
+                <article class="card">
+                    <h3>People who make the videos</h3>
+                    <p>Write and tidy chronicles and storyboards in an editor, check them with <code>kinesmith check</code>, and watch the
+                        print in <code>kinesmith preview</code> before rendering it.</p>
+                    <p><a href="manual/cookbook/first-video.html">Your first video</a></p>
+                </article>
+                <article class="card">
+                    <h3>Programs that record what happened</h3>
+                    <p>Test harnesses, chat loggers and terminal recorders write chronicles directly. A recorder written in Rust can use
+                        the SDK, which checks each event as it is written.</p>
+                    <p><a href="manual/reference/sdk.html">The SDK reference</a> · <a href="sdk/">API docs</a></p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================== INSTALL ======================================== -->
+    <section class="section" id="install" aria-labelledby="install-title">
+        <div class="wrap install">
+            <div class="section-head">
+                <p class="label"><span class="reel">05</span> Install</p>
+                <h2 id="install-title">Build it from source</h2>
+                <p>You need a Rust toolchain (1.85 or later), Node.js with npm, and git. To render, kinesmith runs Chrome or Chromium,
+                    ffmpeg, <code>pdftoppm</code> for PDFs and <code>curl</code> for narration, which you install yourself.</p>
+                <p><a href="manual/installation.html">The installation page</a> lists them all.</p>
+            </div>
+            <div class="code">
+                <div class="code-bar"><span>bash</span>
+                    <button class="copy" type="button" data-copy="c-install" hidden>Copy</button>
+                </div>
+                <pre id="c-install">git clone https://github.com/CjS77/kinesmith
+cd kinesmith
+cargo install --path crates/kinesmith
+cd player &amp;&amp; npm ci &amp;&amp; npm run build   <span class="c"># the player</span>
+cd .. &amp;&amp; kinesmith check examples/ua-1-report/ua-1.storyboard.toml</pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================== WATERMARK ======================================== -->
+    <section class="section" id="open-source" aria-labelledby="open-source-title">
+        <div class="wrap">
+            <div class="section-head">
+                <p class="label"><span class="reel">06</span> Open source</p>
+                <h2 id="open-source-title">Open source, with a watermark</h2>
+                <p>kinesmith is free and open source, under the Mozilla Public License 2.0. Videos from a default build carry a small
+                    “Created by Kinesmith” watermark. Building without it takes one flag.</p>
+            </div>
+            <div class="watermark">
+                <div class="watermark-build">
+                    <div class="code">
+                        <div class="code-bar"><span>a watermark-free build</span>
+                            <button class="copy" type="button" data-copy="c-free" hidden>Copy</button>
+                        </div>
+                        <pre id="c-free">cargo install --path crates/kinesmith --no-default-features</pre>
+                    </div>
+                    <p><a href="manual/reference/watermark.html">How the watermark works</a> · <a href="LICENSE.txt">The license</a></p>
+                </div>
+                <div class="request">
+                    <h3>A request</h3>
+                    <p>Almost everything I write is free and open source. The watermark is how people find kinesmith. If you build without
+                        it, please be kind and donate: $100 is the suggestion, and anything over $10 helps. In USDT, USDC, BTC or XMR:</p>
+                    <div class="addresses">
+<!-- donation-addresses: site/build.sh fills this in from donations.toml -->
+                    </div>
+                    <p><strong>Not technical?</strong> Email <a href="mailto:kinesmith@sharrock.dev">kinesmith@sharrock.dev</a> for a
+                        watermark-free build, in exchange for a donation.</p>
+                    <p>Donors are thanked in the <a href="manual/donors.html">donor hall of fame</a>.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================== WHAT IT ISN'T ======================================== -->
+    <section class="section" id="not" aria-labelledby="not-title">
+        <div class="wrap">
+            <div class="section-head">
+                <p class="label"><span class="reel">07</span> What it isn't</p>
+                <h2 id="not-title">What kinesmith is not</h2>
+            </div>
+            <ul class="nots">
+                <li><strong>Not a video editor.</strong> There is no timeline to drag; the storyboard is the script.</li>
+                <li><strong>Not a recorder.</strong> Recording belongs to other programs; kinesmith reads what they write.</li>
+                <li><strong>Not a media generator.</strong> Speech comes from a configured provider and music is made elsewhere.</li>
+                <li><strong>Not tied to any one source.</strong> It knows nothing of the systems that feed it.</li>
+                <li><strong>Not a publisher.</strong> It writes the files; people upload them.</li>
+            </ul>
+            <p class="more">What is planned and not built yet: <a href="manual/cookbook/roadmap/index.html">Not yet available</a>.</p>
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <div class="wrap">
+        <img src="assets/lockup-dark.svg" alt="kinesmith" width="113" height="22">
+        <nav aria-label="Footer">
+            <a href="manual/">Manual</a>
+            <a href="sdk/">SDK API docs</a>
+            <a href="https://github.com/CjS77/kinesmith">Repository</a>
+            <a href="LICENSE.txt">MPL-2.0</a>
+            <a href="THIRD-PARTY-NOTICES.txt">Third-party notices</a>
+            <a href="mailto:kinesmith@sharrock.dev">kinesmith@sharrock.dev</a>
+        </nav>
+    </div>
+</footer>
+
+<!-- The page works without this: it only shows and wires the copy buttons. -->
+<script>
+    document.querySelectorAll('.copy').forEach(function (btn) {
+        var pre = document.getElementById(btn.dataset.copy);
+        if (!navigator.clipboard || !pre) return;
+        btn.hidden = false;
+        btn.addEventListener('click', function () {
+            navigator.clipboard.writeText(pre.innerText).then(function () {
+                btn.textContent = 'Copied';
+                setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
+            });
+        });
+    });
+</script>
+</body>
+</html>
