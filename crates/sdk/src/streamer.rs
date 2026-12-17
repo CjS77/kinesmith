@@ -29,6 +29,10 @@ pub struct ChronicleStreamer<W: Write> {
     clock: ChronicleClock,
     next_line: usize,
     closed: bool,
+    /// The id of the latest marker the recorder had written, and how many ids [`next_id`](ChronicleStreamer::next_id) has
+    /// handed out since.
+    latest_marker: Option<String>,
+    numbered: usize,
 }
 
 /// What the streamer does with a faulty event.
@@ -113,6 +117,8 @@ impl<W: Write> ChronicleStreamer<W> {
             },
             next_line: HEADER_LINE + 1,
             closed: false,
+            latest_marker: None,
+            numbered: 0,
         })
     }
 
@@ -132,6 +138,21 @@ impl<W: Write> ChronicleStreamer<W> {
         }
     }
 
+    /// Proposes an id for the recorder's next event: `<latest marker id>.<n>`, `n` counting from 1 after each marker the
+    /// recorder has written, or `<n>` alone before the first. Events get no id unless the recorder sets one.
+    ///
+    /// Numbered ids shift when events are added before them, from one recording to the next, so anchor a storyboard on the
+    /// marker, not on a numbered id (chronicle §1.4). The count is of ids handed out, not events written: an event refused
+    /// under [`FaultPolicy::Replace`] or [`FaultPolicy::Abort`] does not give its number back, and a placeholder is not one of
+    /// the recorder's markers, so it does not restart the count.
+    pub fn next_id(&mut self) -> String {
+        self.numbered += 1;
+        let n = self.numbered;
+        self.latest_marker
+            .as_ref()
+            .map_or_else(|| n.to_string(), |marker| format!("{marker}.{n}"))
+    }
+
     /// Writes `event` stamped with the chronicle time now, rounded to milliseconds.
     pub fn add(&mut self, event: impl Into<Event>) -> Result<(), StreamError> {
         let t = self.clock.now_s();
@@ -144,14 +165,15 @@ impl<W: Write> ChronicleStreamer<W> {
             return Err(StreamError::Closed);
         }
         let event = event.into();
+        let marker = event.marker_id().map(str::to_owned);
         let line = event.line(t);
         let (parsed, faults) = self.check(&line);
         if !faults.is_empty() {
             self.log_fault(EventLine { t, event: &event }, &faults)?;
         }
         match self.policy {
-            _ if faults.is_empty() => self.write(&line, parsed),
-            FaultPolicy::Keep => self.write(&line, parsed),
+            _ if faults.is_empty() => self.write_event(&line, parsed, marker),
+            FaultPolicy::Keep => self.write_event(&line, parsed, marker),
             FaultPolicy::Replace => self.write_placeholder(t, &faults),
             FaultPolicy::Abort => {
                 self.closed = true;
@@ -189,6 +211,15 @@ impl<W: Write> ChronicleStreamer<W> {
             }
             Err(fault) => (None, vec![fault]),
         }
+    }
+
+    /// Writes the recorder's event `line`, restarting the numbering of [`next_id`](Self::next_id) if it is a marker.
+    fn write_event(&mut self, line: &str, parsed: Option<kinesmith_chronicle::Event>, marker: Option<String>) -> Result<(), StreamError> {
+        if let Some(marker) = marker {
+            self.latest_marker = Some(marker);
+            self.numbered = 0;
+        }
+        self.write(line, parsed)
     }
 
     /// Writes `line` as the next line, admitting `parsed` to the chronicle context.

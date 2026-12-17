@@ -1,7 +1,8 @@
 //! The SDK's drafts of the ten event kinds, and their serialisation to an event line (chronicle §1.3).
 //!
 //! A draft is not checked as it is built, and no id is made up for it: an event without an id is written without one, since
-//! numbered ids would change from one recording to the next (chronicle §1.4).
+//! numbered ids would change from one recording to the next (chronicle §1.4). A recorder that wants them anyway asks the
+//! streamer's `next_id` for one.
 
 use serde::Serialize;
 
@@ -136,6 +137,14 @@ pub struct Terminal {
 }
 
 impl Event {
+    /// The id of the event if it is a marker.
+    pub(crate) fn marker_id(&self) -> Option<&str> {
+        match self {
+            Self::Marker(marker) => Some(&marker.id),
+            _ => None,
+        }
+    }
+
     /// The event's line: `t`, `kind`, then the kind's fields in the order of chronicle §1.3, unset ones left out.
     ///
     /// `t` is a plain number, not a `ChronicleTime`, so that a faulty `t` is written as submitted, for the checker to report.

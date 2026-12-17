@@ -193,3 +193,30 @@ fn under_abort_a_faulty_event_closes_the_streamer() {
     assert_eq!(text.lines().count(), 2, "{text}");
     assert_eq!(load("abort", &text).unwrap().events().len(), 1);
 }
+
+#[test]
+fn next_id_numbers_alone_before_the_first_marker() {
+    let mut streamer = ChronicleStreamer::start(header(), Vec::new()).unwrap();
+    assert_eq!([streamer.next_id(), streamer.next_id()], ["1", "2"]);
+}
+
+#[test]
+fn next_id_restarts_its_numbers_after_each_marker() {
+    let mut streamer = ChronicleStreamer::start(header(), Vec::new()).unwrap();
+    streamer.next_id();
+    streamer.add_at(0.0, Marker::new("turn-1")).unwrap();
+    assert_eq!([streamer.next_id(), streamer.next_id()], ["turn-1.1", "turn-1.2"]);
+    streamer.add_at(1.0, Marker::new("turn-2")).unwrap();
+    assert_eq!(streamer.next_id(), "turn-2.1");
+}
+
+#[test]
+fn next_id_is_not_restarted_by_a_placeholder() {
+    let mut streamer = ChronicleStreamer::start(header(), Vec::new())
+        .unwrap()
+        .fault_policy(FaultPolicy::Replace);
+    streamer.add_at(0.0, Marker::new("turn-1")).unwrap();
+    let id = streamer.next_id();
+    streamer.add_at(1.0, Message::new("ghost", "Boo").id(id)).unwrap();
+    assert_eq!(streamer.next_id(), "turn-1.2");
+}
