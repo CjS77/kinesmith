@@ -232,17 +232,21 @@ impl Message {
     /// The id of the message this one answers.
     pub fn reply_to(mut self, message: impl Into<String>) -> Self {
         self.reply_to = Some(message.into());
+        self.reply_to_source = None;
         self
     }
 
-    /// The source key of the message this one answers, resolved by the streamer to its id.
+    /// The source key of the message this one answers, resolved by the streamer to its id. It and
+    /// [`reply_to`](Self::reply_to) replace each other: the last one set is the message's.
     pub fn reply_to_source(mut self, key: impl Into<String>) -> Self {
         self.reply_to_source = Some(key.into());
+        self.reply_to = None;
         self
     }
 
     /// The source system's own name for this message, such as a Matrix event id, by which later events can refer to it. The
-    /// streamer never writes it; give the message an id too, as only an event with an id can be referred to.
+    /// streamer never writes it, and refuses a message with a source key but no id, as only an event with an id can be referred
+    /// to.
     pub fn source(mut self, key: impl Into<String>) -> Self {
         self.source = Some(key.into());
         self
@@ -340,7 +344,8 @@ impl Poll {
     }
 
     /// A poll whose options each have a key, the source system's name for the option, given as `(key, label)` pairs. An
-    /// answer by [`PollAnswer::of_source`] names an option by its key and is written with its label.
+    /// answer by [`PollAnswer::of_source`] names an option by its key and is written with its label. The streamer refuses a poll that
+    /// gives two options the same key.
     pub fn new_keyed(
         id: impl Into<String>,
         actor: impl Into<String>,
@@ -433,7 +438,8 @@ impl File {
     }
 
     /// The source system's own name for this file, such as a Matrix event id, by which later events can refer to it. The
-    /// streamer never writes it; give the file an id too, as only an event with an id can be referred to.
+    /// streamer never writes it, and refuses a file with a source key but no id, as only an event with an id can be referred
+    /// to.
     pub fn source(mut self, key: impl Into<String>) -> Self {
         self.source = Some(key.into());
         self

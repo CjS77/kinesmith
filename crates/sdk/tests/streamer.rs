@@ -38,9 +38,7 @@ fn load(name: &str, text: &str) -> Result<Chronicle, Vec<ChronicleFault>> {
 fn fault_lines(error: StreamError) -> Vec<usize> {
     match error {
         StreamError::Faults(faults) => lines(&faults),
-        StreamError::Io(error) => panic!("expected faults, got {error}"),
-        StreamError::Closed => panic!("expected faults, got `Closed`"),
-        StreamError::SourceKeyReused(key) => panic!("expected faults, got `SourceKeyReused({key})`"),
+        other => panic!("expected faults, got {other}"),
     }
 }
 

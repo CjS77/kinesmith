@@ -11,7 +11,11 @@ use jiff::Timestamp;
 use kinesmith_chronicle::{ChronicleContext, ChronicleFault, ChronicleTime};
 use serde::Serialize;
 
-use crate::{Event, Header, Marker, event::EventLine, sources::SourceKeys};
+use crate::{
+    Event, Header, Marker,
+    event::EventLine,
+    sources::{SourceKeys, with_stand_in},
+};
 
 /// The line number of the header; events follow it.
 const HEADER_LINE: usize = 1;
@@ -82,6 +86,10 @@ pub enum StreamError {
     Closed,
     /// The event was refused, not written, because an event written earlier has its source key.
     SourceKeyReused(String),
+    /// The message or file was refused, not written, because it has a source key but no id for the key to stand for.
+    SourceKeyWithoutId(String),
+    /// The keyed poll was refused, not written, because it gives this option key to two options.
+    OptionKeyReused(String),
 }
 
 /// A fault log entry, its keys in `schema/fault-log.md`'s order.
@@ -165,20 +173,31 @@ impl<W: Write> ChronicleStreamer<W> {
 
     /// Writes `event` at the chronicle time `t` the recorder gives, as when replaying a log.
     ///
-    /// Its references by source key are resolved to ids first; a key no written event has is a fault. Its own source key is
-    /// remembered once it is written, and refused, writing nothing, if a written event already has it.
+    /// Its references by source key are resolved to ids first; a key no written event has is a fault, the only one reported
+    /// for that reference, and the reference is written empty. Its own source key is remembered once it is written. Whatever
+    /// the fault policy, nothing is written and a [`StreamError`] names the key when the event has a source key but no id, a
+    /// written event already has its source key, or a keyed poll gives an option key twice.
     pub fn add_at(&mut self, t: f64, event: impl Into<Event>) -> Result<(), StreamError> {
         if self.closed {
             return Err(StreamError::Closed);
         }
         let mut event = event.into();
-        if let Some(key) = self.sources.reused(&event) {
-            return Err(StreamError::SourceKeyReused(key.to_owned()));
+        if let Some(refusal) = self.sources.refusal(&event) {
+            return Err(refusal);
         }
         let unknown_keys = self.sources.resolve(self.next_line, &mut event);
         let line = event.line(t);
-        let (parsed, check_faults) = self.check(&line);
-        let faults: Vec<_> = unknown_keys.into_iter().chain(check_faults).collect();
+        let (parsed, faults) = if unknown_keys.is_empty() {
+            self.check(&line)
+        } else {
+            (
+                None,
+                unknown_keys
+                    .into_iter()
+                    .chain(self.check_apart_from_references(t, &event))
+                    .collect(),
+            )
+        };
         if !faults.is_empty() {
             self.log_fault(EventLine { t, event: &event }, &faults)?;
         }
@@ -221,6 +240,16 @@ impl<W: Write> ChronicleStreamer<W> {
                 (Some(event), faults)
             }
             Err(fault) => (None, vec![fault]),
+        }
+    }
+
+    /// The faults of `event` at `t` but those of its reference, which names a source key no written event has. That reference
+    /// is checked as a stand-in id, since the line written leaves it empty.
+    fn check_apart_from_references(&self, t: f64, event: &Event) -> Vec<ChronicleFault> {
+        let line = with_stand_in(event).line(t);
+        match kinesmith_chronicle::Event::parse(self.next_line, &line) {
+            Ok(event) => self.context.faults_apart_from_references(self.next_line, &event),
+            Err(fault) => vec![fault],
         }
     }
 
@@ -287,8 +316,8 @@ fn seconds_between(from: SystemTime, to: SystemTime) -> f64 {
 }
 
 impl fmt::Display for StreamError {
-    /// The I/O error; each fault on its own line, with the line it would have had; why the streamer is closed; or the
-    /// source key that was refused.
+    /// The I/O error; each fault on its own line, with the line it would have had; why the streamer is closed; or the source
+    /// or option key that refused the event.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Io(error) => write!(f, "{error}"),
@@ -298,6 +327,8 @@ impl fmt::Display for StreamError {
             }
             Self::Closed => write!(f, "the streamer is closed: an earlier event was refused under Abort"),
             Self::SourceKeyReused(key) => write!(f, "source key `{key}` is already an event's: the event was not written"),
+            Self::SourceKeyWithoutId(key) => write!(f, "source key `{key}` is on an event without an id: the event was not written"),
+            Self::OptionKeyReused(key) => write!(f, "option key `{key}` is on two of the poll's options: the poll was not written"),
         }
     }
 }
@@ -306,7 +337,7 @@ impl Error for StreamError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Io(error) => Some(error),
-            Self::Faults(_) | Self::Closed | Self::SourceKeyReused(_) => None,
+            _ => None,
         }
     }
 }
@@ -336,6 +367,30 @@ mod tests {
         ]);
         assert_eq!(error.to_string(), "line 3: unknown actor\nline 3: `t` goes back");
         assert!(error.source().is_none());
+    }
+
+    #[test]
+    fn key_refusals_name_the_key() {
+        let displayed = [
+            StreamError::SourceKeyReused("$a".into()),
+            StreamError::SourceKeyWithoutId("$b".into()),
+            StreamError::OptionKeyReused("yes".into()),
+        ]
+        .map(|error| (error.to_string(), error.source().is_none()));
+        assert_eq!(
+            displayed,
+            [
+                ("source key `$a` is already an event's: the event was not written".into(), true),
+                (
+                    "source key `$b` is on an event without an id: the event was not written".into(),
+                    true
+                ),
+                (
+                    "option key `yes` is on two of the poll's options: the poll was not written".into(),
+                    true
+                ),
+            ]
+        );
     }
 
     #[test]

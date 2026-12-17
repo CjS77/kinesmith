@@ -43,6 +43,17 @@ impl ChronicleContext {
     /// Every fault in `event` on `line` that can be found without the disk. A left-out `conversation` is read as the header's
     /// only conversation when it has exactly one.
     pub fn faults_in(&self, line: usize, event: &Event) -> Vec<ChronicleFault> {
+        self.faults_with(line, event, self.bad_reference(line, &event.kind))
+    }
+
+    /// Every fault [`faults_in`](Self::faults_in) finds but a bad reference, for a writer that has already found its event's
+    /// reference faulty and reports that fault itself.
+    pub fn faults_apart_from_references(&self, line: usize, event: &Event) -> Vec<ChronicleFault> {
+        self.faults_with(line, event, None)
+    }
+
+    /// The faults in `event` on `line`, with `bad_reference` among them in its place.
+    fn faults_with(&self, line: usize, event: &Event, bad_reference: Option<ChronicleFault>) -> Vec<ChronicleFault> {
         let who_and_where = self.header.iter().flat_map(|header| {
             unknown_actor(header, line, event)
                 .into_iter()
@@ -51,7 +62,7 @@ impl ChronicleContext {
         self.out_of_time_order(line, event)
             .into_iter()
             .chain(self.reused_id(line, event))
-            .chain(self.bad_reference(line, &event.kind))
+            .chain(bad_reference)
             .chain(who_and_where)
             .chain(asset_path(event).and_then(|path| check_shape(line, path).err()))
             .collect()
@@ -530,6 +541,18 @@ mod tests {
         assert!(context.faults_in(4, &event(4, ANSWER)).is_empty());
         let faults = context.faults_in(4, &event(4, &ANSWER.replace("Yes", "Maybe")));
         assert_one_fault(&faults, 4, "`option` `Maybe` is not one of poll `p1`'s options");
+    }
+
+    #[test]
+    fn faults_apart_from_references_skips_only_the_reference() {
+        let context = admitted(&header(ONE_CONVERSATION), &[&MESSAGE.replace(r#""t": 1"#, r#""t": 5"#)]);
+        let answer = ANSWER.replace("ana", "bob");
+        assert_eq!(context.faults_in(3, &event(3, &answer)).len(), 3);
+        let faults = context.faults_apart_from_references(3, &event(3, &answer));
+        let messages: Vec<_> = faults.iter().map(|fault| fault.message.as_str()).collect();
+        assert_eq!(messages.len(), 2, "{messages:?}");
+        assert!(messages[0].starts_with("`t` is"), "{messages:?}");
+        assert!(messages[1].starts_with("`actor` `bob`"), "{messages:?}");
     }
 
     #[test]

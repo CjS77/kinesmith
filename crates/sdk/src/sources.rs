@@ -3,11 +3,14 @@
 //! A source key never reaches the chronicle (chronicle §1.4), not even in a fault's message, since a placeholder's label is
 //! its faults' messages.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use kinesmith_chronicle::ChronicleFault;
 
-use crate::{Edit, Event, Message, PollAnswer, Redaction};
+use crate::{Edit, Event, Message, PollAnswer, Redaction, StreamError};
+
+/// The id a reference left empty by an unknown key is checked with, so that the rest of its event can be checked.
+const STAND_IN: &str = "source-key";
 
 /// The source keys of the events written so far, and the option keys of the keyed polls among them.
 #[derive(Debug, Default)]
@@ -19,9 +22,17 @@ pub(crate) struct SourceKeys {
 }
 
 impl SourceKeys {
-    /// `event`'s source key, if an event written earlier already has it.
-    pub(crate) fn reused<'a>(&self, event: &'a Event) -> Option<&'a str> {
-        source(event).filter(|key| self.ids.contains_key(*key))
+    /// The recorder error that refuses `event` before it is checked: a source key on an event without an id, a source key an
+    /// event written earlier already has, or an option key a keyed poll gives twice.
+    pub(crate) fn refusal(&self, event: &Event) -> Option<StreamError> {
+        let key = source(event);
+        key.filter(|_| id(event).is_none())
+            .map(|key| StreamError::SourceKeyWithoutId(key.to_owned()))
+            .or_else(|| {
+                key.filter(|key| self.ids.contains_key(*key))
+                    .map(|key| StreamError::SourceKeyReused(key.to_owned()))
+            })
+            .or_else(|| repeated_option_key(event).map(StreamError::OptionKeyReused))
     }
 
     /// Replaces each of `event`'s references by source key with the id it stands for, and returns a fault on `line` for each
@@ -61,11 +72,12 @@ impl SourceKeys {
             && !poll.option_keys.is_empty()
         {
             let options = poll.option_keys.iter().cloned().zip(poll.options.iter().cloned()).collect();
-            self.options.insert(poll.id.clone(), options);
+            self.options.entry(poll.id.clone()).or_insert(options);
         }
     }
 
-    /// Resolves an answer's poll key to the poll's id and its option key to the option's label.
+    /// Resolves an answer's poll key to the poll's id and its option key to the option's label. When either is unknown, both
+    /// are left empty, so the line never parses, even for a poll with an empty option.
     fn resolve_answer(&self, line: usize, answer: &mut PollAnswer) -> Vec<ChronicleFault> {
         let Some((poll_key, option_key)) = &answer.of_source else {
             return Vec::new();
@@ -75,8 +87,13 @@ impl SourceKeys {
             Some(_) => (String::new(), None),
             None => self.label_of(line, &poll, option_key),
         };
-        (answer.poll, answer.option) = (poll, option);
-        poll_fault.into_iter().chain(option_fault).collect()
+        let faults: Vec<_> = poll_fault.into_iter().chain(option_fault).collect();
+        (answer.poll, answer.option) = if faults.is_empty() {
+            (poll, option)
+        } else {
+            (String::new(), String::new())
+        };
+        faults
     }
 
     /// Writes the id `key` stands for into `reference`, returning the fault when there is none.
@@ -112,6 +129,27 @@ impl SourceKeys {
             |label| (label.clone(), None),
         )
     }
+}
+
+/// `event`, whose reference by source key [`SourceKeys::resolve`] left empty, with a stand-in there: what is checked of an
+/// event with an unknown key, so that its other faults are found and its reference's fault is not reported twice.
+pub(crate) fn with_stand_in(event: &Event) -> Event {
+    let mut event = event.clone();
+    match &mut event {
+        Event::Message(message) => message.reply_to = None,
+        Event::Edit(edit) => edit.replaces = STAND_IN.to_owned(),
+        Event::Redaction(redaction) => redaction.redacts = STAND_IN.to_owned(),
+        Event::PollAnswer(answer) => (answer.poll, answer.option) = (STAND_IN.to_owned(), STAND_IN.to_owned()),
+        _ => {}
+    }
+    event
+}
+
+/// The first option key a keyed poll gives a second time.
+fn repeated_option_key(event: &Event) -> Option<String> {
+    let Event::Poll(poll) = event else { return None };
+    let mut seen = HashSet::new();
+    poll.option_keys.iter().find(|key| !seen.insert(*key)).cloned()
 }
 
 /// The source key of a message, file or poll.
