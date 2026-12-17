@@ -23,7 +23,7 @@ fn main() -> ExitCode {
 }
 
 /// Writes the hello chronicle to `path` and its fault log beside it, `hello.chronicle.jsonl` beside `hello.chronicle.faults.jsonl`.
-fn write_chronicle(path: &Path) -> Result<(), StreamError> {
+pub fn write_chronicle(path: &Path) -> Result<(), StreamError> {
     let header = Header::new("Hello, chronicle", None)
         .time_zone("Europe/Lisbon")
         .actor("rita", Actor::named("Rita"))
