@@ -23,6 +23,7 @@ This file names things for kinesmith, in docs and in code alike. A new concept e
 | chronicle §n     | `schema/chronicle.md`                                                                   |
 | storyboard §n    | `schema/storyboard.md`                                                                  |
 | context map §n   | `design/context-map.md`                                                                 |
+| fault log        | `schema/fault-log.md`                                                                   |
 | EP-n             | The epic of that number on the board                                                    |
 
 **Two clocks, two words.** kinesmith keeps two clocks apart. **Chronicle time** is the time of what happened; a span of it is a
@@ -45,7 +46,8 @@ The account of what happened, and the published language between a recorder and 
 | `avatar` | An actor's optional picture, a path in `assets/`. Initials are drawn when it is left out. | chronicle §1.1 |
 | check: `kinesmith check` | The command that loads a chronicle or a storyboard and reports every fault with its line number, or the scene and field. Not: verification. | spec §5; EP-2, EP-3 |
 | chronicle: `<name>.chronicle.jsonl` / `Chronicle` | The account of what happened: a header line, then one event per line, in time order. Recorded by a program, written by hand, or both. | spec §3; chronicle §1; mission |
-| chronicle fault / `ChronicleFault` *(proposed)* | A fault in a chronicle, placed by its line number. The chronicle context's own fault type, shared with no other context. | context map §3.1; EP-2 |
+| chronicle context (lines read) / `ChronicleContext` *(proposed)* | What the rules that span lines need to remember of the lines already read, so that one more event can be checked: the header, the `t` of the line before, and each id with its line, its kind and, for a poll, its options. Not the Chronicle bounded context of the context map. | chronicle §1.2; context map §3 |
+| chronicle fault / `ChronicleFault` *(proposed)* | A fault in a chronicle, placed by its line number. The Chronicle bounded context's own fault type, shared with no other context. | context map §3.1; EP-2 |
 | chronicle time: `t` / `ChronicleTime` | Seconds from the header's `started`. Every event has one, and it never goes backwards. Not to be confused with video time. | chronicle §1.2 |
 | conversation: `conversation`, `conversations` / `Conversation`, `ConversationId` | A place where things are said, such as a chat or a mailbox. The header's `conversations` maps an id to a conversation; an event's `conversation` names where it happened, and may be left out when there is only one. Whether it is drawn as chat or mail is the scene's choice. | chronicle §1.1, §1.2 |
 | duration: `duration_s` (chronicle) | The chronicle's span in chronicle time. The last event's `t` if left out. A card shows it as `{duration}`. | chronicle §1.1 |
@@ -74,7 +76,7 @@ The account of what happened, and the published language between a recorder and 
 | `poll` (field) | A `poll_answer`'s reference to its poll's id. | chronicle §1.3 |
 | `poll_answer` / `PollAnswer` | An event kind: an actor's answer to a poll, naming `poll` and `option`. Has an `actor` but no `conversation`; it is in its poll's. | chronicle §1.3 |
 | `question` | A `poll`'s question. | chronicle §1.3 |
-| recorder | A program outside kinesmith that writes a chronicle, such as a test harness or a chat logger. The other party to the chronicle format, the published language between recorders and kinesmith. kinesmith is not a recorder. | spec intro; mission; context map §3 |
+| recorder | A program outside kinesmith that writes a chronicle, such as a test harness or a chat logger. The other party to the chronicle format, the published language between recorders and kinesmith. kinesmith is not a recorder. A recorder written in Rust can be built with the SDK. | spec intro; mission; context map §3 |
 | `redaction` / `Redaction` | An event kind: removes a message, file or poll, named in `redacts`. | chronicle §1.3 |
 | `redacts` | A `redaction`'s reference to the message, file or poll it removes. | chronicle §1.3 |
 | reference | A field whose value is the id of an earlier event: `replaces`, `redacts`, `poll`, `reply_to`, `attached_to`. | chronicle §1.2 |
@@ -272,6 +274,18 @@ The watermark, the license that switches it off, and the check that reads it bac
 | license terms | The legal text kinesmith ships under, based on the Elastic License 2.0. It forbids getting round the license, removing the licensor's notices, and offering kinesmith as a hosted service. | spec §9.1 |
 | verify: `kinesmith verify <file>` | The command that reads a file's license back and checks for the watermark, giving one of four answers. Only this meaning of "verify". | spec §9.3 |
 | watermark | "Created by Kinesmith vNN.nn", drawn by the player in a known place and size for each layout, on every print rendered without a license, and on any print with `--watermark`. `NN.nn` is the `major.minor` of the package version. | spec §9, §9.3 |
+
+## SDK
+
+Lets a recorder written in Rust stream a chronicle, checking each event as it is written.
+
+| Term | Meaning | Defined in |
+|------|---------|------------|
+| fault log *(proposed)* | An optional JSONL file with one line per faulty event: its line, the action taken, the faults and the event as submitted. | fault log; context map §1 |
+| fault policy / `FaultPolicy` *(proposed)* | What the streamer does with a faulty event. `Keep`, the default, writes it as submitted and carries on. `Replace` writes a placeholder in its place and carries on. `Abort` writes nothing and closes the streamer. | context map §1 |
+| placeholder *(proposed)* | The `marker` a streamer writes in place of a faulty event under `Replace`: id `fault-<line>`, `label` the fault's message. It draws nothing unless a storyboard names it. | chronicle §1.5 |
+| SDK: `kinesmith-sdk` *(proposed)* | The Rust library a recorder is built with. It writes chronicles; it does not record. | context map §1 |
+| streamer / `ChronicleStreamer` *(proposed)* | Writes a chronicle to a writer, the header first and then each event as the recorder adds it, checking each one against its chronicle context. It does not flush after each event, so a crash can lose the events still buffered. | context map §1 |
 
 ---
 

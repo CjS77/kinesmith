@@ -112,3 +112,12 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 A storyboard keeps working over a regenerated chronicle only if the same moment gets the same id each time. So a recorder names ids for 
 their place in the session (`turn-2`, `turn-2.reply`), never by copying the source system's own ids, and a storyboard anchors on markers 
 where it can. The number of events between two markers may then change freely.
+
+### 1.5 Placeholders
+
+A `marker` whose id is `fault-<line>` stands on that line where a streamer refused an event (`design/glossary.md`, SDK). Its
+`label` is the fault's message. A recorder should not start its own ids with `fault-`.
+
+```json
+{"t": 99.1, "kind": "marker", "id": "fault-9", "label": "`actor` `bob` is not one of the header's actors"}
+```

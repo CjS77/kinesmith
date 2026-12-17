@@ -99,6 +99,13 @@ the contexts fit together, not how any one of them works inside.
 - **Lives in:** `crates/licensing`, package `kinesmith-licensing`.
 - **Third-party code kinesmith ships,** for EP-14's notices: marked (MIT), shipped beside the player.
 
+### SDK
+
+- **Job:** lets a recorder written in Rust stream a chronicle, checking each event as it is written. It writes what the recorder
+  hands it; it does not record.
+- **Owns:** the glossary's SDK section: SDK, streamer, fault policy, placeholder and fault log.
+- **Lives in:** `crates/sdk`, package `kinesmith-sdk`.
+
 ---
 
 ## 2. Where they live
@@ -115,6 +122,7 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | Speech            | `crates/speech`        | `kinesmith-speech`        | Rust library                 |
 | Assembly          | `crates/assembly`      | `kinesmith-assembly`      | Rust library                 |
 | Licensing         | `crates/licensing`     | `kinesmith-licensing`     | Rust library                 |
+| SDK               | `crates/sdk`           | `kinesmith-sdk`           | Rust library                 |
 | Application layer | `crates/kinesmith`     | `kinesmith`               | Rust binary, `kinesmith`     |
 | Player            | `player/`              | `kinesmith-player` (npm)  | TypeScript, already in place |
 
@@ -130,7 +138,8 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | `kinesmith-speech`        | `kinesmith-storyboard`, `kinesmith-running-order`                        |
 | `kinesmith-frame-stepper` | `kinesmith-running-order`                                                |
 | `kinesmith-assembly`      | `kinesmith-running-order`, `kinesmith-speech`, `kinesmith-frame-stepper`, `kinesmith-licensing` |
-| `kinesmith`               | every crate above                                                        |
+| `kinesmith-sdk`           | `kinesmith-chronicle`                                                    |
+| `kinesmith`               | every crate above but `kinesmith-sdk`                                    |
 
 Speech is downstream of the running order: it needs each scene's start for its captions. The running order also needs each clip's
 length, but takes it as the storyboard's `Length`, handed in by the CLI, so it never depends on the speech crate and the crate graph
@@ -145,6 +154,7 @@ Upstream on the left, downstream on the right.
 | Upstream                      | Downstream    | Pattern | What passes between them                                      |
 |-------------------------------|---------------|---------|---------------------------------------------------------------|
 | Recorders (outside kinesmith) | Chronicle     | PL      | The chronicle format, `schema/chronicle.md`                   |
+| Chronicle                     | SDK           | CF      | The chronicle's checks, `ChronicleContext` and `ChronicleFault` |
 | Chronicle                     | Storyboard    | CF      | The chronicle model: ids, actors, conversations, events       |
 | Chronicle                     | Running order | CF      | Events and their chronicle times                              |
 | Storyboard                    | Running order | CF      | Scenes, pace, transitions, chapters and `thumbnail_s`         |
@@ -172,6 +182,10 @@ Upstream on the left, downstream on the right.
 
 - **Recorders to chronicle: published language.** Recorders are other programs that kinesmith knows nothing of (mission: "not tied to
   any one source"). A documented format with a version (`kinesmith = 1`) lets any of them write a chronicle without kinesmith knowing it.
+  The SDK stands on the recorders' side of this format: a recorder built with it still writes the published language, and kinesmith
+  reads the file without knowing how it was written.
+- **Chronicle to SDK: conformist.** The SDK checks each event with the chronicle's own checks, and uses `ChronicleContext` and
+  `ChronicleFault` as they are, so an event the streamer accepts is one `kinesmith check` accepts.
 - **Chronicle to storyboard: conformist** (decided). The storyboard uses the chronicle's model as it is, because that model is fixed by
   the chronicle's published language, which serves recorders first. The chronicle never changes shape to suit a storyboard: facts and
   telling stay separate (mission, principle 1).
@@ -263,6 +277,7 @@ flowchart LR
     fs[Frame stepper]
     asm[Assembly]
     lic[Licensing]
+    sdk[SDK]
 
     rec -->|PL: chronicle format| chr
     chr -->|CF| stb
@@ -287,6 +302,7 @@ flowchart LR
     lic -->|PL: licensing JSON| ply
     lic -->|CF: metadata tags| asm
     ffm -->|ACL: tags, corner frames| lic
+    chr -->|CF: checks| sdk
 ```
 
 ---
