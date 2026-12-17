@@ -58,7 +58,7 @@
 //! - **The header comes first.** Every actor and conversation must be named in it before streaming begins.
 //! - **Ids are the recorder's to choose.** Name them for their place in the session (`turn-2`, `turn-2.reply`), not after the source
 //!   system's ids, so a storyboard keeps working over a new recording (chronicle §1.4). Don't start an id with `fault-`: that prefix is the
-//!   streamer's, for placeholders.
+//!   streamer's, for placeholders (chronicle §1.5).
 
 mod event;
 mod header;
