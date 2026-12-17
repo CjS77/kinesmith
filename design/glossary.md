@@ -246,6 +246,7 @@ Joins frames and clips with ffmpeg into the finished files.
 |------|---------|------------|
 | captions file | Output: the print's captions as `.srt` and `.vtt`. | spec §6 |
 | chapters file | Output: a text file of chapter names and times, for a video description. | spec §6 |
+| encoder *(proposed)* | An ffmpeg encoder an output needs, by ffmpeg's own name, such as `libx264` or `libopus`. Before anything is encoded, render checks that the installed ffmpeg has every encoder its outputs need. | spec §9.1; EP-13 |
 | master | Output: 3840x2160, 30 fps, H.264 High, CRF about 16, BT.709; AAC 48 kHz. | spec §6 |
 | output / `Output` | One of the finished files a render writes for a print: master, web, vertical, captions file, chapters file, thumbnail. | spec §6 |
 | poster | The thumbnail frame, as shipped with the web output. | spec §6; storyboard §2 |
