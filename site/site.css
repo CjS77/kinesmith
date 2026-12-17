@@ -7,8 +7,19 @@
    each text and background pair here is one that assets/brand/contrast.py checks.
    ========================================================================== */
 
+/* The landing page's display face: a drafting-board hand, set in mixed case so headings read at a glance.
+   Architects Daughter is under the SIL Open Font License 1.1 (assets/brand/fonts/OFL-ArchitectsDaughter.txt). */
+@font-face {
+    font-family: "Architects Daughter";
+    src: url("assets/fonts/ArchitectsDaughter-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --page-max: 1160px;
+    --site-font-display: "Architects Daughter", var(--ks-font-body);
 
     /* The screening room: dark in both themes. */
     --band-bg: var(--ks-screen);
@@ -73,24 +84,20 @@ img { max-width: 100%; height: auto; display: block; }
     }
 }
 
-/* ---- Display type: title-card capitals ---------------------------------- */
+/* ---- Display type: drafting-board hand ---------------------------------- */
 .label {
-    font-family: var(--ks-font-display);
-    font-weight: 600;
-    font-size: 0.95rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-family: var(--site-font-display);
+    font-weight: 400;
+    font-size: 1.05rem;
     color: var(--muted);
     margin: 0;
 }
 .label .reel { color: var(--accent); margin-right: 0.5em; }
 h1, h2, h3 { text-wrap: balance; margin: 0; }
 h1, h2 {
-    font-family: var(--ks-font-display);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--ks-display-tracking);
-    line-height: 1.1;
+    font-family: var(--site-font-display);
+    font-weight: 400;
+    line-height: 1.2;
 }
 h2 { font-size: clamp(1.9rem, 1.3rem + 2vw, 2.8rem); }
 h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
@@ -128,8 +135,8 @@ h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
 .btn {
     display: inline-flex; align-items: center; justify-content: center;
     min-height: 46px; padding: 0 22px; border-radius: var(--ks-radius);
-    font-family: var(--ks-font-display); font-weight: 600; font-size: 1.05rem;
-    letter-spacing: var(--ks-display-tracking); text-transform: uppercase; text-decoration: none;
+    font-family: var(--site-font-display); font-weight: 400; font-size: 1.1rem;
+    text-decoration: none;
     border: 1px solid transparent;
 }
 .btn-primary { background: var(--ks-marquee); color: var(--ks-screen); }
@@ -187,7 +194,7 @@ h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
     padding: 6px 8px 6px 16px; min-height: 44px; border-bottom: 1px solid var(--ks-seam);
     font-family: var(--ks-font-mono); font-size: 0.78rem; color: var(--ks-ash);
 }
-.code-what { font-family: var(--ks-font-display); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ks-marquee); }
+.code-what { font-family: var(--site-font-display); font-weight: 400; color: var(--ks-marquee); }
 .code pre {
     margin: 0; padding: 16px; overflow-x: auto;
     font-family: var(--ks-font-mono); font-size: 0.8rem; line-height: 1.65;
@@ -224,8 +231,8 @@ h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
 }
 .screen-empty p {
     margin: 0; padding: 12px; display: grid; gap: 10px; justify-items: center;
-    font-family: var(--ks-font-display); font-weight: 600; letter-spacing: var(--ks-display-tracking);
-    text-transform: uppercase; color: var(--ks-ash); font-size: 0.95rem;
+    font-family: var(--site-font-display); font-weight: 400;
+    color: var(--ks-ash); font-size: 1.05rem;
 }
 .print figcaption strong { color: var(--text); }
 @media (max-width: 560px) { .prints { grid-template-columns: minmax(0, 1fr); } .print-tall { max-width: 60%; } }
@@ -264,7 +271,7 @@ h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
 .principles li::before {
     content: counter(reel, decimal-leading-zero);
     display: block; margin-bottom: 6px;
-    font-family: var(--ks-font-display); font-weight: 600; font-size: 1.6rem; color: var(--accent);
+    font-family: var(--site-font-display); font-weight: 400; font-size: 1.6rem; color: var(--accent);
 }
 .principles p { margin: 8px 0 0; color: var(--muted); }
 
@@ -295,7 +302,7 @@ h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.3; }
 .addresses { overflow-x: auto; }
 .addresses table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
 .addresses th, .addresses td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.addresses th { font-family: var(--ks-font-display); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.addresses th { font-family: var(--site-font-display); font-weight: 400; color: var(--muted); }
 .addresses td:first-child { font-weight: 600; width: 5em; }
 .addresses td code { overflow-wrap: anywhere; background: var(--raised); padding: 0.1em 0.35em; border-radius: var(--ks-radius); }
 

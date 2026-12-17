@@ -15,6 +15,7 @@ The book and the landing page use these, and Inter from `player/fonts/`.
 | Font             | License                   | Source                        | License text                                |
 |------------------|---------------------------|-------------------------------|---------------------------------------------|
 | Barlow Condensed | SIL Open Font License 1.1 | https://github.com/jpt/barlow | `assets/brand/fonts/OFL-BarlowCondensed.txt` |
+| Architects Daughter | SIL Open Font License 1.1 | https://github.com/google/fonts/tree/main/ofl/architectsdaughter | `assets/brand/fonts/OFL-ArchitectsDaughter.txt` |
 
 ## JavaScript shipped in `player/`
 
