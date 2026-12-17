@@ -101,6 +101,18 @@ kinesmith render hello.storyboard.toml    # write the print
 For full chronicles and storyboards, see [`examples/ua-1-report`](examples/ua-1-report) and
 [`examples/ua-5-meeting`](examples/ua-5-meeting).
 
+## Writing chronicles from Rust
+
+A recorder written in Rust can write its chronicle with the SDK, [`crates/sdk`](crates/sdk) (`kinesmith-sdk`). It streams the
+header and each event as the recorder makes them, checking every line as `kinesmith check` would. The crate's docs explain fault
+policies and the fault log; [`crates/sdk/examples/hello_chronicle.rs`](crates/sdk/examples/hello_chronicle.rs) is a complete
+recorder:
+
+```sh
+cargo run -p kinesmith-sdk --example hello_chronicle -- hello.chronicle.jsonl
+kinesmith check hello.chronicle.jsonl
+```
+
 ## Support kinesmith
 
 Every print from a default build carries a small "Created by Kinesmith vNN.nn" watermark. It gives the project
