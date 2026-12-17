@@ -218,7 +218,20 @@ mark { color: var(--fg); }
     line-height: 1.8;
 }
 .ksb-brand:hover .ksb-section { color: var(--ks-silver); }
+/* The menu bar is dark in both themes, so the link takes the menu-bar icons' colours, not the page theme's --icons. */
+#mdbook-menu-bar .ksb-api {
+    display: inline-flex;
+    align-items: center;
+    height: var(--menu-bar-height);
+    padding: 0 10px;
+    font-family: var(--ks-font-body);
+    font-size: 1.4rem;
+    color: var(--ks-ash);
+    text-decoration: none;
+}
+#mdbook-menu-bar .ksb-api:hover { color: var(--ks-silver); }
 @media (max-width: 560px) {
+    #mdbook-menu-bar .ksb-api { display: none; }
     .ksb-brand .ksb-lockup { display: none; }
     .ksb-brand .ksb-mark { display: block; }
 }
