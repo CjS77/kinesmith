@@ -2,7 +2,7 @@
 """mdBook preprocessor: the glossary page, and links that leave the book.
 
 1. A chapter holding the `{{#glossary}}` marker gets `design/glossary.md` in its place, so the book's glossary is the
-   implementers' glossary and each term is defined once (CLAUDE.md, ubiquitous language).
+   implementers' glossary and each term is defined once (AGENTS.md, ubiquitous language).
 2. A relative link to a file outside `book/src`, such as `../../../schema/chronicle.md`, works when the Markdown is
    read on GitHub but not on the published site. It is rewritten to the file on `main` in the repository. A link to a
    file that does not exist fails the build, since the link checker does not fetch web links.
