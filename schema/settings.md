@@ -6,9 +6,12 @@
 | **Builds on** | `schema/storyboard.md` §1, whose `voice` names a voice in these settings                    |
 | **Version**   | none yet                                                                                    |
 
-`kinesmith.toml`. The project settings say how to reach the speech provider and what each voice a storyboard names stands for.
+`kinesmith.toml`. The project settings say how to reach the speech provider, what each voice a storyboard names stands for, and
+where the license is.
 
 ```toml
+license = "kinesmith-license.toml"      # optional: the license file, see schema/license.md
+
 [provider]
 kind = "venice"                         # the only kind so far, and the default
 url = "https://api.venice.ai/api/v1"    # the default for venice
@@ -26,9 +29,12 @@ kinesmith looks for `kinesmith.toml` in the storyboard's folder and in each fold
 `[provider]` and `[voices]` are each taken whole from the first of these files that has that table; the two tables need not come
 from the same file. A project can so commit its voices while the machine's own file says how to reach the provider.
 
+`license` is taken from the first of these files that sets it, and a relative path is resolved against that file's folder.
+`--license <path>` on `kinesmith preview` and `kinesmith render` overrides it. With neither, there is no license.
+
 If no file has `[provider]`, the provider is `venice` with its defaults. If no file has `[voices]`, no voice is named.
 
-A field these tables don't list is refused, with the path of the file it is in.
+A field this document doesn't list is refused, with the path of the file it is in.
 
 ## 2 `[provider]`
 

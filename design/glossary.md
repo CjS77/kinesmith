@@ -237,7 +237,7 @@ Turns narration into sound and captions.
 | clip / `Clip` | The sound of one scene's narration in the storyboard's voice. Kept by a hash of its text, voice and settings, so only changed narration is spoken again. Its length feeds the running order. Used only for sound, never for a print. | spec §5; EP-12 |
 | clip key / `ClipKey` *(proposed)* | The hex SHA-256 of the provider kind, model, voice and narration text, each prefixed by its length so no two inputs run together. How the provider is reached (URL, socket, key) isn't part of the key, because it doesn't change the clip. | EP-12 |
 | clip store / `ClipStore` *(proposed)* | The `clips/` folder beside a storyboard. It holds the storyboard's clips as `<clip key>.wav` and is committed with the storyboard. | EP-12 |
-| project settings / `Settings` | The `[provider]` and `[voices]` tables read from `kinesmith.toml` files. Each table comes from the nearest file that has it: first the files walking up from the storyboard's folder, then `~/.config/kinesmith.toml`. A voice in `[voices]` names a model and the provider's own voice: what `voice = "narrator"` stands for. | `schema/settings.md`; storyboard §1; EP-12 |
+| project settings / `Settings` | The `[provider]` and `[voices]` tables, and the optional `license` path, read from `kinesmith.toml` files. Each comes from the nearest file that has it: first the files walking up from the storyboard's folder, then `~/.config/kinesmith.toml`. A voice in `[voices]` names a model and the provider's own voice: what `voice = "narrator"` stands for. | `schema/settings.md`; storyboard §1; EP-12 |
 | speech provider / `Provider` | The configured outside service that speaks narration into clips. kinesmith doesn't make speech itself. The `[provider]` table gives its kind (only `venice` so far), the URL it is reached at, and optionally a Unix socket to reach it through and the environment variable holding its key. | spec §5; mission; `schema/settings.md` |
 
 ## Assembly
@@ -265,11 +265,13 @@ The watermark, the license that switches it off, and the check that reads it bac
 | Term | Meaning | Defined in |
 |------|---------|------------|
 | community edition | kinesmith without a license: every print carries the watermark, and the metadata carries the community notice. Not: free edition. | spec §9.1, §9.3 |
-| community notice | What a render without a license writes into a file's metadata: "Created by Kinesmith", the license terms and the website. | spec §9, §9.2 |
-| license / `License` | A small file: the licensee's name, contact, a license id and its end date, signed by the developer. A render with a valid one leaves the watermark off and writes the license, its signature and the render's date into the metadata. Checked offline. Not: license key, license file. | spec §9.2 |
+| community notice | What a render without a license writes into a file's metadata: "Created by Kinesmith", the license terms and the website, `https://kinesmith.sharrock.dev`. | spec §9, §9.2 |
+| edition / `Edition` *(proposed)* | Which edition a print is rendered as, resolved by `kinesmith preview` and `kinesmith render` before serving or encoding: community, or commercial with a valid license. It decides whether the print carries the watermark and which metadata tags assembly writes. | context map §1; `schema/license.md` |
+| license / `License` | A small file: the licensee's name, contact, a license id and its end date, signed by the developer under a named signature `scheme` (`ed25519` so far). A render with a valid one leaves the watermark off and writes the license, its signature and the render's date into the metadata. Checked offline. Not: license key, license file. | spec §9.2; `schema/license.md` §1 |
+| licensing JSON *(proposed)* | The small versioned JSON document licensing serves the player at `/licensing.json`: the watermark text when the print carries the watermark, nothing more when it doesn't. | `schema/license.md` §2 |
 | license terms | The legal text kinesmith ships under, based on the Elastic License 2.0. It forbids getting round the license, removing the licensor's notices, and offering kinesmith as a hosted service. | spec §9.1 |
 | verify: `kinesmith verify <file>` | The command that reads a file's license back and checks for the watermark, giving one of four answers. Only this meaning of "verify". | spec §9.3 |
-| watermark | "Created by Kinesmith vNN.nn", drawn by the player in a known place and size for each layout, on every print rendered without a license. | spec §9, §9.3 |
+| watermark | "Created by Kinesmith vNN.nn", drawn by the player in a known place and size for each layout, on every print rendered without a license, and on any print with `--watermark`. `NN.nn` is the `major.minor` of the package version. | spec §9, §9.3 |
 
 ---
 
