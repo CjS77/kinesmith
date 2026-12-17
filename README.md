@@ -93,3 +93,9 @@ kinesmith render hello.storyboard.toml    # write the print
 
 For full chronicles and storyboards, see [`examples/ua-1-report`](examples/ua-1-report) and
 [`examples/ua-5-meeting`](examples/ua-5-meeting).
+
+## License
+
+Kinesmith is licensed under terms based on the Elastic License 2.0; see [LICENSE](LICENSE). Third-party
+fonts, JavaScript and Rust crates are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+More at https://kinesmith.sharrock.dev.
