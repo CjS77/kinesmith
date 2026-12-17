@@ -527,6 +527,7 @@ dependencies = [
  "kinesmith-running-order",
  "kinesmith-speech",
  "kinesmith-storyboard",
+ "png",
  "predicates",
  "serde_json",
  "tiny_http",
