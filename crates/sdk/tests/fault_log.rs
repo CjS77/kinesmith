@@ -6,16 +6,40 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use kinesmith_sdk::{Actor, ChronicleStreamer, FaultPolicy, Header, Message};
+use kinesmith_sdk::{Actor, ChronicleStreamer, FaultPolicy, Header, Message, StreamError};
 use serde_json::{Value, json};
 
-/// A writer whose bytes the test can still read after the streamer has taken it.
+/// A writer whose bytes, and whether it was flushed, the test can still read after the streamer has taken it.
 #[derive(Clone, Default)]
-struct Shared(Arc<Mutex<Vec<u8>>>);
+struct Shared(Arc<Mutex<(Vec<u8>, bool)>>);
+
+impl Shared {
+    fn text(&self) -> String {
+        String::from_utf8(self.0.lock().unwrap().0.clone()).unwrap()
+    }
+
+    fn flushed(&self) -> bool {
+        self.0.lock().unwrap().1
+    }
+}
 
 impl Write for Shared {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        self.0.lock().unwrap().write(buf)
+        self.0.lock().unwrap().0.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.0.lock().unwrap().1 = true;
+        Ok(())
+    }
+}
+
+/// A writer that fails every write.
+struct Failing;
+
+impl Write for Failing {
+    fn write(&mut self, _buf: &[u8]) -> io::Result<usize> {
+        Err(io::Error::other("disk full"))
     }
 
     fn flush(&mut self) -> io::Result<()> {
@@ -34,7 +58,7 @@ fn streamed(policy: FaultPolicy, logged: bool, events: Vec<(f64, Message)>) -> (
     let mut streamer = if logged { streamer.fault_log(log.clone()) } else { streamer };
     events.into_iter().for_each(|(t, event)| _ = streamer.add_at(t, event));
     streamer.finish().unwrap();
-    let entries = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+    let entries = log.text();
     (
         String::from_utf8(out).unwrap(),
         entries.lines().map(|entry| serde_json::from_str(entry).unwrap()).collect(),
@@ -87,4 +111,37 @@ fn the_chronicle_is_the_same_with_or_without_a_fault_log() {
     [FaultPolicy::Keep, FaultPolicy::Replace, FaultPolicy::Abort]
         .into_iter()
         .for_each(|policy| assert_eq!(streamed(policy, true, with_ghost()).0, streamed(policy, false, with_ghost()).0));
+}
+
+#[test]
+fn a_log_line_keeps_the_schemas_key_order_and_the_events_field_order() {
+    let log = Shared::default();
+    let mut streamer = ChronicleStreamer::start(header(), Vec::new()).unwrap().fault_log(log.clone());
+    _ = streamer.add_at(1.5, Message::new("ghost", "Boo"));
+    streamer.finish().unwrap();
+    assert_eq!(
+        log.text(),
+        concat!(
+            r#"{"line":2,"action":"kept","faults":["`actor` `ghost` is not one of the header's actors"],"#,
+            r#""event":{"t":1.5,"kind":"message","actor":"ghost","text":"Boo"}}"#,
+            "\n"
+        )
+    );
+}
+
+#[test]
+fn entries_stay_buffered_until_finish_flushes_both_writers() {
+    let (out, log) = (Shared::default(), Shared::default());
+    let mut streamer = ChronicleStreamer::start(header(), out.clone()).unwrap().fault_log(log.clone());
+    _ = streamer.add_at(1.5, Message::new("ghost", "Boo"));
+    assert_eq!((log.text(), out.flushed(), log.flushed()), (String::new(), false, false));
+    streamer.finish().unwrap();
+    assert!(out.flushed() && log.flushed() && !log.text().is_empty());
+}
+
+#[test]
+fn a_failed_fault_log_write_is_an_io_error() {
+    let mut streamer = ChronicleStreamer::start(header(), Vec::new()).unwrap().fault_log(Failing);
+    let results: Vec<_> = (0..100).map(|_| streamer.add_at(1.5, Message::new("ghost", "Boo"))).collect();
+    assert!(results.iter().any(|result| matches!(result, Err(StreamError::Io(_)))));
 }
