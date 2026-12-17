@@ -1,0 +1,6 @@
+{"kinesmith":1,"title":"Hello, chronicle","started":"2026-12-17T17:57:02.130001787Z","time_zone":"Europe/Lisbon","actors":{"rita":{"name":"Rita"},"sam":{"name":"Sam"}},"conversations":{"main":{"title":"Hello, chronicle"}}}
+{"t":0.0,"kind":"marker","id":"intro","label":"Introductions"}
+{"t":1.0,"kind":"message","id":"turn-1","actor":"rita","text":"Hi Sam, shall we ship today?"}
+{"t":4.5,"kind":"message","id":"turn-1.reply","actor":"sam","text":"Let's ask the team.","reply_to":"turn-1"}
+{"t":6.0,"kind":"poll","id":"ship-poll","actor":"sam","question":"Ship today?","options":["Yes","No"]}
+{"t":9.0,"kind":"poll_answer","actor":"rita","poll":"ship-poll","option":"Yes"}

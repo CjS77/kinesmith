@@ -8,12 +8,14 @@
 A streamer can write a fault log beside the chronicle it writes. It is optional. The file is JSONL: one JSON object per line, one
 line per faulty event, in the order the events were submitted.
 
+<!-- ANCHOR: fields -->
 | Field    | Type             | Meaning                                                                                              |
 |----------|------------------|------------------------------------------------------------------------------------------------------|
 | `line`   | integer          | The chronicle line the event, or its placeholder, is on. Under `Abort`, the line it would have had   |
 | `action` | string           | `kept`, `replaced` or `aborted`, after the fault policy `Keep`, `Replace` or `Abort`                 |
 | `faults` | array of strings | Each fault's message, in the words `kinesmith check` uses                                            |
 | `event`  | object           | The event as the recorder submitted it, with its `t`                                                 |
+<!-- ANCHOR_END: fields -->
 
 Each string in `faults` is the message alone, not the `line N:` that `kinesmith check` puts before it; `line` gives that.
 
