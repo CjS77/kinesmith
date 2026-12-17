@@ -1,0 +1,6 @@
+
+[[scene]]
+kind = "terminal"
+file = "assets/export.cast"
+transition_in = { kind = "zoom", factor = 0.3, position = "bottom-right", overlap_s = 1, duration_s = 1 }
+narration = { text = "Naomi exports the figures." }

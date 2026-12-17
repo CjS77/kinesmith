@@ -1,0 +1,5 @@
+kinesmith = 1
+chronicle = "sales.chronicle.jsonl"
+layout = "16:9"
+voice = "narrator"
+device = "phone"

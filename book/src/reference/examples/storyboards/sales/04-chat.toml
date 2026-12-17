@@ -1,0 +1,9 @@
+
+[[scene]]
+kind = "chat"
+conversation = "hq"
+viewer = "owner"
+from = "part-1"
+to = "part-2"
+chapter = "Asking for the figures"
+narration = { text = "Rita asks Naomi for last week's sales, and approves the mail to Charlie." }

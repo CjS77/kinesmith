@@ -1,0 +1,9 @@
+
+[[scene]]
+kind = "chat"
+conversation = "hq"
+viewer = "owner"
+from = "part-1"
+to = "part-1.approve"
+trim = { "part-1.ask" = "Please send last week's sales to Charlie." }
+chapter = "Asking for the figures"

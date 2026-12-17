@@ -1,0 +1,13 @@
+
+[[scene]]
+kind = "mail"
+conversation = "mail"
+viewer = "charlie"
+device = "browser"
+from = "part-2"
+to = "part-2.reply"
+tap = "part-2.sheet"
+chapter = "Sending it"
+transition_in = { kind = "slide", direction = "left", duration_s = 0.6 }
+narration = { text = "Naomi mails Charlie the figures. He thanks her five minutes later.", offset_s = 0.5 }
+thumbnail_s = 2.0

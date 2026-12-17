@@ -1,0 +1,5 @@
+
+[pace]
+idle_limit_s = 2.0
+show_skips = true
+hold_s = 1.5

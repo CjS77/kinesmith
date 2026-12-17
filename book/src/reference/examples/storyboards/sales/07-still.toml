@@ -1,0 +1,7 @@
+
+[[scene]]
+kind = "still"
+file = "assets/sales-chart.png"
+label = "The shop's dashboard, week 50"
+seconds = 4
+narration = { text = "Friday was the best day of the week." }

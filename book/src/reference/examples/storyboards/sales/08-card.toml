@@ -1,0 +1,7 @@
+
+[[scene]]
+kind = "card"
+text = "Real session: {duration}. Shown in {length}."
+seconds = 4
+transition_in = { kind = "fade", duration_s = 0.5 }
+transition_out = { kind = "fade", duration_s = 1.0 }
