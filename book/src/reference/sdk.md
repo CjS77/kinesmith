@@ -54,18 +54,21 @@ streamer.add_at(2.0, Edit::of_source("$a1:matrix.org", "Hello"))?; // written wi
 ```
 
 - `.source(key)` on a message, file or poll gives it a key. The streamer remembers the key with the event's id once the
-  event is written, so a refused event's key is never remembered. Give the event an id too: an event without one
-  can't be named.
+  event is written, so a refused event's key is never remembered. Give a message or file an id too: one with a key but
+  no id can't be named, and is refused with `StreamError::SourceKeyWithoutId`.
 - `Edit::of_source(key, text)`, `Redaction::of_source(key)` and `Message::reply_to_source(key)` name their target by
   key, and the streamer writes the target's id.
-- `Poll::new_keyed(id, actor, question, [(key, label), ..])` gives each option a key.
+- `Poll::new_keyed(id, actor, question, [(key, label), ..])` gives each option a key. A poll that gives two options the
+  same key is refused with `StreamError::OptionKeyReused`.
   `PollAnswer::of_source(actor, poll_key, option_key)` names the poll by its source key and the option by its key, and
   is written with the poll's id and the option's label. A vote for several options is one answer per option.
 
 A source key is never written to the chronicle, so the rule that ids aren't copied from the source system still holds
 ([chronicle §1.4](chronicle.md#ids-and-anchors)). A key no written event has is a fault, handled by the fault policy like
-any other; under `Keep` the event is written with that reference empty. A key used twice is refused with
-`StreamError::SourceKeyReused`, and the second event is not written.
+any other. It is the only fault reported for that reference, and the rest of the event is checked as usual. Under `Keep`
+the event is written with that reference empty (for a poll answer, both `poll` and `option`), so the line never loads. A
+key used twice is refused with `StreamError::SourceKeyReused`. Each refusal happens whatever the fault policy, and the
+refused event is not written.
 
 ## The fault log
 
