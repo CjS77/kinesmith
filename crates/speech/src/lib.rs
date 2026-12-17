@@ -1,5 +1,6 @@
 //! Speech: turns each scene's narration into a clip in the storyboard's voice through the speech provider, and makes the captions.
 
+pub mod clip_store;
 pub mod settings;
 
 use kinesmith_storyboard::{scene::Narration, transition::Length};
