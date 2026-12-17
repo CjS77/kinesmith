@@ -99,7 +99,10 @@ A transition is an inline table with a `kind`.
   `transition_in`. A `zoom` ignores the adjacent scene's transition and prints a warning during verification. If both scenes define a 
   `zoom` only the `transition_out` from the earlier scene will be used.
 - **Transitions sit inside a scene's length:** `transition_in` takes the scene's first `duration_s`, and `transition_out` its last.
-  During the second scene's `transition_in`, the first scene shows its last frame. How that frame moves is EP-10's to draw.
+  During the second scene's `transition_in`, the first scene shows its last frame.
+- **A `slide` in pushes:** the scenes move in `direction`. The incoming scene enters from the opposite edge (from the right
+  for `"left"`, the left for `"right"`, the bottom for `"up"`, the top for `"down"`), and the first scene's last frame
+  leaves by the edge it moves towards, at the same speed, so the two stay edge to edge.
 
 ```toml
 kinesmith = 1

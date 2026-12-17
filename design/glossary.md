@@ -141,7 +141,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | scene kind: `kind` / `SceneKind` | What a scene shows. One of six: `chat`, `mail`, `pages`, `terminal`, `card`, `still`. | storyboard §3; spec §4 |
 | `seconds` | How long a `card`, `still` or `pages` scene lasts, in video time. | storyboard §2, §3 |
 | `show_skips` | In `[pace]`: whether a skip chip is drawn at each skip. True if left out. | storyboard §1 |
-| `slide` / `Slide` | A transition kind: the scene moves in or out in `direction` over `duration_s`. | storyboard §4 |
+| `slide` / `Slide` | A transition kind: the scene moves in or out in `direction` over `duration_s`. A slide in is a push: the incoming scene enters from the edge opposite `direction` while the previous scene, held at its last frame, leaves in `direction` at the same speed, edge to edge with it. Each is offset by the eased progress: the incoming scene by one less it of the stage's width (or height), the held scene by it. | storyboard §4 |
 | `still` / `Still` | A scene kind: one picture, such as a screenshot, with an optional `label`, lasting `seconds`. | storyboard §3 |
 | storyboard: `<print>.storyboard.toml` / `Storyboard` | How to tell a chronicle: one TOML file naming its chronicle, layout, voice, pace, scenes and music cues. Each storyboard makes one print. | storyboard §1; spec §4 |
 | storyboard fault / `StoryboardFault` *(proposed)* | A fault in a storyboard, placed by its scene and field. The storyboard context's own fault type, shared with no other context. | context map §3.1; EP-3 |
