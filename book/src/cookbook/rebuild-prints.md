@@ -7,14 +7,14 @@ folder first, then render each one, and stop at the first that fails.
 
 ## What you'll have at the end
 
-A script, `rebuild.sh`, that rebuilds the two prints from [A second cut](second-cut.md) in two and a half minutes, and
+A script, `rebuild.sh`, that rebuilds the two prints from [A second print](second-print.md) in two and a half minutes, and
 renders nothing at all when a storyboard doesn't check.
 
 ## What you need
 
 - kinesmith and its player, built as in [Installation](../installation.md), with Chrome and ffmpeg for `render`.
 - A POSIX shell, such as `sh` or `bash`.
-- A folder of storyboards and their chronicle: the one from [A second cut](second-cut.md), with
+- A folder of storyboards and their chronicle: the one from [A second print](second-print.md), with
   `printer.chronicle.jsonl`, `training.storyboard.toml` and `short.storyboard.toml`.
 
 ## Steps

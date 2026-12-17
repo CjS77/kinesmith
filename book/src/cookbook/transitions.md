@@ -7,14 +7,14 @@ longer.
 
 ## What you'll have at the end
 
-The long print from [A second cut](second-cut.md), with transitions: the title card fades in and out, the second and
-third steps slide in, and the end card fades out. It is 798 frames long, 26.6 seconds, exactly as long as it was
+The long print from [A second print](second-print.md), with transitions: the title card fades in and out, the second and
+third steps slide in, and the end card fades in and out. It is 798 frames long, 26.6 seconds, exactly as long as it was
 without them.
 
 ## What you need
 
 - kinesmith and its player, built as in [Installation](../installation.md), with Chrome for `render`.
-- [A second cut from the same chronicle](second-cut.md) done, for its chronicle, `printer.chronicle.jsonl`.
+- [A second print from the same chronicle](second-print.md) done, for its chronicle, `printer.chronicle.jsonl`.
 
 ## Steps
 
@@ -56,8 +56,9 @@ frame is pushed out to the left. In `slides.render/frames/000360.png`, halfway t
 the left edge and the new one coming in from the right.
 
 So adding transitions moves nothing: the print is 798 frames, as the same scenes were without them in
-[A second cut](second-cut.md), and its chapters would start at the same times. A fade out and the next scene's fade
-in play one after the other, each in its own scene, so the two together take both their lengths of black.
+[A second print](second-print.md), and its chapters would start at the same times. A fade out and the next scene's fade
+in play one after the other, each in its own scene, so going from one scene to the next takes as long as
+both fades together.
 
 ## What can go wrong
 

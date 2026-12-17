@@ -1,14 +1,15 @@
 # Skip the long waits
 
-Cut a 43-minute chat down to 11 seconds by skipping its long waits, show how much time each skip saved, and then hide
-those skip chips for a print that doesn't need them.
+Turn a 43-minute chat into a 14-second print by skipping its long waits, show how much time each skip saved, and then
+hide those skip chips for a print that doesn't need them.
 
 *Every command on this page was run on kinesmith 0.1.0, built from commit `8f5041a`.*
 
 ## What you'll have at the end
 
 Two 14.1-second prints of the same chat. In `report`, a skip chip says `4 min 45 s later` and `38 min 15 s later`
-where the waits were. In `quiet`, the waits are cut the same, without the chips.
+where the long waits were, and `4 s later` and `6 s later` at two short ones. In `quiet`, the waits are cut the same,
+without the chips.
 
 ## What you need
 
@@ -86,8 +87,9 @@ reads `Real chat: 43 min 10 s. Shown in 14 s.`
 
 ## What can go wrong
 
-- **A chip on a short wait.** Every wait longer than the limit is a skip: the 6.4 seconds before Ana's thanks are cut
-  to 2 and get a `6 s later` chip. Raise `idle_limit_s` to keep short waits as they were.
+- **A chip on a short wait.** Every wait longer than the limit is a skip: the 3.5 seconds Bo spends typing and the 6.4
+  seconds before Ana's thanks are each cut to 2, and get a `4 s later` and a `6 s later` chip. Raise `idle_limit_s` to
+  keep short waits as they were.
 - **A wait between scenes isn't cut.** Pacing works inside a `chat` or `mail` scene, between its events. Two scenes
   don't wait for each other: the second starts when the first ends.
 - **The last message goes by too fast.** That is `hold_s`, not the idle limit: how long a `chat` or `mail` scene stays

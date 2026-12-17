@@ -1,4 +1,4 @@
-# A second cut from the same chronicle
+# A second print from the same chronicle
 
 Make two prints of one chronicle: a long one that trains a new starter, every step with its own chapter, and a short
 one that shows only the step that matters. The chronicle doesn't change; only the storyboard does.
@@ -23,7 +23,7 @@ render.
 Ana asks Bo how to add the office printer. Save this as `printer.chronicle.jsonl`:
 
 ```json
-{{#include files/second-cut/printer.chronicle.jsonl}}
+{{#include files/second-print/printer.chronicle.jsonl}}
 ```
 
 Three markers, `ask`, `add` and `test`, split the session into its steps. Every event a storyboard may name has an id
@@ -34,7 +34,7 @@ that says where it is: `add.steps`, `add.ok`.
 Save this as `training.storyboard.toml`:
 
 ```toml
-{{#include files/second-cut/training.storyboard.toml}}
+{{#include files/second-print/training.storyboard.toml}}
 ```
 
 - **One chat scene per step,** from its marker to its last message, each starting a chapter.
@@ -46,7 +46,7 @@ Save this as `training.storyboard.toml`:
 Save this beside it as `short.storyboard.toml`:
 
 ```toml
-{{#include files/second-cut/short.storyboard.toml}}
+{{#include files/second-print/short.storyboard.toml}}
 ```
 
 It names the same chronicle, and chooses less of it:

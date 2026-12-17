@@ -9,4 +9,4 @@ It isn't built. kinesmith v1.0 reads `layout = "9:16"`, and `check` refuses it:
 vertical.storyboard.toml: layout: "9:16": not drawn yet in this version
 ```
 
-Until it is, make a second 16:9 print instead; see [A second cut from the same chronicle](../second-cut.md).
+Until it is, make a second 16:9 print instead; see [A second print from the same chronicle](../second-print.md).

@@ -13,7 +13,7 @@
 - [Show a document](cookbook/show-document.md)
 - [Narrate it, with captions](cookbook/narration.md)
 - [Title cards and chapters](cookbook/cards-and-chapters.md)
-- [A second cut from the same chronicle](cookbook/second-cut.md)
+- [A second print from the same chronicle](cookbook/second-print.md)
 - [Re-record a session without breaking its storyboards](cookbook/re-record.md)
 - [Skip the long waits](cookbook/skip-waits.md)
 - [Mail in a browser, and several conversations](cookbook/mail-and-conversations.md)
