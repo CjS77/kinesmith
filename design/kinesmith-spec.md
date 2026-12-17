@@ -211,6 +211,17 @@ music cues ───────────────────────
 | Chapters   | A text file for a video description                                                     |
 | Thumbnail  | A named frame, 3840x2160 PNG                                                            |
 
+- **Guaranteed:** on the same machine with the same ffmpeg, two assemblies of the same frames
+  and clips write the same outputs, byte for byte: the narration track, the master, the web
+  WebM and MP4, the poster and the thumbnail. No output had to fall back to identical decoded
+  frames. The WebM is written with `-fflags +bitexact`, as its muxer otherwise writes a random
+  segment UID and the time of writing; its AV1 and Opus streams were already identical. The
+  encoders keep their default thread counts: libx264 and libsvtav1 gave the same bytes with
+  them. Checked with ffmpeg 6.1.1 (SVT-AV1 1.7.0) on 24 cores, and by
+  `cargo test -p kinesmith-assembly --test output_determinism`, which assembles 2 s of moving
+  4K frames twice in about 16 s. The chapters file is text kinesmith writes itself, not ffmpeg.
+- **Not tested:** other ffmpeg versions and other machines.
+
 ## 7. Not in v1
 
 - **Lip-synced avatars** (a portrait that speaks the narration). They are wanted later.
