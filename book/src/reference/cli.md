@@ -72,12 +72,13 @@ examples/README.md: cannot check this file; accepted endings: .chronicle.jsonl, 
 ## `kinesmith preview`
 
 ```text
-kinesmith preview <STORYBOARD>
+kinesmith preview [OPTIONS] <STORYBOARD>
 ```
 
-| Argument     | Default | Meaning                                              |
-|--------------|---------|------------------------------------------------------|
-| `STORYBOARD` | none    | The storyboard to preview, ending in `.storyboard.toml` |
+| Argument or option | Default | Meaning                                                                 |
+|--------------------|---------|-------------------------------------------------------------------------|
+| `STORYBOARD`       | none    | The storyboard to preview, ending in `.storyboard.toml`                 |
+| `--watermark`      | off     | Draw the watermark, whether or not this build draws it by default       |
 
 Checks the storyboard as `check` does, then serves the player, with a time slider, on a free port of `127.0.0.1` until
 you stop it with Ctrl-C. Open the address it prints in a browser. It exits with `1` or `2` only when it can't start.
@@ -113,6 +114,7 @@ kinesmith render [OPTIONS] <STORYBOARD>
 | `STORYBOARD`       | none             | The storyboard to render, ending in `.storyboard.toml`   |
 | `--from <FROM>`    | the print's start | The video time, in seconds, of the first frame to write |
 | `--to <TO>`        | the print's end  | The video time, in seconds, the frames stop before       |
+| `--watermark`      | off              | Draw the watermark, whether or not this build draws it by default |
 
 Checks the storyboard as `check` does and times the print, then writes into `<print>.render/` beside the storyboard,
 where `<print>` is the storyboard's file name without `.storyboard.toml`:

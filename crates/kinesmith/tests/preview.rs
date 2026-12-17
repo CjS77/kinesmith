@@ -17,8 +17,14 @@ struct Preview {
 
 impl Preview {
     fn start(storyboard: &str) -> Self {
+        Self::start_with(storyboard, &[])
+    }
+
+    /// Starts `kinesmith preview` on `storyboard` with the options in `options`.
+    fn start_with(storyboard: &str, options: &[&str]) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_kinesmith"))
             .args(["preview", storyboard])
+            .args(options)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
@@ -142,4 +148,35 @@ fn serves_the_page_pictures_and_the_storyboards_files() {
     let meeting = Preview::start(&workspace_file("examples/ua-5-meeting/ua-5.storyboard.toml"));
     let calendar = std::fs::read(workspace_file("examples/ua-5-meeting/assets/calendar.png")).unwrap();
     assert_eq!(meeting.get("/storyboard/assets/calendar.png"), (200, calendar));
+}
+
+/// The watermark JSON preview serves of ua-1 with the options in `options`.
+fn watermark_json(options: &[&str]) -> serde_json::Value {
+    let preview = Preview::start_with(&workspace_file("examples/ua-1-report/ua-1.storyboard.toml"), options);
+    json(&preview, "/watermark.json")
+}
+
+fn watermarked() -> serde_json::Value {
+    serde_json::json!({"kinesmith": 1, "watermark": format!("Created by Kinesmith v{}", major_minor())})
+}
+
+fn major_minor() -> String {
+    env!("CARGO_PKG_VERSION").splitn(3, '.').take(2).collect::<Vec<_>>().join(".")
+}
+
+#[test]
+fn watermark_asks_for_the_watermark_in_any_build() {
+    assert_eq!(watermark_json(&["--watermark"]), watermarked());
+}
+
+#[cfg(feature = "watermark")]
+#[test]
+fn a_default_build_watermarks_without_the_flag() {
+    assert_eq!(watermark_json(&[]), watermarked());
+}
+
+#[cfg(not(feature = "watermark"))]
+#[test]
+fn a_watermark_free_build_does_not_watermark_without_the_flag() {
+    assert_eq!(watermark_json(&[]), serde_json::json!({"kinesmith": 1}));
 }

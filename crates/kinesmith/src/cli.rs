@@ -29,6 +29,9 @@ pub enum Command {
     Preview {
         /// The storyboard to preview, ending in `.storyboard.toml`.
         storyboard: PathBuf,
+        /// Draw the watermark, whether or not this build draws it by default.
+        #[arg(long)]
+        watermark: bool,
     },
     /// Render a storyboard's frames and captions, and with no `--from` or `--to` the whole print's outputs.
     ///
@@ -42,6 +45,9 @@ pub enum Command {
         /// The video time, in seconds, the frames stop before. Defaults to the print's end.
         #[arg(long, value_parser = video_time)]
         to: Option<VideoTime>,
+        /// Draw the watermark, whether or not this build draws it by default.
+        #[arg(long)]
+        watermark: bool,
     },
 }
 

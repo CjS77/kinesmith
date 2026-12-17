@@ -4,6 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = ["watermark"]
+# Makes the watermark the default; `--watermark` asks for it in any build.
+watermark = []
+
 [dependencies]
 clap = { workspace = true }
 kinesmith-assembly = { path = "../assembly" }
@@ -13,9 +18,9 @@ kinesmith-page-pictures = { path = "../page-pictures" }
 kinesmith-running-order = { path = "../running-order" }
 kinesmith-speech = { path = "../speech" }
 kinesmith-storyboard = { path = "../storyboard" }
+serde_json = { workspace = true }
 tiny_http = { workspace = true }
 
 [dev-dependencies]
 assert_cmd = { workspace = true }
 predicates = { workspace = true }
-serde_json = { workspace = true }

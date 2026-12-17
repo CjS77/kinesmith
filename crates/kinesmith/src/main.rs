@@ -17,6 +17,7 @@ mod cli;
 mod narration;
 mod render;
 mod site;
+mod watermark;
 
 /// The file endings `check` accepts.
 const CHRONICLE_ENDING: &str = ".chronicle.jsonl";
@@ -26,19 +27,24 @@ const STORYBOARD_ENDING: &str = ".storyboard.toml";
 fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Check { path } => check(&path),
-        Command::Preview { storyboard } => preview(&storyboard),
-        Command::Render { storyboard, from, to } => render(&storyboard, from, to),
+        Command::Preview { storyboard, watermark } => preview(&storyboard, watermark::watermarked(watermark)),
+        Command::Render {
+            storyboard,
+            from,
+            to,
+            watermark,
+        } => render(&storyboard, from, to, watermark::watermarked(watermark)),
     }
 }
 
 /// Renders the storyboard at `path`. A full render checks the encoders before speech and frames, so a missing one fails at once.
-fn render(path: &Path, from: Option<VideoTime>, to: Option<VideoTime>) -> ExitCode {
+fn render(path: &Path, from: Option<VideoTime>, to: Option<VideoTime>, watermarked: bool) -> ExitCode {
     let full = from.is_none() && to.is_none();
     let checked = match full {
         true => render::check_output_encoders(),
         false => Ok(()),
     };
-    match checked.and_then(|()| checked_site(path, Missing::Speak)) {
+    match checked.and_then(|()| checked_site(path, Missing::Speak, watermarked)) {
         Ok((site, sources)) => render::render(path, site, &sources, from, to),
         Err(code) => code,
     }
@@ -75,8 +81,8 @@ fn check_storyboard(path: &Path) -> ExitCode {
 
 /// Checks the storyboard as `check` does, makes its page pictures, then serves it in the player until the process is stopped. A clip
 /// that isn't in the clip store is timed by the stand-in estimate.
-fn preview(path: &Path) -> ExitCode {
-    let site = match checked_site(path, Missing::Estimate) {
+fn preview(path: &Path, watermarked: bool) -> ExitCode {
+    let site = match checked_site(path, Missing::Estimate, watermarked) {
         Ok((site, _)) => site,
         Err(code) => return code,
     };
@@ -99,7 +105,7 @@ fn preview(path: &Path) -> ExitCode {
 /// Checks the storyboard as `check` does, measures its clips, doing as `missing` says for any not in the clip store, makes its page
 /// pictures, times the print, and builds the site that serves them and what the outputs are made from, giving the exit code when any step
 /// fails.
-fn checked_site(path: &Path, missing: Missing) -> Result<(Site, OutputSources), ExitCode> {
+fn checked_site(path: &Path, missing: Missing, watermarked: bool) -> Result<(Site, OutputSources), ExitCode> {
     let (storyboard, chronicle, files) = load_checked_storyboard(path)?;
     let clips = clip_lengths(&storyboard, missing).map_err(|e| {
         eprintln!("{}: {e}", path.display());
@@ -122,7 +128,10 @@ fn checked_site(path: &Path, missing: Missing) -> Result<(Site, OutputSources), 
         ExitCode::from(1)
     })?;
     let sources = OutputSources::new(&running_order, &clips.paths(), captions(&storyboard, &running_order, &lengths));
-    Ok((Site::build(&storyboard, &chronicle, &files, &running_order, page_pictures), sources))
+    Ok((
+        Site::build(&storyboard, &chronicle, &files, &running_order, page_pictures, watermarked),
+        sources,
+    ))
 }
 
 /// Loads a storyboard and its chronicle, surveys the files it names, and checks them, printing any warnings and faults, and giving the

@@ -17,11 +17,13 @@ use kinesmith_running_order::{Length, RunningOrder};
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, scene::SceneKind, shown_pages, storyboard_json};
 use tiny_http::{Header, Request, Response, Server};
 
+use crate::watermark::watermark_json;
+
 /// The player's folder, found in the source tree this binary was built from.
 const PLAYER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../player");
 
 /// What the site serves: the player's files, the chronicle and its assets, the storyboard's folder and the page pictures from disk, and the
-/// storyboard JSON and running order JSON built in memory.
+/// storyboard JSON, running order JSON and watermark JSON built in memory.
 pub struct Site {
     player: PathBuf,
     chronicle: PathBuf,
@@ -30,6 +32,7 @@ pub struct Site {
     page_pictures: PagePictures,
     storyboard_json: String,
     running_order_json: String,
+    watermark_json: String,
     length: Length,
 }
 
@@ -41,13 +44,14 @@ enum Body {
 
 impl Site {
     /// Builds the documents for a checked storyboard and the `files` it names: the running order JSON from `running_order`, and the
-    /// storyboard JSON. The site serves `page_pictures` beside them.
+    /// storyboard JSON, and the watermark JSON for a print that is `watermarked` or not. The site serves `page_pictures` beside them.
     pub fn build(
         storyboard: &Storyboard,
         chronicle: &Chronicle,
         files: &FilesOnDisk,
         running_order: &RunningOrder,
         page_pictures: PagePictures,
+        watermarked: bool,
     ) -> Self {
         let chronicle_path = storyboard.chronicle().to_path_buf();
         Self {
@@ -58,6 +62,7 @@ impl Site {
             page_pictures,
             storyboard_json: storyboard_json(storyboard, chronicle, files).to_string(),
             running_order_json: running_order.to_json().to_string(),
+            watermark_json: watermark_json(watermarked),
             length: running_order.length(),
         }
     }
@@ -89,6 +94,7 @@ impl Site {
             "/chronicle.jsonl" => Some(Body::File(self.chronicle.clone())),
             "/storyboard.json" => Some(Body::Document(self.storyboard_json.clone())),
             "/running-order.json" => Some(Body::Document(self.running_order_json.clone())),
+            "/watermark.json" => Some(Body::Document(self.watermark_json.clone())),
             _ => self.folder_file(path).map(Body::File),
         }
     }
