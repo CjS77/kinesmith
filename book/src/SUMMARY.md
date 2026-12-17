@@ -34,7 +34,7 @@
 - [CLI](reference/cli.md)
 - [Project settings](reference/settings.md)
 - [Outputs](reference/outputs.md)
-- [Licensing](reference/licensing.md)
+- [The watermark and donations](reference/watermark.md)
 - [SDK](reference/sdk.md)
 
 ---
