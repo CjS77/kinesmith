@@ -1,0 +1,23 @@
+kinesmith = 1
+chronicle = "hello.chronicle.jsonl"
+layout = "16:9"
+voice = "narrator"
+
+[[scene]]
+kind = "card"
+text = "Hello, world"
+seconds = 3
+narration = { text = "Two friends say hello.", offset_s = 0.5 }
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "start"
+to = "reply"
+narration = { text = "Ana writes first, and Bo answers.", offset_s = 1.0 }
+
+[[scene]]
+kind = "card"
+text = "The end"
+seconds = 2
+narration = { text = "That's all." }

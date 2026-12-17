@@ -1,0 +1,8 @@
+[provider]
+kind = "venice"
+url = "http://local/venice/api/v1"
+socket = "/run/iron-vault/proxy.sock"
+
+[voices.narrator]
+model = "tts-kokoro"
+voice = "bm_george"
