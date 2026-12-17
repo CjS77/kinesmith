@@ -1,13 +1,13 @@
 # Narrate it, with captions
 
-Give a print a spoken narration, with captions to match: name a voice, write a line over each scene, render, and get
-the `.srt` and `.vtt` captions. Then change one line and see that only it is spoken again.
+Give a print a spoken narration, with captions to match: name a voice, write narration on each scene, render, and get
+the `.srt` and `.vtt` captions. Then change one scene's narration and see that only its clip is spoken again.
 
 *Every command on this page was run on kinesmith 0.1.0, built from commit `327219d`.*
 
 ## What you'll have at the end
 
-The [first video](first-video.md)'s chat, with a title card and an end card, narrated in three lines by Venice's
+The [first video](first-video.md)'s chat, with a title card and an end card, and narration on three scenes in Venice's
 `bm_george` voice: a 10.6-second `hello.web.mp4` with sound, its captions as `hello.srt` and `hello.vtt`, and the three
 spoken clips kept in `clips/`.
 
@@ -78,8 +78,8 @@ narration: 3 timed by the stand-in estimate
 Previewing at http://127.0.0.1:35093/?preview
 ```
 
-`check` never reads the settings. `preview` never speaks: until a line has been spoken, it times it by an estimate, and
-says how many it did. Stop it with Ctrl-C.
+`check` never reads the settings. `preview` never speaks: until a narration has been spoken, it times it by an estimate,
+and says how many it did. Stop it with Ctrl-C.
 
 ### 4. Render it
 
@@ -98,7 +98,7 @@ thumbnail and poster: none, as no scene sets thumbnail_s
 hello.render
 ```
 
-Render spoke each line once and kept the clips in the clip store, `clips/` beside the storyboard:
+Render spoke each narration once and kept the clips in the clip store, `clips/` beside the storyboard:
 
 ```sh
 ls clips
@@ -110,7 +110,7 @@ ls clips
 d3cb34cbabd6c1e2554fb578da6e71fac181cf63a41ebb4558b96088fd28cd90.wav
 ```
 
-Each clip's name is a hash of the provider's kind, the voice's model and name, and the line's text.
+Each clip's name is its clip key: a hash of the provider's kind, the voice's model and name, and the narration's text.
 
 ### 5. Read the captions
 
@@ -152,7 +152,7 @@ That's all.
 Each cue runs while its clip plays: the first starts 0.5 s into the title card, the second 1 s into the chat, which
 starts at 3 s. Upload either file with the video, as a video site asks.
 
-### 6. Change one line
+### 6. Change one narration
 
 Reword the end card's narration:
 
@@ -173,8 +173,8 @@ outputs: skipped for a range render
 hello.render
 ```
 
-Only the changed line was spoken. `clips/` now holds four clips, the old line's among them, and the captions have the
-new line, timed to its clip:
+Only the changed narration was spoken. `clips/` now holds four clips, the old narration's among them, and the captions
+have the new narration, timed to its clip:
 
 ```text
 00:00:08.625 --> 00:00:11.075
@@ -193,8 +193,8 @@ The new clip is longer than the end card's 2 seconds, so the card lasts until it
 - **``hello.storyboard.toml: voice `narrator` is not in the settings; looked in …/kinesmith.toml``.** No `[voices]`
   table names the storyboard's `voice`. A nearer file's `[voices]` hides every voice of a farther one. `check` doesn't
   read the settings, so only `preview` and `render` report it.
-- **Every line is spoken again.** Changing the voice's model or name, or the provider's kind, changes every clip's key.
-  Moving from `key_env` to a socket doesn't.
+- **Every narration is spoken again.** Changing the voice's model or name, or the provider's kind, changes every clip's
+  key. Moving from `key_env` to a socket doesn't.
 - **A render with every clip in the store doesn't need the provider at all.** Commit `clips/` with the storyboard, and
   anyone can render it without a key.
 

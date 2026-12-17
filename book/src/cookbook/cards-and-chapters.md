@@ -37,7 +37,7 @@ Save this as `walk.storyboard.toml`:
 
 - **A `card`** is text on its own, centred, for its `seconds`. The title card fades in from black; the end card fades
   out to black.
-- **`{duration}`** in a card's text is the chronicle's length, and **`{length}`** the print's, so the end card says
+- **`{duration}`** in a card's text is the chronicle's duration, and **`{length}`** the print's, so the end card says
   how much time the print saves.
 - **`chapter`** starts a chapter, with that name, where the scene starts.
 - **`thumbnail_s`** picks the thumbnail's frame: 7 seconds into the chat scene, once Bo's message with the PDF is on
