@@ -1,0 +1,8 @@
+{"kinesmith": 1, "title": "Waiting for the report", "started": "2026-12-16T09:00:00Z", "actors": {"ana": {"name": "Ana"}, "bo": {"name": "Bo"}}, "conversations": {"report": {"title": "Bo"}}}
+{"t": 0.0, "kind": "marker", "id": "ask", "label": "Asking for the report"}
+{"t": 0.5, "kind": "message", "id": "ask.report", "actor": "ana", "text": "Can you send me the sales report?"}
+{"t": 285.0, "kind": "message", "id": "ask.later", "actor": "bo", "text": "On it. The numbers take a while to run."}
+{"t": 2580.0, "kind": "typing", "actor": "bo", "on": true}
+{"t": 2583.5, "kind": "typing", "actor": "bo", "on": false}
+{"t": 2583.6, "kind": "message", "id": "ask.sent", "actor": "bo", "text": "Here it is: sales are up 4%."}
+{"t": 2590.0, "kind": "message", "id": "ask.thanks", "actor": "ana", "text": "Thanks!"}

@@ -1,0 +1,17 @@
+kinesmith = 1
+chronicle = "report.chronicle.jsonl"
+layout = "16:9"
+
+[pace]
+idle_limit_s = 2.0
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "ask"
+to = "ask.thanks"
+
+[[scene]]
+kind = "card"
+text = "Real chat: {duration}. Shown in {length}."
+seconds = 3
