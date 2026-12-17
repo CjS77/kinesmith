@@ -99,7 +99,8 @@ Open the address in a browser to watch it in the player. The port differs on eac
 - **A second run writes `assets/release-notes-2.txt`.** `Assets` never overwrites a file: a name already taken in
   `assets/` gets a suffix. Delete `assets/` before running again.
 - **`` `actor` `x` is not one of the header's actors ``.** Every actor and conversation must be in the header before
-  the first event.
+  the first event. A recorder that learns of actors as it reads a log can use a `ChronicleBuilder`, which takes them
+  until `finish`: see [SDK: building from logs](../reference/sdk.md#building-from-logs).
 
 ## Reference
 

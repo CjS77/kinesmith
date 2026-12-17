@@ -24,7 +24,43 @@ whole header first:
 4. **Call `finish`.**
 
 An actor or conversation can't be added once streaming has begun, so name everyone a session could involve in the
-header.
+header, or [build the chronicle from logs](#building-from-logs) instead.
+
+## Building from logs
+
+A recorder that replays logs has a different problem from one watching live. Its events come from several sources on
+their own clocks, so they arrive out of time order, and it learns who the actors are only as it reads. A
+`ChronicleBuilder` takes that bookkeeping over:
+
+```rust,ignore
+let mut builder = ChronicleBuilder::new(Header::new("Support chat", started)).fault_log(log);
+builder.add_at(4.5, Message::new("sam", "Let's ask the team.").reply_to("turn-1"));
+builder.add_at(1.0, Message::new("rita", "Shall we ship today?").id("turn-1"));
+builder.actor("rita", Actor::named("Rita"));
+builder.actor("sam", Actor::named("Sam"));
+builder.finish(File::create("chat.chronicle.jsonl")?)?;
+```
+
+- **It holds everything in memory.** The header and every event stay in memory until `finish`, so the builder is for
+  logs, not for a long live capture: use the streamer for that.
+- **Actors and conversations can come late.** `actor(id, ..)` and `conversation(id, title)` add to the header at any
+  time before `finish`. Naming an id again replaces its value where it stands, so calling `actor` for every line from
+  the same sender is harmless, and the header never repeats an id.
+- **Events can come in any order.** `add_at(t, event)` only stores the event; it can't fail. At `finish` the builder
+  sorts the events by `t` and writes them through a streamer, with the same checks. Events at equal `t` keep the order
+  they were added in.
+- **Faults are found at `finish`, in time order.** The fault policy and fault log, set with `.fault_policy(..)` and
+  `.fault_log(..)` as on the streamer, apply as they would to the sorted events. Under `Abort`, `finish` stops at the
+  first faulty event in time order and returns its faults; the file holds the header and every line before it. Line
+  numbers in faults, placeholders and fault log entries are lines of the written file, and the fault log is written in
+  time order. A faulty header, such as one with a negative `duration_s`, fails `finish` and writes nothing,
+  whatever the policy.
+- **Source keys resolve in time order.** A reference by [source key](#source-keys) resolves when its target sorts
+  before it, whatever order the two were added in. A refusal, such as a key used twice, stops `finish` at the event
+  refused, and `finish` returns it after flushing the lines before it.
+- **There is no `add` or `next_id`.** `add` stamps the time now, which means nothing when replaying. `next_id` numbers
+  under the latest marker written, but which marker an event falls under is known only after the sort, and can change
+  when another log's events are added later. A recorder that wants numbered ids keeps its own counter.
 
 ## Fault policies
 
