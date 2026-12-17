@@ -214,5 +214,6 @@
     font-weight: var(--type-weight-medium);
     line-height: 1.2;
     white-space: nowrap;
+    opacity: 0.5;
     pointer-events: none;
 }
