@@ -186,6 +186,15 @@ music cues ───────────────────────
   beside it, so a render doesn't depend on what the machine has installed.
 - **The frame stepper** opens the page once, sets `t` for each frame at 30 fps, and takes a
   screenshot at 2x over the DevTools protocol.
+  - **Guaranteed:** on the same machine with the same Chrome version, two renders of the same
+    inputs write the same frames, byte for byte, with no Chrome flags beyond `--headless`.
+    Checked on every frame of both examples, rendered twice in Chrome 159, and by
+    `cargo test -p kinesmith --test render -- --ignored`, which renders spans covering every
+    scene kind drawn so far.
+  - **Not tested:** other Chrome versions and other machines.
+  - **Speed:** about 0.14 s a frame. A whole UA-1 render, 1518 frames, took 216 s, and UA-5,
+    1485 frames, 194 s: a release build on 24 cores, with a load average of 2 to 6 from other
+    renders running at the same time.
 - **Speech:** the narration's provider is configured. Clips are kept by a hash of their line,
   so only changed lines are spoken again.
 - **ffmpeg** assembles the frames and clips, ducks the music under the voice
