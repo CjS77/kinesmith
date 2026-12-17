@@ -80,7 +80,8 @@ impl License {
         self.until.strftime("%d %b %Y").to_string()
     }
 
-    fn validate_with(&self, key: &PublicKey, date: Date) -> Result<(), LicenseError> {
+    /// Whether the holder of `key` signed this license and it still runs on `date`, its last day included.
+    pub(crate) fn validate_with(&self, key: &PublicKey, date: Date) -> Result<(), LicenseError> {
         if !self.verify_with(key) {
             return Err(LicenseError::InvalidSignature);
         }

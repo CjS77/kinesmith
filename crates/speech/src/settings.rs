@@ -1,4 +1,4 @@
-//! The project settings: how to reach the speech provider, and what each voice a storyboard names stands for.
+//! The project settings: how to reach the speech provider, what each voice a storyboard names stands for, and where the license is.
 //!
 //! Parsing one `kinesmith.toml` is pure; finding and reading the files is kept to [`load_settings`].
 

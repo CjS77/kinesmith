@@ -6,7 +6,10 @@ use std::path::Path;
 use jiff::civil::Date;
 use serde_json::{Value, json};
 
-use crate::{License, LicenseError};
+use crate::{
+    License, LicenseError,
+    signature::{DEVELOPER_PUBLIC_KEY, PublicKey},
+};
 
 /// The licensing JSON's format version.
 const LICENSING_JSON_VERSION: i64 = 1;
@@ -19,9 +22,12 @@ const COMMUNITY_COMMENT: &str =
 const COMMERCIAL_COMMENT: &str =
     "Created by Kinesmith — Commercial license, licensed under the Kinesmith License (ELv2-based). https://kinesmith.sharrock.dev";
 
-/// Which edition a print is rendered as.
+/// Which edition a print is rendered as. Only `community` and a validated license build one.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Edition {
+pub struct Edition(EditionKind);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum EditionKind {
     /// No license: the print carries the watermark.
     Community { watermark: String },
     /// A license the developer signed, valid on the day of the render.
@@ -31,15 +37,14 @@ pub enum Edition {
 impl Edition {
     /// The community edition, with the watermark for this kinesmith's version.
     pub fn community() -> Self {
-        Self::Community {
+        Self(EditionKind::Community {
             watermark: watermark_for_version(env!("CARGO_PKG_VERSION")),
-        }
+        })
     }
 
     /// The licensed edition, if `license` is the developer's and still runs on `rendered_on`.
     pub fn licensed(license: License, rendered_on: Date) -> Result<Self, LicenseError> {
-        license.validate_on(rendered_on)?;
-        Ok(Self::Licensed { license, rendered_on })
+        Self::licensed_with(license, rendered_on, &DEVELOPER_PUBLIC_KEY)
     }
 
     /// The licensed edition of the license file at `path`, if it is valid on `rendered_on`.
@@ -49,9 +54,9 @@ impl Edition {
 
     /// The watermark text the print carries, if any.
     pub fn watermark(&self) -> Option<&str> {
-        match self {
-            Self::Community { watermark } => Some(watermark),
-            Self::Licensed { .. } => None,
+        match &self.0 {
+            EditionKind::Community { watermark } => Some(watermark),
+            EditionKind::Licensed { .. } => None,
         }
     }
 
@@ -65,14 +70,20 @@ impl Edition {
 
     /// The container metadata tags assembly writes, as (key, value) pairs.
     pub fn metadata_tags(&self) -> Vec<(&'static str, String)> {
-        match self {
-            Self::Community { .. } => vec![("comment", COMMUNITY_COMMENT.to_string())],
-            Self::Licensed { license, rendered_on } => vec![
+        match &self.0 {
+            EditionKind::Community { .. } => vec![("comment", COMMUNITY_COMMENT.to_string())],
+            EditionKind::Licensed { license, rendered_on } => vec![
                 ("comment", COMMERCIAL_COMMENT.to_string()),
                 ("kinesmith_license", license.to_toml()),
                 ("kinesmith_rendered", rendered_on.to_string()),
             ],
         }
+    }
+
+    /// The licensed edition, if the holder of `key` signed `license` and it still runs on `rendered_on`.
+    fn licensed_with(license: License, rendered_on: Date, key: &PublicKey) -> Result<Self, LicenseError> {
+        license.validate_with(key, rendered_on)?;
+        Ok(Self(EditionKind::Licensed { license, rendered_on }))
     }
 }
 
@@ -105,11 +116,13 @@ mod tests {
             .for_each(|part| assert!(comment.contains(part), "{comment}"));
     }
 
-    #[cfg(feature = "test-key")]
     mod licensed {
+        use std::fs;
+
         use jiff::civil::date;
 
         use super::*;
+        use crate::signature::test_key;
 
         const UNTIL: Date = date(2027, 12, 31);
 
@@ -117,9 +130,13 @@ mod tests {
             License::issue_with_test_key("KS-2026-0042", "Example Ltd", "video@example.com", UNTIL)
         }
 
+        fn licensed(license: License, rendered_on: Date) -> Result<Edition, LicenseError> {
+            Edition::licensed_with(license, rendered_on, &test_key::PUBLIC_KEY)
+        }
+
         #[test]
         fn a_licensed_edition_has_no_watermark_and_writes_the_license() {
-            let edition = Edition::licensed(license(), date(2027, 6, 1)).unwrap();
+            let edition = licensed(license(), date(2027, 6, 1)).unwrap();
             assert_eq!(edition.watermark(), None);
             assert_eq!(edition.licensing_json(), json!({"kinesmith": 1}));
             let tags = edition.metadata_tags();
@@ -132,14 +149,34 @@ mod tests {
 
         #[test]
         fn an_expired_license_is_refused() {
-            let result = Edition::licensed(license(), date(2028, 1, 1));
+            let result = licensed(license(), date(2028, 1, 1));
             assert!(matches!(result, Err(LicenseError::Expired { .. })));
         }
 
         #[test]
         fn a_tampered_license_is_refused() {
             let tampered = license().to_toml().replace("Example Ltd", "Someone Else");
-            let result = Edition::licensed(License::parse(&tampered).unwrap(), date(2027, 6, 1));
+            let result = licensed(License::parse(&tampered).unwrap(), date(2027, 6, 1));
+            assert!(matches!(result, Err(LicenseError::InvalidSignature)));
+        }
+
+        #[test]
+        fn a_missing_license_file_is_unreadable() {
+            let result = Edition::from_license_file(Path::new("/no/such/license.toml"), date(2027, 6, 1));
+            assert!(matches!(result, Err(LicenseError::Unreadable { .. })));
+        }
+
+        /// A license file signed with the test key loads, and is checked against the developer key: the test key only under the
+        /// `test-key` feature.
+        #[test]
+        fn a_license_file_is_checked_against_the_developer_key() {
+            let path = std::env::temp_dir().join(format!("kinesmith-edition-{}.license", std::process::id()));
+            fs::write(&path, license().to_toml()).unwrap();
+            let result = Edition::from_license_file(&path, date(2027, 6, 1));
+            fs::remove_file(&path).unwrap();
+            #[cfg(feature = "test-key")]
+            assert_eq!(result.unwrap(), licensed(license(), date(2027, 6, 1)).unwrap());
+            #[cfg(not(feature = "test-key"))]
             assert!(matches!(result, Err(LicenseError::InvalidSignature)));
         }
     }
