@@ -1,0 +1,286 @@
+/* ==========================================================================
+   kinesmith manual theme
+   A film studio's look over mdBook's theme variables: a screening-room menu bar with the
+   lockup, condensed title-card headings with numbered reels, Inter text, and dark code
+   panels in both themes. Every colour and face comes from the brand tokens in
+   assets/brand/tokens.css, loaded by theme/head.hbs.
+
+   mdBook sets the root font size to 62.5% (1rem = 10px), so sizes here are on mdBook's scale.
+   ========================================================================== */
+
+/* ---- Themes ----------------------------------------------------------------
+   Light and Dark (mdBook's "coal") are the brand themes. Rust maps to light, Navy and Ayu
+   to dark, so a theme saved by another mdBook on the same origin still looks on-brand. */
+
+:root {
+    --mono-font: var(--ks-font-mono);
+    --code-font-size: 0.875em;
+    --menu-bar-height: 56px;
+    --content-max-width: 780px;
+}
+
+:root.light, :root.rust, :root:not(.js) {
+    --bg: var(--ks-paper);
+    --fg: var(--ks-ink);
+    --ksb-muted: var(--ks-ink-muted);
+    --ksb-reel: var(--ks-marquee-deep);
+    --ksb-inline-code-bg: var(--ks-chalk);
+
+    --sidebar-bg: var(--ks-card);
+    --sidebar-fg: var(--ks-ink);
+    --sidebar-non-existant: var(--ks-ink-muted);
+    --sidebar-active: var(--ks-marquee-deep);
+    --sidebar-spacer: var(--ks-rule);
+    --sidebar-header-border-color: var(--ks-marquee-deep);
+    --scrollbar: var(--ks-rule);
+
+    --icons: var(--ks-ink-muted);
+    --icons-hover: var(--ks-ink);
+    --links: var(--ks-marquee-deep);
+    --inline-code-color: var(--ks-ink);
+
+    --quote-bg: var(--ks-card);
+    --quote-border: var(--ks-rule);
+    --warning-border: var(--ks-marquee-deep);
+
+    --table-border-color: var(--ks-rule);
+    --table-header-bg: var(--ks-chalk);
+    --table-alternate-bg: var(--ks-card);
+
+    --searchbar-border-color: var(--ks-rule);
+    --searchbar-bg: var(--ks-card);
+    --searchbar-fg: var(--ks-ink);
+    --searchbar-shadow-color: transparent;
+    --searchresults-header-fg: var(--ks-ink-muted);
+    --searchresults-border-color: var(--ks-rule);
+    --searchresults-li-bg: var(--ks-chalk);
+    --search-mark-bg: var(--ks-marquee-wash);
+
+    --footnote-highlight: var(--ks-marquee-deep);
+    --overlay-bg: rgb(14 12 10 / 0.35);
+    --color-scheme: light;
+}
+
+:root.coal, :root.navy, :root.ayu {
+    --bg: var(--ks-screen);
+    --fg: var(--ks-silver);
+    --ksb-muted: var(--ks-ash);
+    --ksb-reel: var(--ks-marquee);
+    --ksb-inline-code-bg: var(--ks-aisle);
+
+    --sidebar-bg: var(--ks-house);
+    --sidebar-fg: var(--ks-silver);
+    --sidebar-non-existant: var(--ks-ash);
+    --sidebar-active: var(--ks-marquee);
+    --sidebar-spacer: var(--ks-seam);
+    --sidebar-header-border-color: var(--ks-marquee);
+    --scrollbar: var(--ks-seam);
+
+    --icons: var(--ks-ash);
+    --icons-hover: var(--ks-silver);
+    --links: var(--ks-marquee);
+    --inline-code-color: var(--ks-silver);
+
+    --quote-bg: var(--ks-house);
+    --quote-border: var(--ks-seam);
+    --warning-border: var(--ks-marquee);
+
+    --table-border-color: var(--ks-seam);
+    --table-header-bg: var(--ks-aisle);
+    --table-alternate-bg: var(--ks-house);
+
+    --searchbar-border-color: var(--ks-seam);
+    --searchbar-bg: var(--ks-house);
+    --searchbar-fg: var(--ks-silver);
+    --searchbar-shadow-color: transparent;
+    --searchresults-header-fg: var(--ks-ash);
+    --searchresults-border-color: var(--ks-seam);
+    --searchresults-li-bg: var(--ks-aisle);
+    --search-mark-bg: var(--ks-marquee-dusk);
+
+    --footnote-highlight: var(--ks-marquee);
+    --overlay-bg: rgb(0 0 0 / 0.5);
+    --color-scheme: dark;
+}
+
+/* Only the two brand themes are offered; Auto follows the OS. */
+#mdbook-theme-list li:has(#mdbook-theme-rust),
+#mdbook-theme-list li:has(#mdbook-theme-navy),
+#mdbook-theme-list li:has(#mdbook-theme-ayu) {
+    display: none;
+}
+
+/* ---- Base type ----------------------------------------------------------- */
+html {
+    font-family: var(--ks-font-body);
+    -webkit-font-smoothing: antialiased;
+}
+::selection { background: color-mix(in srgb, var(--ks-marquee) 35%, transparent); }
+:focus-visible { outline: 2px solid var(--links); outline-offset: 3px; border-radius: 2px; }
+
+.content main { line-height: 1.65; }
+
+/* Title-card headings: condensed capitals, tracked out. */
+.content h1, .content h2 {
+    font-family: var(--ks-font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--ks-display-tracking);
+    line-height: 1.15;
+    text-wrap: balance;
+}
+.content h1 code, .content h2 code { text-transform: none; letter-spacing: 0; }
+.content h1 { font-size: 4rem; margin-block: 1.1em 0.8em; }
+/* the page title ends on a short marquee rule, like the bar under a title card */
+.content main > h1:first-of-type::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 3px;
+    margin-top: 0.3em;
+    background: var(--ksb-reel);
+}
+.content h2 { font-size: 2.6rem; margin-block-start: 1.8em; }
+
+/* Numbered reels: each section of a page is a reel, counted 01, 02, ... */
+.content main { counter-reset: reel; }
+.content main > h2::before {
+    counter-increment: reel;
+    content: counter(reel, decimal-leading-zero);
+    display: inline-block;
+    margin-inline-end: 0.55em;
+    padding-inline-end: 0.55em;
+    border-inline-end: 1px solid var(--table-border-color);
+    color: var(--ksb-reel);
+    font-variant-numeric: tabular-nums;
+}
+
+.content h3, .content h4, .content h5 {
+    font-family: var(--ks-font-body);
+    font-weight: 600;
+    line-height: 1.3;
+}
+.content h3 { font-size: 2rem; }
+.content h4 { font-size: 1.7rem; }
+
+.content a:link, .content a:visited { text-underline-offset: 3px; }
+.content a:hover { text-decoration-thickness: 1px; }
+
+/* ---- Menu bar: the screening room, dark in both themes ------------------ */
+#mdbook-menu-bar {
+    background: var(--ks-screen);
+    border-block-end: 1px solid var(--ks-seam);
+    color: var(--ks-ash);
+}
+#mdbook-menu-bar.bordered { border-block-end-color: var(--ks-seam); }
+#mdbook-menu-bar .icon-button,
+#mdbook-menu-bar a .fa-svg { color: var(--ks-ash); }
+#mdbook-menu-bar .icon-button:hover,
+#mdbook-menu-bar .fa-svg:hover { color: var(--ks-silver); }
+
+.menu-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.ksb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+    border-radius: var(--ks-radius);
+}
+.ksb-brand img { display: block; height: 26px; width: auto; }
+.ksb-brand .ksb-mark { display: none; }
+.ksb-section {
+    font-family: var(--ks-font-display);
+    font-size: 1.5rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ks-ash);
+    padding-left: 14px;
+    border-left: 1px solid var(--ks-seam);
+    line-height: 1.8;
+}
+.ksb-brand:hover .ksb-section { color: var(--ks-silver); }
+@media (max-width: 560px) {
+    .ksb-brand .ksb-lockup { display: none; }
+    .ksb-brand .ksb-mark { display: block; }
+}
+
+.theme-popup {
+    font-family: var(--ks-font-body);
+    background: var(--ks-house);
+    border-color: var(--ks-seam);
+    border-radius: var(--ks-radius);
+    color: var(--ks-silver);
+    --theme-hover: var(--ks-aisle);
+}
+.theme-popup .default { color: var(--ks-ash); }
+.theme-popup .theme-selected::before { color: var(--ks-marquee); }
+
+/* ---- Sidebar ------------------------------------------------------------- */
+.sidebar {
+    font-family: var(--ks-font-body);
+    border-inline-end: 1px solid var(--sidebar-spacer);
+}
+.sidebar .sidebar-scrollbox { padding-top: 16px; }
+.chapter li.part-title {
+    font-family: var(--ks-font-display);
+    font-size: 1.4rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ksb-muted);
+    margin-block: 24px 6px;
+}
+.chapter li a.active { font-weight: 600; }
+
+/* ---- Code: dark panels in both themes ------------------------------------ */
+.content :not(pre) > code {
+    background: var(--ksb-inline-code-bg);
+    color: var(--inline-code-color);
+    padding: 0.1em 0.35em;
+    border-radius: var(--ks-radius);
+}
+pre:not(.mermaid) {
+    background: var(--ks-house);
+    border: 1px solid var(--ks-seam);
+    border-radius: var(--ks-radius);
+    --copy-button-filter: invert(62%);
+    --copy-button-filter-hover: invert(95%);
+}
+pre:not(.mermaid) > code,
+pre:not(.mermaid) > code.hljs {
+    background: transparent;
+    color: var(--ks-silver);
+    line-height: 1.7;
+    padding: 1.4rem 1.6rem;
+}
+pre .hljs-comment, pre .hljs-quote { color: var(--ks-ash); }
+pre .hljs-keyword, pre .hljs-selector-tag, pre .hljs-attr, pre .hljs-attribute,
+pre .hljs-name, pre .hljs-tag, pre .hljs-section, pre .hljs-built_in { color: var(--ks-marquee); }
+pre .hljs-string, pre .hljs-symbol, pre .hljs-bullet, pre .hljs-addition { color: var(--ks-gel-green); }
+pre .hljs-number, pre .hljs-literal, pre .hljs-type, pre .hljs-meta { color: var(--ks-gel-rose); }
+pre .hljs-title, pre .hljs-variable, pre .hljs-template-variable, pre .hljs-params,
+pre .hljs-link, pre .hljs-regexp { color: var(--ks-gel-blue); }
+pre .hljs-deletion { color: var(--ks-gel-rose); background: none; }
+pre .hljs-addition { background: none; }
+pre .buttons button { color: var(--ks-ash); }
+
+/* ---- Tables, quotes, search ---------------------------------------------- */
+.content table { margin: 1.6em 0; font-size: 0.95em; }
+.content table td, .content table th { padding: 8px 14px; border: 1px solid var(--table-border-color); }
+.content table thead th, .content table thead td { font-weight: 600; text-align: start; }
+
+blockquote:not(.blockquote-tag) {
+    background: var(--quote-bg);
+    border: 1px solid var(--quote-border);
+    border-inline-start: 3px solid var(--ksb-reel);
+    border-radius: 0 var(--ks-radius) var(--ks-radius) 0;
+}
+
+#mdbook-searchbar { border-radius: var(--ks-radius); font-family: var(--ks-font-body); }
+
+/* ---- Previous / next ----------------------------------------------------- */
+.nav-chapters { color: var(--ksb-muted); }
+.nav-chapters:hover { color: var(--links); }

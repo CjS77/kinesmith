@@ -42,3 +42,10 @@ are not fetched.
   time. Edit the design file; there is one definition of each term.
 - **Links that leave the book**, such as `../../schema/chronicle.md`, work when the Markdown is read on GitHub. The
   preprocessor rewrites them to the file on `main` for the site, and fails the build if the file does not exist.
+
+## The theme
+
+`kinesmith.css` restyles mdBook's theme variables from the brand tokens in `assets/brand/tokens.css`, which
+`theme/head.hbs` loads; `kinesmith.js` puts the lockup in the menu bar. `src/assets/` and the favicons in `theme/` are
+links into `assets/brand/`, so the brand has one copy. `head.hbs` and the favicons are the only mdBook theme files
+overridden, so an mdBook upgrade keeps its own templates. See `assets/brand/README.md` for the palette and type.

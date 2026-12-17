@@ -17,7 +17,12 @@ command = "mdbook-mermaid"
 [output.html]
 git-repository-url = "https://github.com/CjS77/kinesmith"
 edit-url-template = "https://github.com/CjS77/kinesmith/edit/main/book/{path}"
-additional-js = ["mermaid.min.js", "mermaid-init.js"]
+default-theme = "light"
+preferred-dark-theme = "coal"
+# The brand theme: kinesmith.css restyles mdBook from the brand tokens and kinesmith.js puts the lockup, linking back
+# to the landing page, in the menu bar. theme/head.hbs loads the tokens from src/assets, which links to assets/brand/.
+additional-css = ["kinesmith.css"]
+additional-js = ["mermaid.min.js", "mermaid-init.js", "kinesmith.js"]
 
 [output.html.search]
 enable = true
