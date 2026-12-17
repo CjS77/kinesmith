@@ -235,8 +235,8 @@ Turns narration into sound and captions.
 |------|---------|------------|
 | caption / `Caption` | A scene's narration shown as text in step with its clip, written as `.srt` and `.vtt` and burned into the vertical output. | spec §4, §6; EP-12 |
 | clip / `Clip` | The sound of one scene's narration in the storyboard's voice. Kept by a hash of its text, voice and settings, so only changed narration is spoken again. Its length feeds the running order. Used only for sound, never for a print. | spec §5; EP-12 |
-| project settings *(file format not yet fixed)* | The project's settings file, which names voices: what provider, voice and options `voice = "narrator"` stands for. | storyboard §1; spec §4; EP-12 |
-| speech provider | The configured outside service that speaks narration into clips. kinesmith doesn't make speech itself. | spec §5; mission |
+| project settings / `Settings` | The `[provider]` and `[voices]` tables read from `kinesmith.toml` files. Each table comes from the nearest file that has it: first the files walking up from the storyboard's folder, then `~/.config/kinesmith.toml`. A voice in `[voices]` names a model and the provider's own voice: what `voice = "narrator"` stands for. | `schema/settings.md`; storyboard §1; EP-12 |
+| speech provider / `Provider` | The configured outside service that speaks narration into clips. kinesmith doesn't make speech itself. The `[provider]` table gives its kind (only `venice` so far), the URL it is reached at, and optionally a Unix socket to reach it through and the environment variable holding its key. | spec §5; mission; `schema/settings.md` |
 
 ## Assembly
 
