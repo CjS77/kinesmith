@@ -2,6 +2,7 @@
 name = "kinesmith-licensing"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [features]
 # Swaps the developer public key for a fixed test key and exposes a signer for it, so tests can issue valid licenses.

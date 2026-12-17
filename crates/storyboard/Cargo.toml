@@ -2,6 +2,7 @@
 name = "kinesmith-storyboard"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 kinesmith-chronicle = { path = "../chronicle" }
