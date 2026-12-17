@@ -1,0 +1,6 @@
+# The project settings for the examples (schema/settings.md). How to reach the provider is the machine's own
+# ~/.config/kinesmith.toml to say; the voices live here, with the storyboards that name them.
+
+[voices.narrator]
+model = "tts-kokoro"
+voice = "bm_george"

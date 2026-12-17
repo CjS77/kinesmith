@@ -8,7 +8,7 @@ The first two videos kinesmith has to render: a chronicle and a storyboard each,
 | `ua-1-report/` | A request for a report; the work; the PDF; the same PDF with photos added         | `tool_call` (one fails), `typing`, a streamed `edit`, `file` with `attached_to`, `tap`, `pages` with `pan` and `before`, `card` |
 | `ua-5-meeting/` | A meeting is set up and then moved, each time after approval; Google's invitations | Markdown lists, `poll` and `poll_answer`, three conversations, `mail` on a `browser`, `still`, `slide` transitions, a skipped wait |
 
-Both storyboards use the voice `narrator`, which the project's settings will have to name.
+Both storyboards use the voice `narrator`, named in the repository's `kinesmith.toml`.
 
 ## Rebuilding the assets
 
