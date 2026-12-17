@@ -6,8 +6,8 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use kinesmith_chronicle::{Chronicle, ChronicleFault};
-use kinesmith_sdk::{Actor, ChronicleStreamer, Header, Marker, Message, StreamError};
+use kinesmith_chronicle::{Chronicle, ChronicleFault, EventKind};
+use kinesmith_sdk::{Actor, ChronicleStreamer, FaultPolicy, Header, Marker, Message, StreamError};
 
 fn header() -> Header {
     Header::new("A meeting", Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000))).actor("rita", Actor::named("Rita"))
@@ -15,8 +15,13 @@ fn header() -> Header {
 
 /// Streams `events` with `add_at` and finishes, returning the text written.
 fn streamed(events: Vec<(f64, Message)>) -> String {
+    streamed_under(FaultPolicy::Keep, events)
+}
+
+/// Streams `events` with `add_at` under `policy` and finishes, returning the text written.
+fn streamed_under(policy: FaultPolicy, events: Vec<(f64, Message)>) -> String {
     let mut out = Vec::new();
-    let mut streamer = ChronicleStreamer::start(header(), &mut out).unwrap();
+    let mut streamer = ChronicleStreamer::start(header(), &mut out).unwrap().fault_policy(policy);
     events.into_iter().for_each(|(t, event)| streamer.add_at(t, event).unwrap());
     streamer.finish().unwrap();
     String::from_utf8(out).unwrap()
@@ -34,11 +39,24 @@ fn fault_lines(error: StreamError) -> Vec<usize> {
     match error {
         StreamError::Faults(faults) => lines(&faults),
         StreamError::Io(error) => panic!("expected faults, got {error}"),
+        StreamError::Closed => panic!("expected faults, got `Closed`"),
     }
 }
 
 fn lines(faults: &[ChronicleFault]) -> Vec<usize> {
     faults.iter().map(|fault| fault.line).collect()
+}
+
+/// Each marker in `chronicle` as its line, `t`, id and label.
+fn markers(chronicle: &Chronicle) -> Vec<(usize, f64, String, Option<String>)> {
+    chronicle
+        .events()
+        .iter()
+        .filter_map(|(line, event)| match &event.kind {
+            EventKind::Marker(marker) => Some((*line, event.t.seconds(), marker.id.as_str().to_owned(), marker.label.clone())),
+            _ => None,
+        })
+        .collect()
 }
 
 #[test]
@@ -107,4 +125,71 @@ fn finish_leaves_every_event_in_the_output() {
         .map(|i| (f64::from(i), Message::new("rita", format!("message {i}"))))
         .collect();
     assert_eq!(streamed(events).lines().count(), 2001);
+}
+
+#[test]
+fn under_replace_an_unknown_actor_becomes_a_placeholder_labelled_with_its_fault() {
+    let events = || vec![(0.0, Message::new("rita", "Hi")), (1.0, Message::new("ghost", "Boo"))];
+    let fault = load("replace-unknown-actor-keep", &streamed(events())).unwrap_err().remove(0);
+    let chronicle = load("replace-unknown-actor", &streamed_under(FaultPolicy::Replace, events())).unwrap();
+    assert_eq!(markers(&chronicle), [(3, 1.0, "fault-3".to_owned(), Some(fault.message))]);
+}
+
+#[test]
+fn under_replace_a_reference_to_a_replaced_event_is_replaced_too() {
+    let text = streamed_under(
+        FaultPolicy::Replace,
+        vec![
+            (0.0, Message::new("ghost", "Boo").id("boo")),
+            (1.0, Message::new("rita", "Eek").reply_to("boo")),
+        ],
+    );
+    let ids: Vec<_> = markers(&load("replace-reference", &text).unwrap())
+        .into_iter()
+        .map(|(_, _, id, _)| id)
+        .collect();
+    assert_eq!(ids, ["fault-2", "fault-3"]);
+}
+
+#[test]
+fn under_replace_an_event_earlier_than_the_line_before_is_placed_at_its_time() {
+    let text = streamed_under(
+        FaultPolicy::Replace,
+        vec![(5.0, Message::new("rita", "Late")), (3.0, Message::new("rita", "Early"))],
+    );
+    let placeholders = markers(&load("replace-time-order", &text).unwrap());
+    assert_eq!(placeholders.iter().map(|(line, t, ..)| (*line, *t)).collect::<Vec<_>>(), [(3, 5.0)]);
+}
+
+#[test]
+fn under_replace_the_replaced_events_id_is_free_for_a_later_event() {
+    let text = streamed_under(
+        FaultPolicy::Replace,
+        vec![
+            (0.0, Message::new("ghost", "Boo").id("boo")),
+            (1.0, Message::new("rita", "Hi").id("boo")),
+        ],
+    );
+    let chronicle = load("replace-free-id", &text).unwrap();
+    assert_eq!(chronicle.events().len(), 2);
+    assert_eq!(markers(&chronicle).len(), 1);
+}
+
+#[test]
+fn under_abort_a_faulty_event_closes_the_streamer() {
+    let mut out = Vec::new();
+    let mut streamer = ChronicleStreamer::start(header(), &mut out)
+        .unwrap()
+        .fault_policy(FaultPolicy::Abort);
+    streamer.add_at(0.0, Message::new("rita", "Hi")).unwrap();
+    assert_eq!(fault_lines(streamer.add_at(1.0, Message::new("ghost", "Boo")).unwrap_err()), [3]);
+    assert!(matches!(
+        streamer.add_at(2.0, Message::new("rita", "Still here?")),
+        Err(StreamError::Closed)
+    ));
+    assert!(matches!(streamer.add(Message::new("rita", "Hello?")), Err(StreamError::Closed)));
+    streamer.finish().unwrap();
+    let text = String::from_utf8(out).unwrap();
+    assert_eq!(text.lines().count(), 2, "{text}");
+    assert_eq!(load("abort", &text).unwrap().events().len(), 1);
 }
