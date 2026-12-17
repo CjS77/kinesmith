@@ -6,4 +6,7 @@
 mod error;
 mod ffmpeg;
 
-pub use crate::{error::AssemblyError, ffmpeg::check_encoders};
+pub use crate::{
+    error::AssemblyError,
+    ffmpeg::{MASTER_ENCODERS, check_encoders, encode_master},
+};
