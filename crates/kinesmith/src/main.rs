@@ -9,7 +9,8 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
-use kinesmith_running_order::VideoTime;
+use kinesmith_running_order::{RunningOrder, VideoTime};
+use kinesmith_speech::caption::{Caption, captions};
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, StoryboardFault};
 use narration::{Missing, clip_lengths};
 use site::{PagePictures, Site};
@@ -56,7 +57,7 @@ fn main() -> ExitCode {
         Command::Check { path } => check(&path),
         Command::Preview { storyboard } => preview(&storyboard),
         Command::Render { storyboard, from, to } => match checked_site(&storyboard, Missing::Speak) {
-            Ok(site) => render::render(&storyboard, site, from, to),
+            Ok((site, captions)) => render::render(&storyboard, site, &captions, from, to),
             Err(code) => code,
         },
     }
@@ -95,7 +96,7 @@ fn check_storyboard(path: &Path) -> ExitCode {
 /// that isn't in the clip store is timed by the stand-in estimate.
 fn preview(path: &Path) -> ExitCode {
     let site = match checked_site(path, Missing::Estimate) {
-        Ok(site) => site,
+        Ok((site, _)) => site,
         Err(code) => return code,
     };
     if !site.player_dist().is_dir() {
@@ -115,8 +116,8 @@ fn preview(path: &Path) -> ExitCode {
 }
 
 /// Checks the storyboard as `check` does, measures its clips, doing as `missing` says for any not in the clip store, makes its page
-/// pictures and builds the site that serves them, giving the exit code when any step fails.
-fn checked_site(path: &Path, missing: Missing) -> Result<Site, ExitCode> {
+/// pictures, times the print, and builds the site that serves them and the print's captions, giving the exit code when any step fails.
+fn checked_site(path: &Path, missing: Missing) -> Result<(Site, Vec<Caption>), ExitCode> {
     let (storyboard, chronicle, files) = load_checked_storyboard(path)?;
     let clips = clip_lengths(&storyboard, missing).map_err(|e| {
         eprintln!("{}: {e}", path.display());
@@ -133,10 +134,16 @@ fn checked_site(path: &Path, missing: Missing) -> Result<Site, ExitCode> {
         eprintln!("{}: {e}", path.display());
         ExitCode::from(2)
     })?;
-    Site::build(&storyboard, &chronicle, &files, &clips.lengths(), page_pictures).map_err(|faults| {
+    let lengths = clips.lengths();
+    let running_order = RunningOrder::new(&chronicle, &storyboard, &lengths).map_err(|faults| {
         faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
         ExitCode::from(1)
-    })
+    })?;
+    let captions = captions(&storyboard, &running_order, &lengths);
+    Ok((
+        Site::build(&storyboard, &chronicle, &files, &running_order, page_pictures),
+        captions,
+    ))
 }
 
 /// Loads a storyboard and its chronicle, surveys the files it names, and checks them, printing any warnings and faults, and giving the

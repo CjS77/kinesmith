@@ -13,7 +13,7 @@ use std::{
 
 use kinesmith_chronicle::Chronicle;
 use kinesmith_page_pictures::{make_page_pictures, page_picture_path};
-use kinesmith_running_order::{Length, RunningOrder, RunningOrderFault};
+use kinesmith_running_order::{Length, RunningOrder};
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, scene::SceneKind, shown_pages, storyboard_json};
 use tiny_http::{Header, Request, Response, Server};
 
@@ -40,21 +40,17 @@ enum Body {
 }
 
 impl Site {
-    /// Builds the documents for a checked storyboard and the `files` it names: the running order from each scene's clip length in `clips`,
-    /// and the storyboard JSON. The site serves `page_pictures` beside them.
-    ///
-    /// # Errors
-    /// The running order's faults.
+    /// Builds the documents for a checked storyboard and the `files` it names: the running order JSON from `running_order`, and the
+    /// storyboard JSON. The site serves `page_pictures` beside them.
     pub fn build(
         storyboard: &Storyboard,
         chronicle: &Chronicle,
         files: &FilesOnDisk,
-        clips: &[Option<Length>],
+        running_order: &RunningOrder,
         page_pictures: PagePictures,
-    ) -> Result<Self, Vec<RunningOrderFault>> {
-        let running_order = RunningOrder::new(chronicle, storyboard, clips)?;
+    ) -> Self {
         let chronicle_path = storyboard.chronicle().to_path_buf();
-        Ok(Self {
+        Self {
             player: PathBuf::from(PLAYER),
             assets: chronicle_path.parent().unwrap_or(Path::new("")).join("assets"),
             chronicle: chronicle_path,
@@ -63,7 +59,7 @@ impl Site {
             storyboard_json: storyboard_json(storyboard, chronicle, files).to_string(),
             running_order_json: running_order.to_json().to_string(),
             length: running_order.length(),
-        })
+        }
     }
 
     /// The print's length, from the running order.
