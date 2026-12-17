@@ -3,8 +3,7 @@
 
 use std::ops::Range;
 
-use kinesmith_running_order::VideoTime;
-use kinesmith_storyboard::transition::Length;
+use kinesmith_running_order::{Length, VideoTime};
 
 /// Frames to a second of video time.
 const FRAMES_PER_SECOND: f64 = 30.0;

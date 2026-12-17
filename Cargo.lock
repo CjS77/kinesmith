@@ -552,7 +552,6 @@ version = "0.1.0"
 dependencies = [
  "data-encoding",
  "kinesmith-running-order",
- "kinesmith-storyboard",
  "png",
  "serde_json",
  "tiny_http",

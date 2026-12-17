@@ -3,8 +3,7 @@
 use std::{env, fs, io::Cursor, process, thread};
 
 use kinesmith_frame_stepper::{FrameStepperError, Player};
-use kinesmith_running_order::VideoTime;
-use kinesmith_storyboard::transition::Length;
+use kinesmith_running_order::{Length, VideoTime};
 use tiny_http::{Header, Response, Server};
 
 /// A fake player whose `draw(t)` paints the whole stage rgb(20t, 120, 200).
@@ -78,6 +77,7 @@ fn a_player_whose_ready_rejects_gives_a_page_error_with_its_message() {
 #[test]
 fn a_print_of_a_tenth_of_a_second_is_written_as_three_numbered_pngs() {
     let folder = env::temp_dir().join(format!("kinesmith-frame-stepper-test-{}", process::id()));
+    let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
     let mut reported = Vec::new();
     let mut player = Player::open(&serve(COLOUR_FROM_T)).unwrap();

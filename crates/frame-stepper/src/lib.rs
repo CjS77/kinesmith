@@ -10,8 +10,7 @@ mod numbering;
 
 use std::{fs, ops::Range, path::Path};
 
-use kinesmith_running_order::VideoTime;
-use kinesmith_storyboard::transition::Length;
+use kinesmith_running_order::{Length, VideoTime};
 
 pub use crate::error::FrameStepperError;
 use crate::{
