@@ -230,6 +230,19 @@ mod tests {
     }
 
     #[test]
+    fn altering_the_signature_fails_verification() {
+        let mut license = signed();
+        license.signature.bytes[0] ^= 1;
+        assert!(!license.verify_with(&test_key::PUBLIC_KEY));
+    }
+
+    #[test]
+    fn the_scheme_is_part_of_the_signed_message() {
+        let message = signed().signed_message();
+        assert!(message.starts_with(b"kinesmith-license-v1\0\0\0\0\0\0\0\0\x07ed25519"));
+    }
+
+    #[test]
     fn another_key_fails_verification() {
         let other_key = PublicKey {
             scheme: SignatureScheme::Ed25519,
