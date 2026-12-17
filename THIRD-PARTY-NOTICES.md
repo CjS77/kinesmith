@@ -31,7 +31,6 @@ Non-dev dependencies from `[workspace.dependencies]` in `Cargo.toml`. Developmen
 |-----------------|--------------------|--------------------------------------------------------------------------------|
 | `clap`          | MIT OR Apache-2.0  | https://github.com/clap-rs/clap                                                |
 | `data-encoding` | MIT                | https://github.com/ia0/data-encoding                                           |
-| `ed25519-dalek` | BSD-3-Clause       | https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek |
 | `jiff`          | Unlicense OR MIT   | https://github.com/BurntSushi/jiff                                             |
 | `lopdf`         | MIT                | https://github.com/J-F-Liu/lopdf                                               |
 | `serde`         | MIT OR Apache-2.0  | https://github.com/serde-rs/serde                                              |
