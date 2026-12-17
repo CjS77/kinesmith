@@ -224,7 +224,7 @@ Turns the player into pictures, one frame at a time.
 
 | Term | Meaning | Defined in |
 |------|---------|------------|
-| frame | One picture of the print: a 2x screenshot of the player at one video time, 30 to a second. | spec §5 |
+| frame | One picture of the print: a 2x screenshot of the player at one video time, 30 to a second. Frames are numbered from 0 at the print's start: frame `n` shows video time `n / 30`, and a print of length `L` has `ceil(L × 30)` frames, with `L × 30` rounded to 1e-6 first, so 8.0 s has 240 frames, not 241. | spec §5; EP-11 |
 | frame stepper | Opens the player once in headless Chrome, sets `t` for each frame at 30 fps, and takes a 2x screenshot over the DevTools protocol. | spec §5; EP-11 |
 
 ## Speech
