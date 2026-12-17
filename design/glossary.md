@@ -98,7 +98,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 
 | Term | Meaning | Defined in |
 |------|---------|------------|
-| `before` | A `pages` scene's earlier version of `file`. Each page is shown as it was, then as it is. | storyboard §3 |
+| `before` | A `pages` scene's earlier version of `file`. Each page cross-fades in place from its `before` picture to its new one, all pages at once: the old pages for the first 40% of the scene, a 1 s fade, then the new pages for the rest. | storyboard §3 |
 | callout: `callouts` / `Callout` | A note on a `pages` scene: `{ page, text, at }`. `at` is `[x, y]`, each 0 to 1 across and down the page, where it points; without `at` it sits beside the page. | storyboard §3 |
 | `card` / `Card` | A scene kind: text on its own, for title and end cards, lasting `seconds`. Its `text` may hold `{duration}` and `{length}`. | storyboard §3; spec §4 |
 | chapter: `chapter` / `Chapter` | A named part of the print. A scene with `chapter = "..."` starts one. Chapters are listed in the chapters file and may bound a music cue. | storyboard §2; spec §4 |
@@ -127,7 +127,7 @@ How one print tells a chronicle: its layout, its scenes in order, and their narr
 | length / `Length` | A span of video time, zero or more: a scene's, a transition's, or the whole print's. A card shows the print's as `{length}`. Not: duration. | storyboard §3; EP-4 |
 | `{length}` | A placeholder in a card's `text`, filled with the print's length. | storyboard §3; spec §4 |
 | `mail` / `Mail` | A scene kind: a range of one conversation drawn as a thread of mails with sender, subject and attachments. Fields as `chat`, without `trim`. | storyboard §3; spec §4 |
-| `move` / `Move` | How a `pages` scene moves over its pages: `"none"` (the default), `"pan"` or `"zoom"`. Not a transition. | storyboard §3 |
+| `move` / `Move` | How a `pages` scene moves over its pages: `"none"` (the default), `"pan"` or `"zoom"`. A pan draws the widest page at two-thirds of the stage's width and moves the view in a straight line, eased in and out over the scene's length, from the top-left to the bottom-right corner of the row of pages (labels and margin included); callouts move with their pages. Not a transition. | storyboard §3 |
 | music cue: `[[music]]` / `MusicCue` | A sound file mixed under the print, with `file`, `from`, `to` and `direction`. The music itself is made elsewhere. | storyboard §1; spec §4 |
 | narration: `narration` / `Narration` | The text spoken over a scene in the storyboard's voice; captions are made from it. A table: `text`, and an optional narration offset. Not: narration line, line. | storyboard §2; spec §4 |
 | narration offset: `offset_s` | How many seconds after its scene's start a narration begins. 0 if left out. | storyboard §2 |

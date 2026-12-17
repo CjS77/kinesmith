@@ -50,7 +50,7 @@ the contexts fit together, not how any one of them works inside.
 - **Job:** turns a PDF's pages into PNG files, page pictures, before the player runs, so the player draws only pictures, never PDFs.
 - **Owns:** the glossary's Page pictures section: page picture.
 - **Lives in:** `crates/page-pictures`, package `kinesmith-page-pictures`.
-- **Sharpness,** proposed for review: a page picture's longer side is 4320 px, so a page shown at up to twice the stage's height is
+- **Sharpness:** a page picture's longer side is 4320 px, so a page shown at up to twice the stage's height is
   still sharp in a 2x frame.
 - **Where the pictures go,** proposed for review: a fresh temporary folder each time preview starts, with no cache. The examples'
   two-page PDFs take well under a second.

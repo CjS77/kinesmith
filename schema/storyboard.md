@@ -71,8 +71,11 @@ as a thread of mails with sender, subject and attachments.
 
 - **`file`** is a PDF, and `pages` the page numbers to show, all of them if left out. Or **`images`** is a list of pictures, such as a
   deck's slides, shown in order.
-- **`before`** is an earlier version of `file`. Each page is shown as it was, then as it is.
-- **`move`** is `"none"` (the default), `"pan"` or `"zoom"`.
+- **`before`** is an earlier version of `file`. Each page cross-fades in place from its `before` picture to its new one, all pages
+  at once: the old pages show for the first 40% of the scene, the fade takes 1 s, and the new pages show for the rest.
+- **`move`** is `"none"` (the default), `"pan"` or `"zoom"`. A `"pan"` draws the pages so that the widest is two-thirds of the
+  stage's width; over the scene's length, the view moves in a straight line from the top-left corner of the row of pages (labels
+  and margin included) to its bottom-right, eased in and out. Callouts move with their pages.
 - **`callouts`** are `{ page, text, at }`. `at` is `[x, y]`, each from 0 to 1 across and down
   the page, where the callout points. Without `at` it sits beside the page.
 
