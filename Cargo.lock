@@ -621,6 +621,7 @@ version = "0.1.0"
 dependencies = [
  "assert_cmd",
  "clap",
+ "kinesmith-assembly",
  "kinesmith-chronicle",
  "kinesmith-frame-stepper",
  "kinesmith-page-pictures",

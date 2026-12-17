@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 clap = { workspace = true }
+kinesmith-assembly = { path = "../assembly" }
 kinesmith-chronicle = { path = "../chronicle" }
 kinesmith-frame-stepper = { path = "../frame-stepper" }
 kinesmith-page-pictures = { path = "../page-pictures" }

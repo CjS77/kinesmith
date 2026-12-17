@@ -10,9 +10,10 @@ use std::{
 use clap::{Parser, Subcommand};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
 use kinesmith_running_order::{RunningOrder, VideoTime};
-use kinesmith_speech::caption::{Caption, captions};
+use kinesmith_speech::caption::captions;
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, StoryboardFault};
 use narration::{Missing, clip_lengths};
+use render::OutputSources;
 use site::{PagePictures, Site};
 
 mod narration;
@@ -37,7 +38,7 @@ enum Command {
     Check { path: PathBuf },
     /// Preview a storyboard in the player.
     Preview { storyboard: PathBuf },
-    /// Render a storyboard's frames, from video time `--from` to `--to` in seconds, or the whole print.
+    /// Render a storyboard's frames, from video time `--from` to `--to` in seconds, or the whole print and its outputs.
     Render {
         storyboard: PathBuf,
         #[arg(long, value_parser = video_time)]
@@ -56,10 +57,20 @@ fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Check { path } => check(&path),
         Command::Preview { storyboard } => preview(&storyboard),
-        Command::Render { storyboard, from, to } => match checked_site(&storyboard, Missing::Speak) {
-            Ok((site, captions)) => render::render(&storyboard, site, &captions, from, to),
-            Err(code) => code,
-        },
+        Command::Render { storyboard, from, to } => render(&storyboard, from, to),
+    }
+}
+
+/// Renders the storyboard at `path`. A full render checks the encoders before speech and frames, so a missing one fails at once.
+fn render(path: &Path, from: Option<VideoTime>, to: Option<VideoTime>) -> ExitCode {
+    let full = from.is_none() && to.is_none();
+    let checked = match full {
+        true => render::check_output_encoders(),
+        false => Ok(()),
+    };
+    match checked.and_then(|()| checked_site(path, Missing::Speak)) {
+        Ok((site, sources)) => render::render(path, site, &sources, from, to),
+        Err(code) => code,
     }
 }
 
@@ -116,8 +127,9 @@ fn preview(path: &Path) -> ExitCode {
 }
 
 /// Checks the storyboard as `check` does, measures its clips, doing as `missing` says for any not in the clip store, makes its page
-/// pictures, times the print, and builds the site that serves them and the print's captions, giving the exit code when any step fails.
-fn checked_site(path: &Path, missing: Missing) -> Result<(Site, Vec<Caption>), ExitCode> {
+/// pictures, times the print, and builds the site that serves them and what the outputs are made from, giving the exit code when any step
+/// fails.
+fn checked_site(path: &Path, missing: Missing) -> Result<(Site, OutputSources), ExitCode> {
     let (storyboard, chronicle, files) = load_checked_storyboard(path)?;
     let clips = clip_lengths(&storyboard, missing).map_err(|e| {
         eprintln!("{}: {e}", path.display());
@@ -139,11 +151,8 @@ fn checked_site(path: &Path, missing: Missing) -> Result<(Site, Vec<Caption>), E
         faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
         ExitCode::from(1)
     })?;
-    let captions = captions(&storyboard, &running_order, &lengths);
-    Ok((
-        Site::build(&storyboard, &chronicle, &files, &running_order, page_pictures),
-        captions,
-    ))
+    let sources = OutputSources::new(&running_order, &clips.paths(), captions(&storyboard, &running_order, &lengths));
+    Ok((Site::build(&storyboard, &chronicle, &files, &running_order, page_pictures), sources))
 }
 
 /// Loads a storyboard and its chronicle, surveys the files it names, and checks them, printing any warnings and faults, and giving the
