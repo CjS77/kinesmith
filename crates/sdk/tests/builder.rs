@@ -1,0 +1,127 @@
+//! The builder writing into a `Vec<u8>`, its output loaded back with `Chronicle::load`.
+
+use std::{
+    fs,
+    path::PathBuf,
+    time::{Duration, SystemTime},
+};
+
+use kinesmith_chronicle::{Chronicle, ChronicleFault};
+use kinesmith_sdk::{Actor, ChronicleBuilder, ChronicleStreamer, Edit, FaultPolicy, Header, Message, StreamError};
+
+const KEY: &str = "$hello:matrix.example";
+
+/// A header with a fixed start time that names no actors.
+fn bare_header() -> Header {
+    Header::new("A meeting", Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000)))
+}
+
+/// A builder over `header` that has been handed `events` in the order given.
+fn builder_with(header: Header, events: Vec<(f64, Message)>) -> ChronicleBuilder {
+    let mut builder = ChronicleBuilder::new(header);
+    events.into_iter().for_each(|(t, event)| builder.add_at(t, event));
+    builder
+}
+
+/// What `builder` writes at `finish`, which must succeed.
+fn built(builder: ChronicleBuilder) -> String {
+    let mut out = Vec::new();
+    builder.finish(&mut out).unwrap();
+    String::from_utf8(out).unwrap()
+}
+
+fn load(name: &str, text: &str) -> Result<Chronicle, Vec<ChronicleFault>> {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("builder-{name}.jsonl"));
+    fs::write(&path, text).unwrap();
+    Chronicle::load(&path).unwrap()
+}
+
+/// The lines of the faults `error` holds.
+fn fault_lines(error: StreamError) -> Vec<usize> {
+    match error {
+        StreamError::Faults(faults) => faults.iter().map(|fault| fault.line).collect(),
+        other => panic!("expected faults, got {other}"),
+    }
+}
+
+fn said(t: f64, text: &str) -> (f64, Message) {
+    (t, Message::new("rita", text))
+}
+
+#[test]
+fn events_added_in_any_order_are_written_as_a_streamer_writes_them_sorted() {
+    let header = || bare_header().actor("rita", Actor::named("Rita"));
+    let shuffled = vec![said(1.0, "b"), said(2.0, "e"), said(1.0, "c"), said(0.0, "a"), said(1.0, "d")];
+    let sorted = vec![said(0.0, "a"), said(1.0, "b"), said(1.0, "c"), said(1.0, "d"), said(2.0, "e")];
+    let mut expected = Vec::new();
+    let mut streamer = ChronicleStreamer::start(header(), &mut expected).unwrap();
+    sorted.into_iter().for_each(|(t, event)| streamer.add_at(t, event).unwrap());
+    streamer.finish().unwrap();
+    assert_eq!(built(builder_with(header(), shuffled)), String::from_utf8(expected).unwrap());
+}
+
+#[test]
+fn actors_named_after_their_events_are_in_the_header() {
+    let mut builder = builder_with(
+        bare_header(),
+        vec![(0.0, Message::new("rita", "Hi Sam")), (1.0, Message::new("sam", "Hi Rita"))],
+    );
+    builder.actor("rita", Actor::named("Rita"));
+    builder.actor("sam", Actor::named("Sam"));
+    load("late-actors", &built(builder)).unwrap();
+}
+
+#[test]
+fn conversations_named_after_their_events_are_in_the_header() {
+    let mut builder = builder_with(bare_header(), vec![(0.0, Message::new("rita", "Hi").conversation("hq"))]);
+    builder.actor("rita", Actor::named("Rita"));
+    builder.conversation("hq", "HQ");
+    load("late-conversations", &built(builder)).unwrap();
+}
+
+#[test]
+fn an_actor_named_twice_keeps_its_place_and_takes_the_later_value() {
+    let mut builder = ChronicleBuilder::new(bare_header());
+    builder.actor("rita", Actor::named("Rita"));
+    builder.actor("sam", Actor::named("Sam"));
+    builder.actor("rita", Actor::named("Rita B."));
+    let text = built(builder);
+    let header = text.lines().next().unwrap();
+    assert_eq!(header.matches(r#""rita":"#).count(), 1, "{header}");
+    assert!(header.contains(r#""rita":{"name":"Rita B."}"#), "{header}");
+    assert!(header.find("rita") < header.find("sam"), "{header}");
+}
+
+#[test]
+fn abort_stops_at_the_first_faulty_event_in_time_order() {
+    let builder = builder_with(
+        bare_header().actor("rita", Actor::named("Rita")),
+        vec![(1.0, Message::new("ghost", "Boo")), said(0.0, "Hi")],
+    )
+    .fault_policy(FaultPolicy::Abort);
+    let mut out = Vec::new();
+    let error = builder.finish(&mut out).unwrap_err();
+    assert_eq!(fault_lines(error), [3]);
+    assert_eq!(String::from_utf8(out).unwrap().lines().count(), 2);
+}
+
+#[test]
+fn a_faulty_header_fails_finish_and_writes_nothing() {
+    let builder = builder_with(
+        bare_header().actor("rita", Actor::named("Rita")).duration_s(-1.0),
+        vec![said(0.0, "Hi")],
+    );
+    let mut out = Vec::new();
+    assert_eq!(fault_lines(builder.finish(&mut out).unwrap_err()), [1]);
+    assert!(out.is_empty());
+}
+
+#[test]
+fn a_reference_by_source_key_resolves_to_a_target_that_sorts_before_it() {
+    let mut builder = ChronicleBuilder::new(bare_header().actor("rita", Actor::named("Rita")));
+    builder.add_at(2.0, Edit::of_source(KEY, "Hello!"));
+    builder.add_at(1.0, Message::new("rita", "Hello").id("hello").source(KEY));
+    let text = built(builder);
+    assert!(text.lines().nth(2).unwrap().contains(r#""replaces":"hello""#), "{text}");
+    load("source-keys", &text).unwrap();
+}
