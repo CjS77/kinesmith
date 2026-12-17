@@ -21,6 +21,14 @@ describe("messageHtml", () => {
         };
         Object.entries(forms).forEach(([form, [text, html]]) => test(form, () => assert.equal(messageHtml(text), html)));
     });
+    describe("an image is drawn as its alt text, with no <img>", () => {
+        const forms = {
+            inline: ["![a chart](https://example.com/c.png)", "<p>a chart</p>\n"],
+            reference: ["![a chart][c]\n\n[c]: https://example.com/c.png", "<p>a chart</p>\n"],
+            "empty alt text": ["seen![](https://example.com/pixel.gif)", "<p>seen</p>\n"],
+        };
+        Object.entries(forms).forEach(([form, [text, html]]) => test(form, () => assert.equal(messageHtml(text), html)));
+    });
     test("a table", () => {
         const html = messageHtml("| Who | When |\n|---|---|\n| Rita | 10:00 |");
         assert.match(html, /^<table>/);
