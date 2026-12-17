@@ -278,10 +278,11 @@ The watermark, the build feature that makes it the default, and the donations as
 
 ## SDK
 
-Lets a recorder written in Rust stream a chronicle, checking each event as it is written.
+Lets a recorder written in Rust stream a chronicle, or build one from logs, checking each event as it is written.
 
 | Term | Meaning | Defined in |
 |------|---------|------------|
+| builder / `ChronicleBuilder` *(proposed)* | Holds a chronicle's header and events in memory, takes events in any order and actors and conversations until the end, and at `finish` writes them sorted by `t` (equal times in the order added) through a streamer, with its checks, fault policy and fault log. For a recorder replaying logs, not live capture. | context map §1 |
 | fault log *(proposed)* | An optional JSONL file with one line per faulty event: its line, the action taken, the faults and the event as submitted. | fault log; context map §1 |
 | fault policy / `FaultPolicy` *(proposed)* | What the streamer does with a faulty event. `Keep`, the default, writes it as submitted and carries on. `Replace` writes a placeholder in its place and carries on. `Abort` writes nothing and closes the streamer. | context map §1 |
 | placeholder *(proposed)* | The `marker` a streamer writes in place of a faulty event under `Replace`: id `fault-<line>`, `label` the fault's message. It draws nothing unless a storyboard names it. | chronicle §1.5 |

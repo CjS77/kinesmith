@@ -92,9 +92,9 @@ the contexts fit together, not how any one of them works inside.
 
 ### SDK
 
-- **Job:** lets a recorder written in Rust stream a chronicle, checking each event as it is written. It writes what the recorder
-  hands it; it does not record.
-- **Owns:** the glossary's SDK section: SDK, streamer, fault policy, placeholder and fault log.
+- **Job:** lets a recorder written in Rust stream a chronicle, or build one from logs, checking each event as it is written. It
+  writes what the recorder hands it; it does not record.
+- **Owns:** the glossary's SDK section: SDK, streamer, builder, fault policy, placeholder and fault log.
 - **Lives in:** `crates/sdk`, package `kinesmith-sdk`.
 
 ---
