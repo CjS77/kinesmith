@@ -1,7 +1,7 @@
 name: Website
 
-# Publishes the landing page (site/) and the manual (book/) to GitHub Pages from main, and builds both as a check on
-# pull requests that touch them. A broken book link or a malformed donations.toml fails the build.
+# Publishes the landing page (site/), the manual (book/) and the SDK's API docs (crates/sdk/) to GitHub Pages from main,
+# and builds them as a check on pull requests that touch them. A broken book link or a malformed donations.toml fails the build.
 # Enable it once under Settings → Pages → Build and deployment → Source: GitHub Actions.
 
 on:
@@ -13,6 +13,7 @@ on:
       - "site/**"
       - "assets/brand/**"
       - "schema/**"
+      - "crates/sdk/**"
       - "design/glossary.md"
       - "donations.toml"
       - ".github/workflows/pages.yml"
@@ -54,6 +55,8 @@ jobs:
           export PATH="$HOME/.book-tools/bin:$PATH"
           mdbook-mermaid install book
           mdbook build book
+      - name: Build the SDK's API docs
+        run: cargo doc --no-deps -p kinesmith-sdk
       - name: Assemble the site
         run: site/build.sh
       - if: github.event_name != 'pull_request'

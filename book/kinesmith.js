@@ -1,7 +1,7 @@
 // Brands the manual's menu bar: the kinesmith lockup replaces the book title and links back to the landing page, which
 // the website serves one level above the manual (the manual lives under manual/). At phone width kinesmith.css shows
 // the mark in place of the lockup. The theme list keeps Auto, Light and Dark; kinesmith.css maps mdBook's other themes
-// onto these two.
+// onto these two. The menu bar also links to the SDK's API docs, which the website serves beside the manual at sdk/.
 
 (() => {
     const image = (className, file, width) => {
@@ -32,6 +32,16 @@
     const title = document.querySelector('#mdbook-menu-bar .menu-title');
     if (title) {
         title.replaceChildren(brandLink());
+    }
+
+    const buttons = document.querySelector('#mdbook-menu-bar .right-buttons');
+    if (buttons) {
+        const api = document.createElement('a');
+        api.className = 'ksb-api';
+        api.href = `${path_to_root}../sdk/`;
+        api.textContent = 'API docs';
+        api.title = 'kinesmith-sdk API docs';
+        buttons.prepend(api);
     }
 
     const coal = document.getElementById('mdbook-theme-coal');

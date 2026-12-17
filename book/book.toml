@@ -33,3 +33,5 @@ enable = true
 follow-web-links = false
 traverse-parent-directories = false
 warning-policy = "error"
+# The API docs are built beside the manual by site/build.sh, not by mdbook, so the check can't see them.
+exclude = ["^/sdk/"]
