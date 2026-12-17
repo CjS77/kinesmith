@@ -1,6 +1,8 @@
 //! The streamer: writes a chronicle as the recorder makes it, checking each line as `kinesmith check` would.
 
 use std::{
+    error::Error,
+    fmt,
     io::{self, BufWriter, Write},
     time::{Instant, SystemTime},
 };
@@ -55,6 +57,18 @@ impl FaultPolicy {
 }
 
 /// Why the streamer could not write.
+///
+/// It is a [`std::error::Error`], so a recorder can pass it on with `?`:
+///
+/// ```no_run
+/// use kinesmith_sdk::{ChronicleStreamer, Header, Marker};
+///
+/// fn record() -> Result<(), Box<dyn std::error::Error>> {
+///     let mut streamer = ChronicleStreamer::start(Header::new("demo", None), std::io::stdout())?;
+///     streamer.add(Marker::new("start"))?;
+///     Ok(streamer.finish()?)
+/// }
+/// ```
 #[derive(Debug)]
 pub enum StreamError {
     Io(io::Error),
@@ -227,8 +241,61 @@ fn seconds_between(from: SystemTime, to: SystemTime) -> f64 {
         .map_or_else(|early| -early.duration().as_secs_f64(), |late| late.as_secs_f64())
 }
 
+impl fmt::Display for StreamError {
+    /// The I/O error; each fault on its own line, with the line it would have had; or why the streamer is closed.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(error) => write!(f, "{error}"),
+            Self::Faults(faults) => {
+                let lines = faults.iter().map(ToString::to_string).collect::<Vec<_>>();
+                write!(f, "{}", lines.join("\n"))
+            }
+            Self::Closed => write!(f, "the streamer is closed: an earlier event was refused under Abort"),
+        }
+    }
+}
+
+impl Error for StreamError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Io(error) => Some(error),
+            Self::Faults(_) | Self::Closed => None,
+        }
+    }
+}
+
 impl From<io::Error> for StreamError {
     fn from(error: io::Error) -> Self {
         Self::Io(error)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn io_displays_the_io_error() {
+        let error = StreamError::Io(io::Error::other("disk full"));
+        assert_eq!(error.to_string(), "disk full");
+        assert_eq!(error.source().map(ToString::to_string).as_deref(), Some("disk full"));
+    }
+
+    #[test]
+    fn faults_display_one_per_line_with_their_line_numbers() {
+        let error = StreamError::Faults(vec![
+            ChronicleFault::new(3, "unknown actor"),
+            ChronicleFault::new(3, "`t` goes back"),
+        ]);
+        assert_eq!(error.to_string(), "line 3: unknown actor\nline 3: `t` goes back");
+        assert!(error.source().is_none());
+    }
+
+    #[test]
+    fn closed_says_why() {
+        assert_eq!(
+            StreamError::Closed.to_string(),
+            "the streamer is closed: an earlier event was refused under Abort"
+        );
     }
 }
