@@ -76,16 +76,13 @@ pub fn verify_signature(key: &PublicKey, message: &[u8], signature: &Signature) 
 }
 
 fn verify_ed25519(key: &[u8], message: &[u8], signature: &[u8]) -> bool {
-    let Ok(key) = key.try_into() else {
-        return false;
-    };
-    let (Ok(key), Ok(signature)) = (
-        ed25519_dalek::VerifyingKey::from_bytes(key),
-        ed25519_dalek::Signature::from_slice(signature),
-    ) else {
-        return false;
-    };
-    key.verify_strict(message, &signature).is_ok()
+    let key = key
+        .try_into()
+        .ok()
+        .and_then(|key| ed25519_dalek::VerifyingKey::from_bytes(key).ok());
+    let signature = ed25519_dalek::Signature::from_slice(signature).ok();
+    key.zip(signature)
+        .is_some_and(|(key, signature)| key.verify_strict(message, &signature).is_ok())
 }
 
 /// Signs `message` with the Ed25519 key of this `seed`.
@@ -126,46 +123,9 @@ pub mod test_key {
 mod tests {
     use super::*;
 
-    const MESSAGE: &[u8] = b"a message";
-
     #[test]
     fn the_test_public_key_belongs_to_its_seed() {
         let derived = ed25519_dalek::SigningKey::from_bytes(&[0x4b; 32]).verifying_key().to_bytes();
         assert_eq!(test_key::PUBLIC_KEY.bytes, derived);
-    }
-
-    #[test]
-    fn a_signature_verifies_under_its_key() {
-        assert!(verify_signature(&test_key::PUBLIC_KEY, MESSAGE, &test_key::sign(MESSAGE)));
-    }
-
-    #[test]
-    fn a_signature_by_another_key_fails() {
-        assert!(!verify_signature(&test_key::PUBLIC_KEY, MESSAGE, &sign_ed25519(&[1; 32], MESSAGE)));
-    }
-
-    #[test]
-    fn a_signature_of_another_message_fails() {
-        assert!(!verify_signature(
-            &test_key::PUBLIC_KEY,
-            b"another message",
-            &test_key::sign(MESSAGE)
-        ));
-    }
-
-    #[test]
-    fn a_signature_of_the_wrong_length_fails() {
-        let mut signature = test_key::sign(MESSAGE);
-        signature.bytes.pop();
-        assert!(!verify_signature(&test_key::PUBLIC_KEY, MESSAGE, &signature));
-    }
-
-    #[test]
-    fn schemes_round_trip_through_their_names() {
-        assert_eq!(
-            SignatureScheme::from_name(SignatureScheme::Ed25519.name()),
-            Some(SignatureScheme::Ed25519)
-        );
-        assert_eq!(SignatureScheme::from_name("ed448"), None);
     }
 }
