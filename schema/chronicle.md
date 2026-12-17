@@ -15,6 +15,7 @@ marker belongs to one.
 
 ### 1.1 The header
 
+<!-- ANCHOR: header -->
 | Field           | Type                  | Needed | Meaning                                                        |
 |-----------------|-----------------------|--------|----------------------------------------------------------------|
 | `kinesmith`     | integer               | yes    | The format's version: `1`                                      |
@@ -24,20 +25,25 @@ marker belongs to one.
 | `duration_s`    | number                | no     | The length of the account. The last event's `t` if left out    |
 | `actors`        | map of id to actor    | yes    | Everyone who does anything                                     |
 | `conversations` | map of id to conversation | yes | Where things are said. At least one                            |
+<!-- ANCHOR_END: header -->
 
 **An actor:**
 
+<!-- ANCHOR: actor -->
 | Field    | Type   | Needed | Meaning                                                             |
 |----------|--------|--------|---------------------------------------------------------------------|
 | `name`   | string | yes    | The name shown                                                      |
 | `avatar` | path   | no     | A picture in `assets/`. Initials are drawn if left out              |
 | `handle` | string | no     | An address or number shown with the name, such as `+351 912 345 678` |
+<!-- ANCHOR_END: actor -->
 
 **A conversation:**
 
+<!-- ANCHOR: conversation -->
 | Field   | Type   | Needed | Meaning                                    |
 |---------|--------|--------|--------------------------------------------|
 | `title` | string | yes    | The name shown in the device's title bar   |
+<!-- ANCHOR_END: conversation -->
 
 A conversation doesn't say whether it is chat or mail. The scene that draws it does (`storyboard.md` §3).
 
@@ -60,6 +66,7 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 
 ### 1.2 Fields every event has
 
+<!-- ANCHOR: event-fields -->
 | Field          | Type   | Needed | Meaning                                                                 |
 |----------------|--------|--------|-------------------------------------------------------------------------|
 | `t`            | number | yes    | Seconds from `started`. Never less than the line before                  |
@@ -71,9 +78,11 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 - **An id is needed** on a marker, a poll, and anything another line or a storyboard refers to.
 - **A reference** (`replaces`, `redacts`, `poll`, `reply_to`, `attached_to`) names the id of an earlier line.
 - **Lines are in time order,** so a chronicle can be written while the session happens, and a misplaced line is caught.
+<!-- ANCHOR_END: event-fields -->
 
 ### 1.3 Event kinds
 
+<!-- ANCHOR: kinds -->
 "All" in the table means `actor` and `conversation` are both needed.
 
 | Kind          | Who and where | Its own fields                                                                     |
@@ -96,6 +105,7 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 - **A `terminal`'s `t` is when its session began.**
 - **A `file` with `attached_to`** belongs to that message: a mail's attachment, or a picture sent with a caption. Without it, the file 
   stands alone.
+<!-- ANCHOR_END: kinds -->
 
 ```json
 {"t": 0.0,  "kind": "marker", "id": "part-1", "label": "A meeting, the whole way round"}
@@ -109,9 +119,11 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 
 ### 1.4 Ids that survive a new recording
 
+<!-- ANCHOR: ids -->
 A storyboard keeps working over a regenerated chronicle only if the same moment gets the same id each time. So a recorder names ids for 
 their place in the session (`turn-2`, `turn-2.reply`), never by copying the source system's own ids, and a storyboard anchors on markers 
 where it can. The number of events between two markers may then change freely.
+<!-- ANCHOR_END: ids -->
 
 ### 1.5 Placeholders
 
