@@ -89,8 +89,8 @@ Rita asks Naomi for a report on the
 ## The clip store
 
 The clip store is the `clips/` folder beside the storyboard. It holds each narration clip spoken so far as
-`<clip key>.wav`. The clip key is a SHA-256 of the provider's kind, the voice's model and name, and the narration's
-text, so a clip is found again only when all four are the same.
+`<clip key>.wav`. The clip key is a SHA-256 of the provider's kind, the voice's model, name and style (when it has
+one), and the narration's text, so a clip is found again only when all of them are the same.
 
 ```console
 $ ls examples/ua-1-report/clips

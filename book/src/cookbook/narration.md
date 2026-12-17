@@ -110,7 +110,7 @@ ls clips
 d3cb34cbabd6c1e2554fb578da6e71fac181cf63a41ebb4558b96088fd28cd90.wav
 ```
 
-Each clip's name is its clip key: a hash of the provider's kind, the voice's model and name, and the narration's text.
+Each clip's name is its clip key: a hash of the provider's kind, the voice's model, name and style, and the narration's text.
 
 ### 5. Read the captions
 

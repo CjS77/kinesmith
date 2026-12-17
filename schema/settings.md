@@ -46,10 +46,16 @@ A field this document doesn't list is refused, with the path of the file it is i
 One table per voice, named by what a storyboard's `voice` says.
 
 <!-- ANCHOR: voice -->
-| Field   | Type   | Needed | Meaning                                                      |
-|---------|--------|--------|--------------------------------------------------------------|
-| `model` | string | yes    | The provider's speech model, such as `"tts-kokoro"`          |
-| `voice` | string | yes    | The provider's own name for the voice, such as `"bm_george"` |
+| Field   | Type   | Needed | Meaning                                                                                              |
+|---------|--------|--------|------------------------------------------------------------------------------------------------------|
+| `model` | string | yes    | The provider's speech model, such as `"tts-kokoro"`                                                  |
+| `voice` | string | yes    | The provider's own name for the voice, such as `"bm_george"`                                         |
+| `style` | string | no     | How the narration is delivered, in plain words, such as `"Bright and welcoming, with crisp pacing."` |
 <!-- ANCHOR_END: voice -->
+
+`style` is sent to the provider as its style prompt. For `venice` that is the request's `prompt`, at most 500 characters.
+Today Venice honours it only on its Qwen 3 models, `tts-qwen3-0-6b` and `tts-qwen3-1-7b`, and its other models ignore it.
+kinesmith sends it whatever the model, and doesn't check its length: a style the provider refuses fails as any refusal
+does. Without a `style`, the request has no `prompt`.
 
 A storyboard's `voice` that no `[voices]` table names is an error that lists the settings files looked in.

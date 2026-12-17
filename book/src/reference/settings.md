@@ -69,8 +69,24 @@ of its narration.
 
 {{#include ../../../schema/settings.md:voice}}
 
-The provider's kind, the model and the voice are part of each clip's key in the clip store, so changing any of them
-speaks every line again. How the provider is reached is not, so moving to a proxy keeps every clip.
+### Directing the delivery: `style`
+
+A `style` tells the model how to deliver the narration, in plain words:
+
+```toml
+[voices.narrator]
+model = "tts-qwen3-1-7b"
+voice = "Serena"
+style = "Bright, sunny and welcoming, with a subtle smile and crisp pacing."
+```
+
+kinesmith sends it to Venice as the request's style `prompt`, whatever the model. Today only Venice's Qwen 3 models,
+`tts-qwen3-0-6b` and `tts-qwen3-1-7b`, honour it; the others, such as `tts-kokoro`, ignore it. Venice refuses a style
+longer than 500 characters, and `render` reports that as it reports any refusal.
+
+The provider's kind, the model, the voice and the style, when there is one, are part of each clip's key in the clip
+store, so changing any of them speaks every line again. How the provider is reached is not, so moving to a proxy keeps
+every clip. A voice with no style keeps the clips it had before styles existed.
 
 ## Examples
 
