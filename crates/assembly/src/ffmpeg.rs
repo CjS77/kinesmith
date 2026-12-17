@@ -15,6 +15,9 @@ use crate::AssemblyError;
 
 mod colour;
 mod master;
+mod poster;
+
+pub use poster::poster;
 
 /// Given to every run, so that ffmpeg never waits on input, overwrites what it writes, and prints nothing on stderr but its errors.
 const QUIET: [&str; 5] = ["-hide_banner", "-nostdin", "-loglevel", "error", "-y"];

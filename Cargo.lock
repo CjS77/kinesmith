@@ -533,6 +533,9 @@ dependencies = [
 [[package]]
 name = "kinesmith-assembly"
 version = "0.1.0"
+dependencies = [
+ "kinesmith-running-order",
+]
 
 [[package]]
 name = "kinesmith-chronicle"
