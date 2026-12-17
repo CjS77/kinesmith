@@ -9,9 +9,12 @@ use std::{
 
 use clap::{Parser, Subcommand};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
+use kinesmith_running_order::VideoTime;
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, StoryboardFault};
+use site::{PagePictures, Site};
 
-mod preview;
+mod render;
+mod site;
 
 /// The file endings `check` accepts.
 const CHRONICLE_ENDING: &str = ".chronicle.jsonl";
@@ -31,29 +34,29 @@ enum Command {
     Check { path: PathBuf },
     /// Preview a storyboard in the player.
     Preview { storyboard: PathBuf },
-    /// Render a storyboard to video.
-    Render { storyboard: PathBuf },
+    /// Render a storyboard's frames, from video time `--from` to `--to` in seconds, or the whole print.
+    Render {
+        storyboard: PathBuf,
+        #[arg(long, value_parser = video_time)]
+        from: Option<VideoTime>,
+        #[arg(long, value_parser = video_time)]
+        to: Option<VideoTime>,
+    },
 }
 
-impl Command {
-    fn name(&self) -> &'static str {
-        match self {
-            Self::Check { .. } => "check",
-            Self::Preview { .. } => "preview",
-            Self::Render { .. } => "render",
-        }
-    }
+fn video_time(seconds: &str) -> Result<VideoTime, String> {
+    seconds.parse::<f64>().map_err(|e| e.to_string()).and_then(VideoTime::try_from)
 }
 
-/// Exit codes: 0 when the file checks out, 1 when it has faults, 2 when it cannot be checked or served at all.
+/// Exit codes: 0 when the file checks out, 1 when it has faults, 2 when it cannot be checked, served or rendered at all.
 fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Check { path } => check(&path),
         Command::Preview { storyboard } => preview(&storyboard),
-        command => {
-            eprintln!("kinesmith {}: not built yet", command.name());
-            ExitCode::from(2)
-        }
+        Command::Render { storyboard, from, to } => match checked_site(&storyboard) {
+            Ok(site) => render::render(&storyboard, site, from, to),
+            Err(code) => code,
+        },
     }
 }
 
@@ -88,24 +91,38 @@ fn check_storyboard(path: &Path) -> ExitCode {
 
 /// Checks the storyboard as `check` does, makes its page pictures, then serves it in the player until the process is stopped.
 fn preview(path: &Path) -> ExitCode {
-    let (storyboard, chronicle, files) = match load_checked_storyboard(path) {
-        Ok(checked) => checked,
+    let site = match checked_site(path) {
+        Ok(site) => site,
         Err(code) => return code,
     };
-    let page_pictures = match preview::PagePictures::make(&storyboard, &files) {
-        Ok(page_pictures) => page_pictures,
-        Err(e) => {
-            eprintln!("{}: {e}", path.display());
-            return ExitCode::from(2);
+    if !site.player_dist().is_dir() {
+        eprintln!("{}", site.player_not_built());
+    }
+    match site::listen() {
+        Ok((server, port)) => {
+            println!("Previewing at http://127.0.0.1:{port}/?preview");
+            site::serve(&site, &server);
+            ExitCode::SUCCESS
         }
-    };
-    match preview::Site::build(&storyboard, &chronicle, &files, page_pictures) {
-        Ok(site) => preview::serve(&site),
-        Err(faults) => {
-            faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
-            ExitCode::from(1)
+        Err(e) => {
+            eprintln!("cannot start the preview server: {e}");
+            ExitCode::from(2)
         }
     }
+}
+
+/// Checks the storyboard as `check` does, makes its page pictures and builds the site that serves them, giving the exit code when any
+/// step fails.
+fn checked_site(path: &Path) -> Result<Site, ExitCode> {
+    let (storyboard, chronicle, files) = load_checked_storyboard(path)?;
+    let page_pictures = PagePictures::make(&storyboard, &files).map_err(|e| {
+        eprintln!("{}: {e}", path.display());
+        ExitCode::from(2)
+    })?;
+    Site::build(&storyboard, &chronicle, &files, page_pictures).map_err(|faults| {
+        faults.iter().for_each(|fault| eprintln!("{}: {}", path.display(), fault.message));
+        ExitCode::from(1)
+    })
 }
 
 /// Loads a storyboard and its chronicle, surveys the files it names, and checks them, printing any warnings and faults, and giving the

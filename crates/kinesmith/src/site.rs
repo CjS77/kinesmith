@@ -1,4 +1,5 @@
-//! `kinesmith preview`: serves the player, a checked storyboard's three documents, its files and its page pictures on a local web server.
+//! The site `kinesmith preview` and `kinesmith render` open the player on: the player, a checked storyboard's three documents, its files
+//! and its page pictures, served on a local web server.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -7,12 +8,12 @@ use std::{
     iter,
     num::NonZeroU32,
     path::{Path, PathBuf},
-    process::{self, ExitCode},
+    process,
 };
 
 use kinesmith_chronicle::Chronicle;
 use kinesmith_page_pictures::{make_page_pictures, page_picture_path};
-use kinesmith_running_order::{RunningOrder, RunningOrderFault};
+use kinesmith_running_order::{Length, RunningOrder, RunningOrderFault};
 use kinesmith_speech::estimated_clip_length;
 use kinesmith_storyboard::{FilesOnDisk, Storyboard, scene::SceneKind, shown_pages, storyboard_json};
 use tiny_http::{Header, Request, Response, Server};
@@ -20,7 +21,7 @@ use tiny_http::{Header, Request, Response, Server};
 /// The player's folder, found in the source tree this binary was built from.
 const PLAYER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../player");
 
-/// What preview serves: the player's files, the chronicle and its assets, the storyboard's folder and the page pictures from disk, and the
+/// What the site serves: the player's files, the chronicle and its assets, the storyboard's folder and the page pictures from disk, and the
 /// storyboard JSON and running order JSON built in memory.
 pub struct Site {
     player: PathBuf,
@@ -30,6 +31,7 @@ pub struct Site {
     page_pictures: PagePictures,
     storyboard_json: String,
     running_order_json: String,
+    length: Length,
 }
 
 /// A response body: a file to send, or a document built in memory, with its content type.
@@ -65,7 +67,27 @@ impl Site {
             page_pictures,
             storyboard_json: storyboard_json(storyboard, chronicle, files).to_string(),
             running_order_json: running_order.to_json().to_string(),
+            length: running_order.length(),
         })
+    }
+
+    /// The print's length, from the running order.
+    pub fn length(&self) -> Length {
+        self.length
+    }
+
+    /// The player's built scripts, which the site serves under `/dist/`.
+    pub fn player_dist(&self) -> PathBuf {
+        self.player.join("dist")
+    }
+
+    /// Why the player can't be opened when its scripts aren't built.
+    pub fn player_not_built(&self) -> String {
+        format!(
+            "{}: the player is not built; run `npm run build` in {}",
+            self.player_dist().display(),
+            self.player.display()
+        )
     }
 
     /// What answers a request for `path`: one of the served files or documents, or `None` for anything else.
@@ -97,7 +119,7 @@ impl Site {
     }
 }
 
-/// The page pictures preview makes at start, in a fresh temporary folder: a folder for each PDF, found by the PDF's path as the
+/// The page pictures made before the site is served, in a fresh temporary folder: a folder for each PDF, found by the PDF's path as the
 /// storyboard JSON writes it.
 pub struct PagePictures {
     folders: BTreeMap<String, PathBuf>,
@@ -123,7 +145,7 @@ impl PagePictures {
         Ok(Self { folders })
     }
 
-    /// The page picture for `<PDF path>/<page>.png`, if preview made it.
+    /// The page picture for `<PDF path>/<page>.png`, if it was made.
     fn file(&self, path: &str) -> Option<PathBuf> {
         let (pdf, name) = path.rsplit_once('/')?;
         let page = name.strip_suffix(".png")?.parse().ok()?;
@@ -171,26 +193,19 @@ fn file_inside(folder: &Path, relative: &str) -> Option<PathBuf> {
     (file.starts_with(&folder) && file.is_file()).then_some(file)
 }
 
-/// Serves `site` on a free port of `127.0.0.1`, printing its URL, until the process is stopped.
-pub fn serve(site: &Site) -> ExitCode {
-    if !site.player.join("dist").is_dir() {
-        eprintln!(
-            "{}: the player is not built; run `npm run build` in {}",
-            site.player.join("dist").display(),
-            site.player.display()
-        );
-    }
-    let server = match Server::http("127.0.0.1:0") {
-        Ok(server) => server,
-        Err(e) => {
-            eprintln!("cannot start the preview server: {e}");
-            return ExitCode::from(2);
-        }
-    };
+/// A server listening on a free port of `127.0.0.1`, with that port.
+///
+/// # Errors
+/// Why the server could not start.
+pub fn listen() -> Result<(Server, u16), Box<dyn Error + Send + Sync>> {
+    let server = Server::http("127.0.0.1:0")?;
     let port = server.server_addr().to_ip().map_or(0, |address| address.port());
-    println!("Previewing at http://127.0.0.1:{port}/?preview");
+    Ok((server, port))
+}
+
+/// Answers each request to `server` from `site`, until the process is stopped.
+pub fn serve(site: &Site, server: &Server) {
     server.incoming_requests().for_each(|request| answer(site, request));
-    ExitCode::SUCCESS
 }
 
 fn answer(site: &Site, request: Request) {

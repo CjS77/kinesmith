@@ -3,3 +3,4 @@ target/
 .worktrees/
 player/dist/
 player/node_modules/
+*.render/
