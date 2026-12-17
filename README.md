@@ -1,4 +1,9 @@
-# kinesmith
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/wordmark-dark.svg">
+    <img src="assets/brand/wordmark-light.svg" alt="kinesmith" height="40">
+  </picture>
+</h1>
 
 **kinesmith turns an account of what happened into finished, professional-looking, reproducible video, from plain
 text, without a timeline editor.**

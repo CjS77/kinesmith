@@ -1,0 +1,68 @@
+/* ==========================================================================
+   kinesmith brand tokens: the palette, the typefaces and their faces.
+   One source for the book's theme and the landing page. README.md beside this file
+   is the brand sheet; contrast.py checks every text and background pair below.
+   ========================================================================== */
+
+/* Typefaces, self-hosted, all under the SIL Open Font License 1.1:
+     Barlow Condensed SemiBold   display: the wordmark, headings, labels (fonts/OFL-BarlowCondensed.txt)
+     Inter                       body: running text and UI (the player's copy, player/fonts/OFL.txt) */
+@font-face {
+    font-family: "Barlow Condensed";
+    src: url("fonts/BarlowCondensed-SemiBold.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Inter";
+    src: url("fonts/InterVariable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Inter";
+    src: url("fonts/InterVariable-Italic.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: italic;
+    font-display: swap;
+}
+
+:root {
+    /* ---- Dark grounds: the screening room ---------------------------- */
+    --ks-screen: #0E0C0A;        /* the dark ground; the favicon's tile */
+    --ks-house: #1A1612;         /* dark surfaces: sidebar, code panels */
+    --ks-aisle: #2A231C;         /* raised on dark: inline code, table heads */
+    --ks-seam: #3D342A;          /* lines on dark; never text */
+
+    /* ---- Light grounds: leader paper --------------------------------- */
+    --ks-paper: #F7F2E8;         /* the light ground */
+    --ks-card: #FFFCF6;          /* light surfaces: sidebar, search */
+    --ks-chalk: #EDE4D3;         /* raised on light: inline code, table heads */
+    --ks-rule: #DCD0BC;          /* lines on light; never text */
+
+    /* ---- Text --------------------------------------------------------- */
+    --ks-ink: #1E1A16;           /* text on light; the wordmark on light */
+    --ks-ink-muted: #5F5446;     /* secondary text on light */
+    --ks-silver: #EDE6DA;        /* text on dark; the wordmark on dark */
+    --ks-ash: #A79B8B;           /* secondary text on dark; code comments */
+
+    /* ---- Marquee amber: the signal colour ----------------------------- */
+    --ks-marquee: #F2A93B;       /* the mark; links and accents on dark */
+    --ks-marquee-deep: #8C5000;  /* links and accents on light */
+    --ks-marquee-wash: #F6DDB2;  /* highlight behind ink text on light */
+    --ks-marquee-dusk: #5A3A0F;  /* highlight behind silver text on dark */
+
+    /* ---- Lighting gels: code on house panels -------------------------- */
+    --ks-gel-green: #A6C98A;     /* strings */
+    --ks-gel-rose: #EE9D84;      /* numbers, literals, types */
+    --ks-gel-blue: #93B7DB;      /* names, variables */
+
+    /* ---- Type ---------------------------------------------------------- */
+    --ks-font-display: "Barlow Condensed", "Oswald", "Arial Narrow", sans-serif;
+    --ks-font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ks-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+    --ks-display-tracking: 0.06em;  /* display type is set in capitals, tracked out */
+    --ks-radius: 3px;               /* hard edges: a slate's corner, not a pill */
+}

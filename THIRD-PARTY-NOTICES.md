@@ -8,6 +8,14 @@ Kinesmith ships or links the third-party works below. Each remains under its own
 |-------|-----------------------------|--------------------------------|------------------------|
 | Inter | SIL Open Font License 1.1   | https://github.com/rsms/inter  | `player/fonts/OFL.txt` |
 
+## Fonts shipped in `assets/brand/fonts/`
+
+The book and the landing page use these, and Inter from `player/fonts/`.
+
+| Font             | License                   | Source                        | License text                                |
+|------------------|---------------------------|-------------------------------|---------------------------------------------|
+| Barlow Condensed | SIL Open Font License 1.1 | https://github.com/jpt/barlow | `assets/brand/fonts/OFL-BarlowCondensed.txt` |
+
 ## JavaScript shipped in `player/`
 
 | Package  | License | Source                            | License text                                   |
