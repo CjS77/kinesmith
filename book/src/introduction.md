@@ -34,6 +34,9 @@ ids. When a session is recorded again, with new times and new events in between,
 render. When the telling changes, the chronicle is not touched: a shorter print trims a message in its storyboard, never
 in the chronicle.
 
+The [gallery](https://kinesmith.sharrock.dev/gallery.html) shows prints kinesmith has made, each beside the chronicle
+and storyboard it was made from.
+
 kinesmith holds to five things:
 
 1. **Facts and telling stay separate.** Regenerating a chronicle never breaks its storyboards.

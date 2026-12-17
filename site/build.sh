@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MPL-2.0
 # Assembles the public website in _site/: the landing page with the donation addresses filled in from donations.toml,
-# the brand assets it uses, LICENSE and the third-party notices, and (when it has been built) the manual under
-# _site/manual/, and the SDK's API docs under _site/sdk/.
+# the gallery with its videos and the examples' chronicles and storyboards it links to, the brand assets they use,
+# LICENSE and the third-party notices, and (when they have been built) the manual under _site/manual/ and the SDK's API
+# docs under _site/sdk/.
 #
 #   site/build.sh                                       # landing page
 #   mdbook build book && site/build.sh                  # and the manual
@@ -28,6 +29,14 @@ cp "$root/site/site.css" "$out/"
 # GitHub Pages serves the site at the custom domain named here, the address every video's metadata notice gives.
 cp "$root/site/CNAME" "$out/"
 cp -R "$root/site/frames" "$out/"
+# The gallery's videos come from site/gallery/render.sh. Its cookbook prints link to the manual's copies of their files.
+cp "$root/site/gallery.html" "$out/"
+mkdir -p "$out/gallery"
+cp -R "$root/site/gallery/assets" "$out/gallery/"
+for example in ua-1-report ua-5-meeting; do
+    mkdir -p "$out/examples/$example"
+    cp "$root/examples/$example"/*.chronicle.jsonl "$root/examples/$example"/*.storyboard.toml "$out/examples/$example/"
+done
 for f in tokens.css lockup-dark.svg favicon.svg favicon-32.png favicon-180.png social.png; do
     cp "$root/assets/brand/$f" "$out/assets/"
 done
