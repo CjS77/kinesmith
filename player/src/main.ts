@@ -25,7 +25,7 @@ import { TOUCH_S } from "./touch.js";
 
 /** What the frame stepper and the preview drive the player through. */
 interface Kinesmith {
-    /** Resolves once the three documents are loaded, the fonts have settled and every still's picture and page picture has decoded. */
+    /** Resolves once the three documents are loaded, every font face has loaded and every still's picture and page picture has decoded. */
     ready: Promise<Documents>;
     /** Sets the video time `t`, in seconds, and resolves once the frame for it is drawn. */
     draw(t: number): Promise<void>;
@@ -73,7 +73,6 @@ async function loadDocuments(): Promise<Documents> {
         fetchText("storyboard.json").then((text) => JSON.parse(text) as Storyboard),
         fetchText("running-order.json").then((text) => JSON.parse(text) as RunningOrder),
     ]);
-    await document.fonts.ready;
     return { chronicle, storyboard, runningOrder };
 }
 
@@ -174,6 +173,16 @@ function drawStill(scene: StoryboardScene): HTMLElement {
     return layer;
 }
 
+/**
+ * Loads every font face the look declares. Chrome loads a face only once some text is laid out in it, so without this the first frame
+ * drawn in a fresh page can catch the face still loading and leave its text out.
+ */
+function loadFonts(): Promise<FontFace[]> {
+    const faces: FontFace[] = [];
+    document.fonts.forEach((face) => faces.push(face));
+    return Promise.all(faces.map((face) => face.load()));
+}
+
 /** Loads and decodes every still's picture, so a frame drawn after `ready` never waits on one. */
 async function decodeStills({ storyboard }: Documents): Promise<void> {
     await Promise.all(
@@ -194,7 +203,7 @@ function drawKindName(scene: StoryboardScene): HTMLElement {
 }
 
 const ready = loadDocuments().then(async (documents) => {
-    await Promise.all([decodeStills(documents), ...loadPagePictures(documents.storyboard)]);
+    await Promise.all([loadFonts(), decodeStills(documents), ...loadPagePictures(documents.storyboard)]);
     return documents;
 });
 

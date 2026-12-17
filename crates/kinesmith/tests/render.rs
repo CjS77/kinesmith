@@ -56,7 +56,7 @@ const SPANS: [(&str, &str, &[Span]); 2] = [
     ("ua-5-meeting", "ua-5.storyboard.toml", &[("16", "17"), ("37.9", "38.4")]),
 ];
 
-/// Two renders of the same inputs write the same frames, byte for byte. It renders 105 4K frames twice, which takes over a minute, so
+/// Two renders of the same inputs write the same frames, byte for byte. It renders 105 4K frames twice, which takes about a minute, so
 /// it runs only when asked for:
 ///
 /// ```sh
