@@ -78,17 +78,19 @@ pub struct Voice {
     pub voice: String,
 }
 
-/// One parsed `kinesmith.toml`. Either table may be missing, so another file can supply it.
+/// One parsed `kinesmith.toml`. Any setting may be missing, so another file can supply it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SettingsFile {
+    license: Option<PathBuf>,
     provider: Option<Provider>,
     voices: Option<BTreeMap<String, VoiceTable>>,
 }
 
-/// The project settings, each table taken from the nearest file that has it.
+/// The project settings, each setting taken from the nearest file that has it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
+    license: Option<PathBuf>,
     provider: Provider,
     voices: BTreeMap<String, VoiceTable>,
     files: Vec<PathBuf>,
@@ -132,15 +134,25 @@ pub fn parse_settings_file(text: &str, path: &Path) -> Result<SettingsFile, Sett
 }
 
 impl Settings {
-    /// Takes each table from the first of `files` that has it, nearest first. A missing `[provider]` is venice with its defaults.
+    /// Takes each setting from the first of `files` that has it, nearest first. A missing `[provider]` is venice with its defaults.
+    /// A relative `license` path is relative to the folder of the file that sets it.
     pub fn from_files(files: Vec<(PathBuf, SettingsFile)>) -> Self {
+        let license = files
+            .iter()
+            .find_map(|(path, file)| file.license.as_ref().map(|license| beside(path, license)));
         let provider = files.iter().find_map(|(_, file)| file.provider.clone()).unwrap_or_default();
         let voices = files.iter().find_map(|(_, file)| file.voices.clone()).unwrap_or_default();
         Self {
+            license,
             provider,
             voices,
             files: files.into_iter().map(|(path, _)| path).collect(),
         }
+    }
+
+    /// The license file to render with, if any settings file names one.
+    pub fn license(&self) -> Option<&Path> {
+        self.license.as_deref()
     }
 
     pub fn provider(&self) -> &Provider {
@@ -161,6 +173,13 @@ impl Settings {
                 files: self.files.clone(),
             })
     }
+}
+
+/// `path` taken relative to the folder of the settings file `settings_file`; an absolute `path` stays as it is.
+fn beside(settings_file: &Path, path: &Path) -> PathBuf {
+    settings_file
+        .parent()
+        .map_or_else(|| path.to_path_buf(), |folder| folder.join(path))
 }
 
 /// The settings files that may apply, nearest first: `kinesmith.toml` in `storyboard_folder` and each folder above it, then
@@ -339,6 +358,40 @@ voice = "bm_george"
         temp.write("home/.config/kinesmith.toml", MACHINE);
         let settings = load_settings(&temp.0.join("project"), &temp.0.join("home")).expect("settings load");
         assert_eq!(settings.voice("narrator").expect("narrator is named").voice, "af_home");
+    }
+
+    #[test]
+    fn the_license_is_omitted_by_default() {
+        assert_eq!(settings(FULL).license(), None);
+    }
+
+    #[test]
+    fn an_absolute_license_path_is_kept() {
+        assert_eq!(
+            settings("license = \"/keys/k.license\"").license(),
+            Some(Path::new("/keys/k.license"))
+        );
+    }
+
+    #[test]
+    fn the_license_comes_from_the_nearest_file_beside_it() {
+        let temp = TempFolder::new("license-nearest");
+        temp.write("project/kinesmith.toml", "license = \"project.license\"");
+        temp.write("project/cut/kinesmith.toml", "license = \"keys/cut.license\"");
+        temp.write("home/.config/kinesmith.toml", "license = \"kinesmith.license\"");
+        let settings = load_settings(&temp.0.join("project/cut"), &temp.0.join("home")).expect("settings load");
+        assert_eq!(settings.license(), Some(temp.0.join("project/cut/keys/cut.license").as_path()));
+    }
+
+    #[test]
+    fn the_license_falls_back_on_its_own() {
+        let temp = TempFolder::new("license-fallback");
+        temp.write("project/kinesmith.toml", FULL);
+        temp.write("home/.config/kinesmith.toml", "license = \"kinesmith.license\"");
+        let settings = load_settings(&temp.0.join("project"), &temp.0.join("home")).expect("settings load");
+        assert_eq!(settings.license(), Some(temp.0.join("home/.config/kinesmith.license").as_path()));
+        assert_eq!(settings.voice("narrator").expect("narrator is named").voice, "bm_george");
+        assert_eq!(settings.provider().socket(), Some(Path::new("/run/iron-vault/proxy.sock")));
     }
 
     #[test]
