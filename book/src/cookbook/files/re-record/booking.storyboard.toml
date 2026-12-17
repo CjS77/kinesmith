@@ -1,0 +1,20 @@
+kinesmith = 1
+chronicle = "booking.chronicle.jsonl"
+layout = "16:9"
+
+[pace]
+idle_limit_s = 2.0
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "turn-1"
+to = "turn-2"
+chapter = "Asking for a table"
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "turn-2"
+to = "end"
+chapter = "Booking it"

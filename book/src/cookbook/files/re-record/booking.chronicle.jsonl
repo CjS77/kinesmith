@@ -1,0 +1,10 @@
+{"kinesmith": 1, "title": "Booking a table", "started": "2026-12-16T14:00:00Z", "actors": {"ana": {"name": "Ana"}, "desk": {"name": "Booking desk"}}, "conversations": {"booking": {"title": "Lighthouse Café"}}}
+{"t": 0.0, "kind": "marker", "id": "turn-1", "label": "Asking for a table"}
+{"t": 0.5, "kind": "message", "id": "turn-1.ask", "actor": "ana", "text": "A table for four on Saturday at 12:30?"}
+{"t": 1.0, "kind": "typing", "actor": "desk", "on": true}
+{"t": 4.0, "kind": "typing", "actor": "desk", "on": false}
+{"t": 4.2, "kind": "message", "id": "turn-1.reply", "actor": "desk", "text": "Yes, there's a table by the window."}
+{"t": 8.0, "kind": "marker", "id": "turn-2", "label": "Booking it"}
+{"t": 8.5, "kind": "message", "id": "turn-2.ask", "actor": "ana", "text": "Book it, please."}
+{"t": 10.0, "kind": "message", "id": "turn-2.reply", "actor": "desk", "text": "Booked: Saturday, 12:30, four people."}
+{"t": 11.0, "kind": "marker", "id": "end", "label": "Booked"}
