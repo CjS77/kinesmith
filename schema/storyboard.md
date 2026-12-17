@@ -12,6 +12,7 @@ Every path a storyboard names, like `chronicle`, is relative to the storyboard f
 
 ## 1 The top level
 
+<!-- ANCHOR: top-level -->
 | Field       | Type    | Needed                     | Meaning                                                                                                                                                                                                                                                                                          |
 |-------------|---------|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `kinesmith` | integer | yes                        | The format's version: `1`                                                                                                                                                                                                                                                                        |
@@ -22,9 +23,11 @@ Every path a storyboard names, like `chronicle`, is relative to the storyboard f
 | `[pace]`    | table   | no                         | `idle_limit_s`: waits longer than this are skipped; none are if left out. `show_skips`: true (the default) draws a chip with the real time that passed. `hold_s`: a length of zero or more, 1.5 if left out, that a scene stays on screen after its last event; only chat and mail scenes use it |
 | `[[scene]]` | tables  | yes                        | The scenes, in order. At least one                                                                                                                                                                                                                                                               |
 | `[[music]]` | tables  | no                         | `file`; `from` and `to`, each `"start"`, `"end"` or a chapter's name; `direction`, a note in words that kinesmith doesn't read                                                                                                                                                                   |
+<!-- ANCHOR_END: top-level -->
 
 ## 2 Fields every scene may have
 
+<!-- ANCHOR: scene-fields -->
 | Field            | Type       | Meaning                                                                                                                  |
 |------------------|------------|--------------------------------------------------------------------------------------------------------------------------|
 | `kind`           | string     | Needed. One of the kinds in §3                                                                                           |
@@ -33,7 +36,9 @@ Every path a storyboard names, like `chronicle`, is relative to the storyboard f
 | `transition_in`  | transition | How the scene arrives (§4). A cut if left out                                                                            |
 | `transition_out` | transition | How the scene leaves. A cut if left out                                                                                  |
 | `thumbnail_s`    | number     | Seconds into this scene of the thumbnail and poster frame. On one scene only                                             |
+<!-- ANCHOR_END: scene-fields -->
 
+<!-- ANCHOR: scene-length -->
 **How long a scene lasts.** A `chat`, `mail` or `terminal` scene lasts as long as its events
 do, after pacing. A `chat` scene's length also includes the room made for composing: the wait
 before each of the viewer's messages is lengthened to at least the composing window, a fixed
@@ -41,9 +46,11 @@ before each of the viewer's messages is lengthened to at least the composing win
 `tap`'s touch plays during that hold. A `card`, `still` or `pages` scene lasts its `seconds`.
 Any scene lasts at least its narration's `offset_s` plus its clip's length, showing its last
 frame until then. A print lasts the sum of its scenes' lengths.
+<!-- ANCHOR_END: scene-length -->
 
 ## 3 Scene kinds
 
+<!-- ANCHOR: kinds -->
 | Kind       | Its own fields                                                                                      |
 |------------|-----------------------------------------------------------------------------------------------------|
 | `chat`     | `conversation`; `from`, `to`; `viewer`; `device`; `trim`; `tap`                                     |
@@ -52,7 +59,9 @@ frame until then. A print lasts the sum of its scenes' lengths.
 | `terminal` | `file`, an asciicast                                                                                |
 | `card`     | `text`, which may hold `{duration}`, the chronicle's length, and `{length}`, the video's; `seconds` |
 | `still`    | `file`, a picture; `label` (optional); `seconds`                                                    |
+<!-- ANCHOR_END: kinds -->
 
+<!-- ANCHOR: chat-and-mail -->
 **`chat` and `mail`** draw one conversation's events on a device: `chat` as bubbles, `mail`
 as a thread of mails with sender, subject and attachments.
 
@@ -66,7 +75,9 @@ as a thread of mails with sender, subject and attachments.
   and its edits aren't drawn.
 - **`tap`** is the id of a file or message the viewer touches as the scene ends, to lead
   into the next scene: the PDF's chip, before a `pages` scene opens it.
+<!-- ANCHOR_END: chat-and-mail -->
 
+<!-- ANCHOR: pages -->
 **`pages`** shows a document.
 
 - **`file`** is a PDF, and `pages` the page numbers to show, all of them if left out. Or **`images`** is a list of pictures, such as a
@@ -78,9 +89,11 @@ as a thread of mails with sender, subject and attachments.
   and margin included) to its bottom-right, eased in and out. Callouts move with their pages.
 - **`callouts`** are `{ page, text, at }`. `at` is `[x, y]`, each from 0 to 1 across and down
   the page, where the callout points. Without `at` it sits beside the page.
+<!-- ANCHOR_END: pages -->
 
 ## 4 Transitions
 
+<!-- ANCHOR: transitions -->
 A transition is an inline table with a `kind`.
 
 | Kind    | Fields                                                                                     |
@@ -89,7 +102,9 @@ A transition is an inline table with a `kind`.
 | `fade`  | `duration_s`. To black on the way out, from black on the way in                            |
 | `slide` | `direction`, one of `"left"`, `"right"`, `"up"`, `"down"`; `duration_s`                    |
 | `zoom`  | `factor`, between 0 and 1; `position`; `duration_s`; `overlap_s` (optional, 0 if left out) |
+<!-- ANCHOR_END: transitions -->
 
+<!-- ANCHOR: transition-rules -->
 - **`zoom` in:** the scene starts at `factor` of its size, at `position`, over the scene
   before it. Both play for `overlap_s`. Then it grows to full size over `duration_s`. **`zoom` out** is the same in reverse, over the scene
   after it.
@@ -103,6 +118,7 @@ A transition is an inline table with a `kind`.
 - **A `slide` in pushes:** the scenes move in `direction`. The incoming scene enters from the opposite edge (from the right
   for `"left"`, the left for `"right"`, the bottom for `"up"`, the top for `"down"`), and the first scene's last frame
   leaves by the edge it moves towards, at the same speed, so the two stay edge to edge.
+<!-- ANCHOR_END: transition-rules -->
 
 ```toml
 kinesmith = 1
