@@ -8,3 +8,4 @@ book/book/
 # Written by `mdbook-mermaid install book`.
 book/mermaid.min.js
 book/mermaid-init.js
+__pycache__/
