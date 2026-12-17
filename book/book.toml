@@ -5,7 +5,8 @@ authors = ["CjS77"]
 language = "en"
 src = "src"
 
-# Replaces the {{#glossary}}, {{#donation-addresses}} and {{#donors}} markers, and points links that leave the book at the repository.
+# Replaces the {{#glossary}} marker with design/glossary.md, and the {{#donation-addresses}} and {{#donors}} markers
+# from donations.toml, and points links that leave the book at the repository.
 [preprocessor.repo-links]
 command = "python3 preprocessors/repo_links.py"
 
