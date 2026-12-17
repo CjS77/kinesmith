@@ -51,6 +51,8 @@ Tests run with `cargo test`. The formatting check uses nightly rustfmt: `cargo +
 - [Context map](design/context-map.md)
 - [Chronicle schema](schema/chronicle.md)
 - [Storyboard schema](schema/storyboard.md)
+- [Watermark JSON](schema/watermark.md)
+- [Donations file](schema/donations.md)
 - [Examples](examples/README.md)
 
 ## Hello world
@@ -99,8 +101,23 @@ kinesmith render hello.storyboard.toml    # write the print
 For full chronicles and storyboards, see [`examples/ua-1-report`](examples/ua-1-report) and
 [`examples/ua-5-meeting`](examples/ua-5-meeting).
 
+## Support kinesmith
+
+Every print from a default build carries a small "Created by Kinesmith vNN.nn" watermark. It gives the project
+visibility. To build kinesmith without it:
+
+```sh
+cargo install --path crates/kinesmith --no-default-features
+```
+
+or set `default-features = false` where kinesmith is a dependency. `--watermark` on `preview` and `render` still draws it.
+
+If you remove the watermark, please donate $10 to $100 ($100 recommended) in USDT, USDC, BTC or XMR. About 95% of the
+developer's code is free and open source; be kind and donate. The addresses are in [donations.toml](donations.toml).
+
+Not technical? Email kinesmith@sharrock.dev for a watermark-free build in exchange for a donation.
+
 ## License
 
-Kinesmith is licensed under terms based on the Elastic License 2.0; see [LICENSE](LICENSE). Third-party
-fonts, JavaScript and Rust crates are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-More at https://kinesmith.sharrock.dev.
+Kinesmith is licensed under the Mozilla Public License 2.0; see [LICENSE](LICENSE). Third-party fonts, JavaScript and
+Rust crates are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). More at https://kinesmith.sharrock.dev.

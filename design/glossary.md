@@ -240,7 +240,7 @@ Turns narration into sound and captions.
 | clip key / `ClipKey` *(proposed)* | The hex SHA-256 of the provider kind, model, voice and narration text, each prefixed by its length so no two inputs run together. How the provider is reached (URL, socket, key) isn't part of the key, because it doesn't change the clip. | EP-12 |
 | clip store / `ClipStore` *(proposed)* | The `clips/` folder beside a storyboard. It holds the storyboard's clips as `<clip key>.wav` and is committed with the storyboard. | EP-12 |
 | cue / `Cue` *(proposed)* | One timed piece of a caption: at most two lines of at most 42 characters each. A caption's cues run back to back, each getting a share of its clip's length in proportion to its characters. | spec §6; EP-12 |
-| project settings / `Settings` | The `[provider]` and `[voices]` tables, and the optional `license` path, read from `kinesmith.toml` files. Each comes from the nearest file that has it: first the files walking up from the storyboard's folder, then `~/.config/kinesmith.toml`. A voice in `[voices]` names a model and the provider's own voice: what `voice = "narrator"` stands for. | `schema/settings.md`; storyboard §1; EP-12 |
+| project settings / `Settings` | The `[provider]` and `[voices]` tables, read from `kinesmith.toml` files. Each comes from the nearest file that has it: first the files walking up from the storyboard's folder, then `~/.config/kinesmith.toml`. A voice in `[voices]` names a model and the provider's own voice: what `voice = "narrator"` stands for. | `schema/settings.md`; storyboard §1; EP-12 |
 | speech provider / `Provider` | The configured outside service that speaks narration into clips. kinesmith doesn't make speech itself. The `[provider]` table gives its kind (only `venice` so far), the URL it is reached at, and optionally a Unix socket to reach it through and the environment variable holding its key. | spec §5; mission; `schema/settings.md` |
 
 ## Assembly
@@ -261,20 +261,19 @@ Joins frames and clips with ffmpeg into the finished files.
 | vertical | Output: 1080x1920 from a 9:16 storyboard, re-rendered rather than cropped, with captions burned in. | spec §6 |
 | web | Output: 1080p, WebM (AV1, Opus) first and MP4 (H.264, AAC) as the fallback, with a poster. | spec §6 |
 
-## Licensing
+## Watermark
 
-The watermark, the license that switches it off, and the check that reads it back.
+The watermark, the build feature that makes it the default, and the donations asked of those who remove it.
 
 | Term | Meaning | Defined in |
 |------|---------|------------|
-| community edition | kinesmith without a license: every print carries the watermark, and the metadata carries the community notice. Not: free edition. | spec §9.1, §9.3 |
-| community notice | What a render without a license writes into a file's metadata: "Created by Kinesmith", the license terms and the website, `https://kinesmith.sharrock.dev`. | spec §9, §9.2 |
-| edition / `Edition` *(proposed)* | Which edition a print is rendered as, resolved by `kinesmith preview` and `kinesmith render` before serving or encoding: community, or commercial with a valid license. It decides whether the print carries the watermark and which metadata tags assembly writes. | context map §1; `schema/license.md` |
-| license / `License` | A small file: the licensee's name, contact, a license id and its end date, signed by the developer under a named signature `scheme` (`ed25519` so far). A render with a valid one leaves the watermark off and writes the license, its signature and the render's date into the metadata. Checked offline. Not: license key, license file. | spec §9.2; `schema/license.md` §1 |
-| licensing JSON *(proposed)* | The small versioned JSON document licensing serves the player at `/licensing.json`: the watermark text when the print carries the watermark, nothing more when it doesn't. | `schema/license.md` §2 |
-| license terms | The legal text kinesmith ships under, based on the Elastic License 2.0. It forbids getting round the license, removing the licensor's notices, and offering kinesmith as a hosted service. | spec §9.1 |
-| verify: `kinesmith verify <file>` | The command that reads a file's license back and checks for the watermark, giving one of four answers. Only this meaning of "verify". | spec §9.3 |
-| watermark | "Created by Kinesmith vNN.nn", drawn by the player in a known place and size for each layout, on every print rendered without a license, and on any print with `--watermark`. `NN.nn` is the `major.minor` of the package version. | spec §9, §9.3 |
+| donation | Money given, in USDT, USDC, BTC or XMR, by someone who removes the watermark: $10 to $100, $100 recommended. Asked for, never required. | spec §9.3 |
+| donor hall of fame | The public list of donors, by name, drawn from `donations.toml`'s `[donors]`. It shows neither emails nor values. | spec §9.3; `schema/donations.md` |
+| metadata notice | "Created by Kinesmith. https://kinesmith.sharrock.dev", written by every build into each output's `comment` tag. | spec §9 |
+| watermark | "Created by Kinesmith vNN.nn", drawn by the player in a known place and size for each layout, on every print from a default build, and on any print with `--watermark`. `NN.nn` is the `major.minor` of the package version. | spec §9, §9.2 |
+| watermark feature: `watermark` | The Cargo feature of `crates/kinesmith`, on by default, that makes the watermark the default. That is its only effect: the code that draws the watermark is always built. | spec §9.2 |
+| watermark-free build | kinesmith built without the watermark feature (`--no-default-features`, or `default-features = false`). Its prints carry the watermark only with `--watermark`. | spec §9.2 |
+| watermark JSON *(proposed)* | The small versioned JSON document the application layer serves the player at `/watermark.json`: the watermark text when the print is watermarked, nothing more when it isn't. | `schema/watermark.md` |
 
 ## SDK
 
@@ -304,11 +303,11 @@ changed by this file.
 | 5 | **`t`** is chronicle time in the chronicle, and video time in the player and frame stepper. | Name the two **chronicle time** and **video time**, in code too (`ChronicleTime`, `VideoTime`). The running order maps one to the other. Plain `t` is fine inside a context, never across one. |
 | 6 | **"clip"** is the sound of a narration in the spec's pipeline, and a video in the mission ("a vertical clip"). | "Clip" means sound only. The mission's vertical clip is a print. |
 | 7 | **"line"** means a line of a file (fault reports, "an earlier line"), and a narration ("only changed lines are spoken again", "narration lines"). | "Line" for a line of a file only. Say **event** for a chronicle's line after the header, and **narration** for what is spoken. |
-| 8 | **"verification"**: the storyboard schema (§4) says a `zoom` warning prints "during verification", but checking inputs is `kinesmith check`, and `kinesmith verify` reads a video's license. | Say **check** for validating inputs. "Verify" is only `kinesmith verify`. |
+| 8 | **"verification"**: the storyboard schema (§4) says a `zoom` warning prints "during verification", but checking inputs is `kinesmith check`. | Say **check** for validating inputs. |
 | 9 | **"card"** is a scene kind, and also how the spec (§8) describes a drawn poll ("a poll is a card in the conversation"). | `card` is the scene kind only. Call the drawn poll a **poll panel** *(proposed)*. |
 | 10 | **"time-skip"** (spec §2) and "skipped" (storyboard §1) name one thing. | **skip**. Not: time-skip. |
 | 11 | **"touch"**, "hotspot ripple" and "ripple" (spec §8) name one thing. | **touch** for what the viewer does and what is drawn; `tap` is the storyboard field naming one touch. |
-| 12 | **"license"** and "license key": the spec uses both for the signed file (§9.2), and "key" also for the developer's signing key. | **license** for the signed file. "Key" only for the signing keys. |
+| 12 | **"license"** and "license key" once named a signed file that switched the watermark off. | Resolved: there are no license files or keys. "License" means only the MPL-2.0 that kinesmith ships under. |
 | 13 | **`direction`** is a slide's way of moving and also a music cue's note in words; spec §4 calls the latter a "director's note". | Two fields, one word each: refer to them as `direction` (slide) and `direction` (music). Consider renaming the music field to `note` when the storyboard schema is next changed. |
 | 14 | **`label`** is a marker's title (chronicle) and a still's caption text (storyboard). | Two concepts. Refer to them as marker label and still label; never "caption" for the still's, which belongs to narration. |
 | 15 | **"chapter"**: spec §2 says markers become chapters, and a marker's `label` is "a chapter's default title", but chapters start only at scenes with `chapter = "..."`, whose name is needed. The default title is never used. | A chapter is a storyboard concept, started by a scene. A marker's `label` is its own title. Whether a scene's chapter may take its `from` marker's label by default is for the storyboard schema to decide. |

@@ -180,7 +180,7 @@ music cues ───────────────────────
 
 - **`kinesmith` is a Rust CLI:** `kinesmith check` validates a chronicle and its
   storyboards; `kinesmith preview` serves the player with a time slider; `kinesmith render`
-  writes the outputs; `kinesmith verify` reads a video's license (§9).
+  writes the outputs.
 - **The player** is HTML, CSS and TypeScript with no framework, and the same page in
   preview and in render. Two stylesheets, 16:9 and 9:16. Fonts are loaded from files kept
   beside it, so a render doesn't depend on what the machine has installed.
@@ -261,92 +261,55 @@ The device belongs to one actor, the scene's **`viewer`**. Their messages sit on
   `poll_answer`. A `tap`'s touch, on the chip or message the scene names, ends as the scene
   ends. The ripple is the same on every device.
 
-## 9. License
+## 9. License, watermark and donations
+
+Kinesmith is licensed under the Mozilla Public License 2.0 (MPL-2.0); see `LICENSE`. There are no license keys and no
+license files.
 
 **What is wanted:**
 
-- A "Created by Kinesmith vNN.nn" watermark is overlaid on every video. Creating videos
-  without the watermark requires a commercial license.
-- "Created by Kinesmith", the license terms and the website go in every video file's
-  metadata.
-- A commercial render's metadata carries the license, signed by the developer.
-- `kinesmith verify <file>` reads it back.
+- A "Created by Kinesmith vNN.nn" watermark on every print from a default build. `NN.nn` is the `major.minor` of the
+  package version.
+- "Created by Kinesmith. https://kinesmith.sharrock.dev", the **metadata notice**, in each output's `comment` tag,
+  written by every build.
+- Building without the watermark is one flag, with a request to donate that binds no one.
 
-### 9.1 The license terms
+### 9.1 What kinesmith builds on
 
-The Kinesmith license is based on **the Elastic License 2.0 (ELv2), for one edition of the code.** The watermark is
-the thing a license key switches off.
-
-- Kinesmith is not open source. The free edition is called the **community edition**.
-- The license forbids three things: 
-  1. disabling or getting round the license key, or removing what the key protects; 
-  2. removing the licensor's notices;
-  3. and offering the software to others as a hosted service. 
-  Everything else is allowed, commercial use with the watermark included.
-- Commercially licensed versions will produce videos without the watermark, and have a signature for the license in the video metadata.
-
-**What kinesmith builds on:**
-
-- **asciinema-player** is Apache-2.0, and can be shipped inside the player under any of
-  these.
+- **asciinema-player** is Apache-2.0, and can be shipped inside the player.
 - **agg is GPL-3.0.** kinesmith may run it as a separate program, but may not take its code
   in. v1 needs only asciinema-player.
 - **ffmpeg** is run as the copy installed on the machine, not shipped with kinesmith: builds that encode H.264 with x264 are GPL.
 
-### 9.2 The license key
+### 9.2 The watermark
 
-- **A license is a small file:** the licensee's name, contact, a license id and the date it runs to,
-  signed by the developer. kinesmith carries the public key.
-- **`kinesmith render` with a valid license** leaves the watermark off, and writes the license, its signature and the render's date into 
-  the file's metadata. Without one, it draws the watermark and writes the community notice.
-- **The check is offline.** kinesmith does not call home.
-- **A video rendered within the license's dates stays licensed** after the license runs out.
+The player draws the watermark in a known place and size for each layout. The code that draws it is always built. The
+`watermark` Cargo feature, on by default, only makes the watermark the default. `--watermark` on `kinesmith preview` and
+`kinesmith render` draws it in any build.
 
-### 9.3 `kinesmith verify <file>`
+| Build                                    | Without `--watermark` | With `--watermark` |
+|------------------------------------------|-----------------------|--------------------|
+| Default (`watermark` feature on)         | watermarked           | watermarked        |
+| Watermark-free (`watermark` feature off) | not watermarked       | watermarked        |
 
-| It finds                                  | It says                                   |
-|-------------------------------------------|-------------------------------------------|
-| A license whose signature is the developer's | `Ok, licensed to XYZ until dd mmm YYYY` |
-| A license whose signature isn't            | `Invalid license signature`               |
-| No license, and the watermark              | `Community edition`                       |
-| No license, and no watermark               | `No license and no watermark found`       |
+A watermark-free build is one flag:
 
-**A missing signature can't mean "community edition" by itself.** Metadata is lost whenever
-a file is re-encoded, and video sites re-encode what is uploaded to them. A file with neither
-license nor watermark may be a licensed video that lost its metadata, a community video that
-was cropped, or not kinesmith's at all.
+```sh
+cargo install --path crates/kinesmith --no-default-features
+```
 
-**Can it check that the watermark is there? Yes, on a file as kinesmith wrote it.** kinesmith
-drew the watermark, so it knows the words, the place and the size for each layout. `verify`
-decodes a few frames and compares that corner with the watermark drawn afresh.
+or `default-features = false` where kinesmith is a dependency.
 
-- It compares only the words "Created by Kinesmith", since the version may be unknown once
-  the metadata is gone.
-- Cropping, scaling and heavy compression weaken the match. The answer is a hint, not proof.
+The application layer decides whether a print is watermarked and serves the player the watermark JSON
+(`schema/watermark.md`). The metadata notice does not depend on the build or the flag.
 
-**What the scheme doesn't do:**
+### 9.3 Donations
 
-- **The signature proves the license is real, not whose video it is.** A license can be
-  copied from one file's metadata into another's. Tying it to the video would need each
-  licensee to sign their renders with a key of their own, named in the license. On the roadmap.
-- **A changed build can leave the watermark off.** The license forbids it; nothing in the
-  code can prevent it.
-- **The render's date is the licensee's own clock.**
+If you remove the watermark, please donate $10 to $100 ($100 recommended) in USDT, USDC, BTC or XMR. About 95% of the
+developer's code is free and open source, and the watermark gives the project visibility, so be kind and donate. The
+request binds no one.
 
-So the watermark is an advertisement and an honest nudge, and `verify` is for confirming a
-customer's file. Neither catches someone set on cheating.
+Non-technical users can email kinesmith@sharrock.dev for a watermark-free build in exchange for a donation.
 
-### 9.4 When a violation is found
-
-A violation is a video known to be kinesmith's, with no watermark, from someone with no
-license.
-
-1. **Make sure.** Run `verify` on the original file if it can be had. Look the maker up
-   among the licensees: a lapsed customer, or an agency rendering for a licensed client, is
-   not a violation. Keep the address, the date and a copy.
-2. **Write privately, assuming a mistake,** and offer a license that covers the videos
-   already made. Most cases should end here, with a customer.
-3. **If that fails, and the case is worth it,** send formal notice and take it to a lawyer.
-   ELv2 ends a license on a breach, and gives 30 days from the notice to put it right (to
-   check against its text).
-
+`donations.toml`, at the repository root, is the one source of the addresses (`[addresses]`) and of the donors
+(`[donors]`), whom the donor hall of fame lists. Donor emails are never published. Its shape is in `schema/donations.md`.

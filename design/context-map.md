@@ -84,20 +84,11 @@ the contexts fit together, not how any one of them works inside.
 
 ### The `kinesmith` CLI: the application layer
 
-- **Job:** wires the contexts together behind `kinesmith check`, `kinesmith preview`, `kinesmith render` and `kinesmith verify <file>`,
-  and holds no domain logic. `preview` and `render` resolve the edition before serving or encoding.
-- **Owns:** no glossary terms. Each command is listed in the glossary with the context whose work it starts.
+- **Job:** wires the contexts together behind `kinesmith check`, `kinesmith preview` and `kinesmith render`, and holds no domain
+  logic. `preview` and `render` decide whether the print is watermarked, from `--watermark` and the `watermark` feature's default,
+  and hand the player the watermark JSON.
+- **Owns:** the glossary's Watermark section. Each command is listed in the glossary with the context whose work it starts.
 - **Lives in:** `crates/kinesmith`, package `kinesmith`, which builds the `kinesmith` binary.
-
-### Licensing
-
-- **Job:** decides whether a print carries the watermark, which a valid license switches off, supplies the edition's metadata tags,
-  and reads a video's license or watermark back with `kinesmith verify`. With `--watermark`, the watermark is printed whatever the
-  license state; without a valid license it is printed with or without the flag.
-- **Owns:** the glossary's Licensing section: community edition, community notice, edition, license, licensing JSON, license terms,
-  verify and watermark.
-- **Lives in:** `crates/licensing`, package `kinesmith-licensing`.
-- **Third-party code kinesmith ships,** for EP-14's notices: marked (MIT), shipped beside the player.
 
 ### SDK
 
@@ -121,7 +112,6 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | Frame stepper     | `crates/frame-stepper` | `kinesmith-frame-stepper` | Rust library                 |
 | Speech            | `crates/speech`        | `kinesmith-speech`        | Rust library                 |
 | Assembly          | `crates/assembly`      | `kinesmith-assembly`      | Rust library                 |
-| Licensing         | `crates/licensing`     | `kinesmith-licensing`     | Rust library                 |
 | SDK               | `crates/sdk`           | `kinesmith-sdk`           | Rust library                 |
 | Application layer | `crates/kinesmith`     | `kinesmith`               | Rust binary, `kinesmith`     |
 | Player            | `player/`              | `kinesmith-player` (npm)  | TypeScript, already in place |
@@ -131,13 +121,12 @@ The workspace ticket creates these, and nothing else. Each Rust context is a lib
 | Crate                     | May depend on                                                            |
 |---------------------------|--------------------------------------------------------------------------|
 | `kinesmith-chronicle`     | none                                                                     |
-| `kinesmith-licensing`     | none                                                                     |
 | `kinesmith-storyboard`    | `kinesmith-chronicle`                                                    |
 | `kinesmith-running-order` | `kinesmith-chronicle`, `kinesmith-storyboard`                            |
 | `kinesmith-page-pictures` | `kinesmith-storyboard`                                                   |
 | `kinesmith-speech`        | `kinesmith-storyboard`, `kinesmith-running-order`                        |
 | `kinesmith-frame-stepper` | `kinesmith-running-order`                                                |
-| `kinesmith-assembly`      | `kinesmith-running-order`, `kinesmith-speech`, `kinesmith-frame-stepper`, `kinesmith-licensing` |
+| `kinesmith-assembly`      | `kinesmith-running-order`, `kinesmith-speech`, `kinesmith-frame-stepper` |
 | `kinesmith-sdk`           | `kinesmith-chronicle`                                                    |
 | `kinesmith`               | every crate above but `kinesmith-sdk`                                    |
 
@@ -174,9 +163,6 @@ Upstream on the left, downstream on the right.
 | Speech provider               | Speech        | ACL     | Speech for a text in a voice                                  |
 | ffmpeg                        | Assembly      | ACL     | Command lines out, encoded files and failures back            |
 | pdftoppm                      | Page pictures | ACL     | Command lines out, PNG files and failures back                |
-| Licensing                     | Player        | PL      | The licensing JSON (`/licensing.json`), carrying the watermark text when unlicensed |
-| Licensing                     | Assembly      | CF      | The edition's video metadata tags: the community notice, or the commercial notice with the signed license and render date |
-| ffmpeg / ffprobe              | Licensing     | ACL     | Reading a video file's format tags, and sampling corner frames for `kinesmith verify` |
 
 **Why each one is so:**
 
@@ -221,14 +207,10 @@ Upstream on the left, downstream on the right.
   - **ffmpeg**, in assembly: kinesmith builds the command lines and reads ffmpeg's failures back as its own;
   - **pdftoppm** (poppler, GPL), in page pictures: kinesmith runs the installed program, as it runs ffmpeg, and never links it.
     The rest of kinesmith asks for a PDF's pages and gets page pictures.
-- **Licensing to player: published language.** The player draws the watermark, so the licensing JSON (`schema/license.md` §2)
-  crosses the language boundary like the other JSON the player reads: documented and versioned.
-- **Licensing to assembly: conformist.** Assembly writes the edition's metadata tags into each output as licensing gives them.
-- **ffmpeg / ffprobe to licensing: anti-corruption layer.** `kinesmith verify` reads a video's format tags and samples its corner
-  frames for the watermark through the installed programs; the rest of licensing speaks in licenses and watermarks.
 - **The CLI.** The CLI isn't related to the contexts in Evans's sense; it calls each context, and passes each one's results to the next.
-  `kinesmith preview` runs page pictures before it serves the player, and `kinesmith render` will too. Both resolve the edition
-  first, from the license found (`schema/settings.md`, `--license`) and `--watermark`. `kinesmith render` runs in
+  `kinesmith preview` runs page pictures before it serves the player, and `kinesmith render` will too. Both decide first whether
+  the print is watermarked, and serve the player the watermark JSON (`schema/watermark.md`), documented and versioned like the
+  other JSON the player reads. Assembly writes the fixed metadata notice into every output. `kinesmith render` runs in
   this order: speech makes the clips, the running order takes their lengths, the frame stepper captures
   the frames and speech makes the captions, then assembly joins them.
 
@@ -265,7 +247,7 @@ flowchart LR
     rec(["Recorders (outside)"])
     cdp(["Chrome DevTools Protocol (outside)"])
     prov(["Speech provider (outside)"])
-    ffm(["ffmpeg / ffprobe (outside)"])
+    ffm(["ffmpeg (outside)"])
     ppm(["pdftoppm (outside)"])
 
     chr[Chronicle]
@@ -276,7 +258,6 @@ flowchart LR
     ply[Player]
     fs[Frame stepper]
     asm[Assembly]
-    lic[Licensing]
     sdk[SDK]
 
     rec -->|PL: chronicle format| chr
@@ -299,9 +280,6 @@ flowchart LR
     prov -->|ACL| spe
     ffm -->|ACL| asm
     ppm -->|ACL| pp
-    lic -->|PL: licensing JSON| ply
-    lic -->|CF: metadata tags| asm
-    ffm -->|ACL: tags, corner frames| lic
     chr -->|CF: checks| sdk
 ```
 
