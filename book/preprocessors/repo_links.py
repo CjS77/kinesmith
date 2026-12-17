@@ -7,6 +7,7 @@
    read on GitHub but not on the published site. It is rewritten to the file on `main` in the repository. A link to a
    file that does not exist fails the build, since the link checker does not fetch web links.
 3. A link to `design/glossary.md` points at the book's glossary page, which the marker above builds from it.
+4. The `{{#donation-addresses}}` and `{{#donors}}` markers are filled from `donations.toml` by donations.py.
 
 The protocol is mdBook's: `repo_links.py supports <renderer>` exits 0, then `[context, book]` arrives as JSON on stdin
 and the book goes back as JSON on stdout.
@@ -16,6 +17,8 @@ import json
 import os
 import re
 import sys
+
+import donations
 
 REPOSITORY_BLOB = "https://github.com/CjS77/kinesmith/blob/main"
 GLOSSARY_MARKER = "{{#glossary}}"
@@ -85,7 +88,7 @@ def process_chapter(chapter, paths):
         with open(glossary_file, encoding="utf-8") as f:
             glossary = paths.rewrite_links(f.read(), os.path.dirname(glossary_file), page_dir)
         content = content.replace(GLOSSARY_MARKER, glossary)
-    chapter["content"] = content
+    chapter["content"] = donations.render(content)
 
 
 def walk(items, paths):
@@ -103,7 +106,7 @@ def main():
     src = context.get("config", {}).get("book", {}).get("src", "src")
     try:
         walk(book["items"], Paths(context["root"], src))
-    except LinkError as e:
+    except (LinkError, donations.DonationsError) as e:
         print(f"repo-links: {e}", file=sys.stderr)
         sys.exit(1)
     json.dump(book, sys.stdout)

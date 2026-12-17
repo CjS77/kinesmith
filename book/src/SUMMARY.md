@@ -40,3 +40,4 @@
 ---
 
 [Glossary](glossary.md)
+[Donor hall of fame](donors.md)
