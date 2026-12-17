@@ -60,10 +60,12 @@
 //!   system's ids, so a storyboard keeps working over a new recording (chronicle §1.4). Don't start an id with `fault-`: that prefix is the
 //!   streamer's, for placeholders (chronicle §1.5).
 
+mod assets;
 mod event;
 mod header;
 mod streamer;
 
+pub use assets::Assets;
 pub use event::{Edit, Event, File, Marker, Message, Poll, PollAnswer, Redaction, Terminal, ToolCall, Typing};
 pub use header::{Actor, Header};
 pub use streamer::{ChronicleStreamer, FaultPolicy, StreamError};
