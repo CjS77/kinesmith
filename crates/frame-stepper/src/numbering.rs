@@ -13,11 +13,13 @@ pub(crate) fn frame_time(n: u64) -> VideoTime {
     VideoTime::try_from(n as f64 / FRAMES_PER_SECOND).expect("a frame number is zero or more")
 }
 
-/// The numbers of the frames whose video time falls in `span`, `[from, to)`, or in the whole print when there is no span.
+/// The numbers of the frames whose video time falls in `span`, `[from, to)`, or in the whole print when there is no span. The range
+/// never runs backwards: a span that ends before it starts, or lies past the print's end, holds no frames.
 pub(crate) fn frames_in(length: Length, span: Option<Range<VideoTime>>) -> Range<u64> {
     let count = frames_before(length.seconds());
     span.map_or(0..count, |span| {
-        frames_before(span.start.seconds()).min(count)..frames_before(span.end.seconds()).min(count)
+        let start = frames_before(span.start.seconds()).min(count);
+        start..frames_before(span.end.seconds()).clamp(start, count)
     })
 }
 
@@ -52,6 +54,21 @@ mod tests {
     #[test]
     fn the_span_from_1_to_2_seconds_holds_frames_30_to_59() {
         assert_eq!(frames_in(length(8.0), Some(time(1.0)..time(2.0))), 30..60);
+    }
+
+    #[test]
+    fn float_drift_in_the_length_adds_no_frame() {
+        assert_eq!(frames_in(length(0.4 + 0.8), None), 0..36);
+    }
+
+    #[test]
+    fn a_span_that_ends_before_it_starts_holds_no_frames() {
+        assert!(frames_in(length(8.0), Some(time(2.0)..time(1.0))).is_empty());
+    }
+
+    #[test]
+    fn a_span_past_the_print_s_end_holds_no_frames() {
+        assert!(frames_in(length(8.0), Some(time(9.0)..time(10.0))).is_empty());
     }
 
     #[test]
