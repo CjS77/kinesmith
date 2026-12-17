@@ -1,0 +1,29 @@
+[book]
+title = "Kinesmith"
+description = "The kinesmith manual: installation, cookbook recipes and reference for turning a chronicle into a video."
+authors = ["CjS77"]
+language = "en"
+src = "src"
+
+# Replaces the {{#glossary}} marker with design/glossary.md and points links that leave the book at the repository.
+[preprocessor.repo-links]
+command = "python3 preprocessors/repo_links.py"
+
+# Draws ```mermaid blocks in the browser. `mdbook-mermaid install book` writes the two scripts named in
+# additional-js; they are not committed, so they always match the pinned preprocessor version.
+[preprocessor.mermaid]
+command = "mdbook-mermaid"
+
+[output.html]
+git-repository-url = "https://github.com/CjS77/kinesmith"
+edit-url-template = "https://github.com/CjS77/kinesmith/edit/main/book/{path}"
+additional-js = ["mermaid.min.js", "mermaid-init.js"]
+
+[output.html.search]
+enable = true
+
+# Checks every link between pages of the book. Web links are not fetched, so the check needs no network.
+[output.linkcheck2]
+follow-web-links = false
+traverse-parent-directories = false
+warning-policy = "error"
