@@ -1,0 +1,18 @@
+kinesmith = 1
+chronicle = "walk.chronicle.jsonl"
+layout = "16:9"
+
+[pace]
+idle_limit_s = 2.0
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "plan"
+to = "plan.thanks"
+tap = "plan.route"
+
+[[scene]]
+kind = "pages"
+file = "assets/route.pdf"
+seconds = 3
