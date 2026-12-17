@@ -5,12 +5,20 @@
    ========================================================================== */
 
 /* Typefaces, self-hosted, all under the SIL Open Font License 1.1:
-     Barlow Condensed SemiBold   display: the wordmark, headings, labels (fonts/OFL-BarlowCondensed.txt)
+     Barlow Condensed SemiBold   display: the wordmark, the book's headings, labels (fonts/OFL-BarlowCondensed.txt)
+     Architects Daughter         headings: the landing page's h1 to h4, in mixed case (fonts/OFL-ArchitectsDaughter.txt)
      Inter                       body: running text and UI (the player's copy, fonts/OFL-Inter.txt) */
 @font-face {
     font-family: "Barlow Condensed";
     src: url("fonts/BarlowCondensed-SemiBold.woff2") format("woff2");
     font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Architects Daughter";
+    src: url("fonts/ArchitectsDaughter-Regular.woff2") format("woff2");
+    font-weight: 400;
     font-style: normal;
     font-display: swap;
 }
@@ -61,6 +69,7 @@
 
     /* ---- Type ---------------------------------------------------------- */
     --ks-font-display: "Barlow Condensed", "Oswald", "Arial Narrow", sans-serif;
+    --ks-font-heading: "Architects Daughter", "Inter", sans-serif;  /* the landing page's heading face */
     --ks-font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --ks-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
     --ks-display-tracking: 0.06em;  /* display type is set in capitals, tracked out */

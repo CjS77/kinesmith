@@ -115,12 +115,16 @@ All are free-licensed and served from this repository; nothing is fetched from a
 
 | Use | Typeface | Files | Licence |
 |-----|----------|-------|---------|
-| Display: the wordmark, headings, labels, in capitals | Barlow Condensed SemiBold 600, v1.408 | `fonts/BarlowCondensed-SemiBold.woff2` | SIL Open Font License 1.1, `fonts/OFL-BarlowCondensed.txt` |
+| Display: the wordmark, the book's headings, labels and buttons, in capitals | Barlow Condensed SemiBold 600, v1.408 | `fonts/BarlowCondensed-SemiBold.woff2` | SIL Open Font License 1.1, `fonts/OFL-BarlowCondensed.txt` |
+| Headings: the landing page's h1 to h4, in mixed case | Architects Daughter 400 | `fonts/ArchitectsDaughter-Regular.woff2` | SIL Open Font License 1.1, `fonts/OFL-ArchitectsDaughter.txt` |
 | Body: running text and UI | Inter 4.1, variable, roman and italic | `fonts/InterVariable*.woff2`, links to `player/fonts/` | SIL Open Font License 1.1, `fonts/OFL-Inter.txt`, a link to `player/fonts/OFL.txt` |
 | Code | The reader's system monospace (`ui-monospace`, SF Mono, Cascadia Mono, Menlo, Consolas) | none | not shipped |
 
 Barlow Condensed is from [google/fonts](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) at commit
 `89f5431f`, `BarlowCondensed-SemiBold.ttf` (SHA-256 `7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9`),
+converted to WOFF2 with fontTools without other changes. Architects Daughter is from
+[google/fonts](https://github.com/google/fonts/tree/main/ofl/architectsdaughter) at commit `2a0c94b3`,
+`ArchitectsDaughter-Regular.ttf` (SHA-256 `6159718a08898e34bc1cb7354086141a5f9a70b73e54dbec27ead0d59a697359`),
 converted to WOFF2 with fontTools without other changes. Inter is the player's copy (see `player/fonts/README.md`), so
 there is one Inter in the repository.
 
@@ -135,7 +139,8 @@ there is one Inter in the repository.
 
 - Keep the mark's clear space, and use the tile on light grounds.
 - Use marquee for one thing per view that matters: the mark, links, the reel numbers. Let the rest be ink and paper.
-- Set display type in capitals and track it out (`--ks-display-tracking`). Set running text in Inter, in sentence case.
+- Set display type in capitals and track it out (`--ks-display-tracking`). The exception is the landing page's
+  headings (h1 to h4), set in Architects Daughter (`--ks-font-heading`) in mixed case, untracked, so they read at a glance. Set running text in Inter, in sentence case.
 - Keep corners hard: `--ks-radius` (3 px) at most.
 
 ## Don't
