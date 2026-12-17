@@ -15,7 +15,6 @@ const DEFAULT_CONVERSATION: &str = "main";
 #[derive(Debug, Clone, PartialEq)]
 pub struct Header {
     title: String,
-    #[allow(dead_code, reason = "the streamer resolves it to the start time it writes")]
     started: Option<SystemTime>,
     time_zone: Option<String>,
     duration_s: Option<f64>,
@@ -75,8 +74,12 @@ impl Header {
         self
     }
 
+    /// The start time asked for, or `None` for "when the streamer starts".
+    pub(crate) fn started(&self) -> Option<SystemTime> {
+        self.started
+    }
+
     /// The chronicle's line 1, written with `started`, the start time the streamer resolved.
-    #[allow(dead_code, reason = "the streamer writes it")]
     pub(crate) fn line(&self, started: Timestamp) -> String {
         let main = [(DEFAULT_CONVERSATION.to_string(), Conversation { title: self.title.clone() })];
         let conversations = if self.conversations.is_empty() {

@@ -3,7 +3,6 @@
 //! A draft is not checked as it is built, and no id is made up for it: an event without an id is written without one, since
 //! numbered ids would change from one recording to the next (chronicle §1.4).
 
-use kinesmith_chronicle::ChronicleTime;
 use serde::Serialize;
 
 /// A draft of any event, so one function can take `impl Into<Event>`.
@@ -138,12 +137,10 @@ pub struct Terminal {
 
 impl Event {
     /// The event's line: `t`, `kind`, then the kind's fields in the order of chronicle §1.3, unset ones left out.
-    #[allow(dead_code, reason = "the streamer writes it")]
-    pub(crate) fn line(&self, t: ChronicleTime) -> String {
-        let line = EventLine {
-            t: t.seconds(),
-            event: self,
-        };
+    ///
+    /// `t` is a plain number, not a `ChronicleTime`, so that a faulty `t` is written as submitted, for the checker to report.
+    pub(crate) fn line(&self, t: f64) -> String {
+        let line = EventLine { t, event: self };
         serde_json::to_string(&line).expect("an event line always serialises")
     }
 }
@@ -412,7 +409,7 @@ mod tests {
     const T: f64 = 12.5;
 
     fn line(draft: impl Into<Event>) -> String {
-        draft.into().line(ChronicleTime::try_from(T).unwrap())
+        draft.into().line(T)
     }
 
     fn parse(draft: impl Into<Event>) -> EventKind {
