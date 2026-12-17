@@ -33,7 +33,10 @@ impl Assets {
     /// The `assets/` folder beside the chronicle at `chronicle_path`. Nothing is created until a file is added.
     pub fn beside(chronicle_path: impl AsRef<Path>) -> Self {
         let folder = chronicle_path.as_ref().parent().unwrap_or(Path::new("")).join("assets");
-        Self { folder, added: HashMap::new() }
+        Self {
+            folder,
+            added: HashMap::new(),
+        }
     }
 
     /// Copies `src` into `assets/` under its own name, or a suffixed one if that is taken, and returns the path to write.
@@ -70,7 +73,9 @@ impl Assets {
     /// Creates the folder, then finds the first of `name`, `name-2`, `name-3`, ... that no file in it has.
     fn free_name(&self, name: &str) -> io::Result<String> {
         fs::create_dir_all(&self.folder)?;
-        let free = (1..).map(|n| suffixed(name, n)).find(|candidate| !self.folder.join(candidate).exists());
+        let free = (1..)
+            .map(|n| suffixed(name, n))
+            .find(|candidate| !self.folder.join(candidate).exists());
         Ok(free.expect("some suffix is free"))
     }
 }

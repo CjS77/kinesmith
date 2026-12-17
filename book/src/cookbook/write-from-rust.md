@@ -6,8 +6,8 @@ Stream a chronicle from a Rust program with `kinesmith-sdk`, check it, and previ
 
 ## What you'll have at the end
 
-`hello.chronicle.jsonl`, written by the SDK's hello-chronicle example: Rita asks Sam whether to ship, Sam asks the team
-in a poll, and Rita votes. Beside it, `hello.storyboard.toml`: a title card, then the chat on Rita's phone.
+`hello.chronicle.jsonl`, written by the SDK's hello-chronicle example: Rita asks Sam whether to ship, Sam shares the
+release notes and asks the team in a poll, and Rita votes. Beside it, `hello.storyboard.toml`: a title card, then the chat on Rita's phone.
 
 ## What you need
 
@@ -30,7 +30,9 @@ The rest of this page runs the crate's own example instead of a new program.
 
 ### 2. Stream the chronicle
 
-The example builds the header first, naming both actors, then adds each event at the time it gives:
+The example builds the header first, naming both actors, then adds each event at the time it gives. Sam's release notes
+go through `Assets`, which puts them in the `assets/` folder beside the chronicle and returns the path the `file` event
+writes. `add` copies a file from disk the same way; `add_bytes` writes bytes the recorder holds:
 
 ```rust
 {{#include ../../../crates/sdk/examples/hello_chronicle.rs}}
@@ -42,8 +44,9 @@ Run it from the repository, with the chronicle's path:
 cargo run -p kinesmith-sdk --example hello_chronicle -- hello.chronicle.jsonl
 ```
 
-It prints nothing when it works, and writes two files: the chronicle, and its fault log,
-`hello.chronicle.faults.jsonl`, which is empty because no event was faulty. The chronicle:
+It prints nothing when it works, and writes three files: the chronicle; its fault log,
+`hello.chronicle.faults.jsonl`, which is empty because no event was faulty; and `assets/release-notes.txt`. The
+chronicle:
 
 ```json
 {{#include files/write-from-rust/hello.chronicle.jsonl}}
@@ -93,6 +96,8 @@ Open the address in a browser to watch it in the player. The port differs on eac
   [SDK: the fault log](../reference/sdk.md#the-fault-log).
 - **The chronicle's last line is cut short.** The program stopped before `finish`. Events are buffered, so call
   `finish` at the end.
+- **A second run writes `assets/release-notes-2.txt`.** `Assets` never overwrites a file: a name already taken in
+  `assets/` gets a suffix. Delete `assets/` before running again.
 - **`` `actor` `x` is not one of the header's actors ``.** Every actor and conversation must be in the header before
   the first event.
 

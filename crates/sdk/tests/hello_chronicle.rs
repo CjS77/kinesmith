@@ -11,6 +11,7 @@ mod hello_chronicle;
 #[test]
 fn hello_chronicle_loads_with_an_empty_fault_log() {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("hello_chronicle");
+    let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
     let (path, log) = (folder.join("hello.chronicle.jsonl"), folder.join("hello.chronicle.faults.jsonl"));
     hello_chronicle::write_chronicle(&path).unwrap();
