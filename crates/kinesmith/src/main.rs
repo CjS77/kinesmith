@@ -1,11 +1,7 @@
 //! The `kinesmith` CLI: wires the contexts together behind `kinesmith check`, `kinesmith preview` and `kinesmith render`, and
 //! holds no domain logic.
 
-use std::{
-    io,
-    path::Path,
-    process::ExitCode,
-};
+use std::{io, path::Path, process::ExitCode};
 
 use clap::Parser;
 use cli::{Cli, Command};
