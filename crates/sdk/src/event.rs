@@ -3,6 +3,9 @@
 //! A draft is not checked as it is built, and no id is made up for it: an event without an id is written without one, since
 //! numbered ids would change from one recording to the next (chronicle §1.4). A recorder that wants them anyway asks the
 //! streamer's `next_id` for one.
+//!
+//! Source keys, and references by source key, are fields the streamer reads and never writes: they are skipped when a draft is
+//! serialised.
 
 use serde::Serialize;
 
@@ -34,7 +37,7 @@ pub struct Marker {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Message {
     #[serde(skip_serializing_if = "Option::is_none")]
-    id: Option<String>,
+    pub(crate) id: Option<String>,
     actor: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     conversation: Option<String>,
@@ -42,7 +45,11 @@ pub struct Message {
     #[serde(skip_serializing_if = "Option::is_none")]
     subject: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    reply_to: Option<String>,
+    pub(crate) reply_to: Option<String>,
+    #[serde(skip)]
+    pub(crate) source: Option<String>,
+    #[serde(skip)]
+    pub(crate) reply_to_source: Option<String>,
 }
 
 /// A message's whole new text.
@@ -50,8 +57,10 @@ pub struct Message {
 pub struct Edit {
     #[serde(skip_serializing_if = "Option::is_none")]
     id: Option<String>,
-    replaces: String,
+    pub(crate) replaces: String,
     text: String,
+    #[serde(skip)]
+    pub(crate) replaces_source: Option<String>,
 }
 
 /// The removal of a message, file or poll.
@@ -59,7 +68,9 @@ pub struct Edit {
 pub struct Redaction {
     #[serde(skip_serializing_if = "Option::is_none")]
     id: Option<String>,
-    redacts: String,
+    pub(crate) redacts: String,
+    #[serde(skip)]
+    pub(crate) redacts_source: Option<String>,
 }
 
 /// An actor starts or stops typing.
@@ -76,12 +87,17 @@ pub struct Typing {
 /// A question an actor asks, with the options to answer it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Poll {
-    id: String,
+    pub(crate) id: String,
     actor: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     conversation: Option<String>,
     question: String,
-    options: Vec<String>,
+    pub(crate) options: Vec<String>,
+    #[serde(skip)]
+    pub(crate) source: Option<String>,
+    /// The options' keys, in the order of `options`; empty when the options have none.
+    #[serde(skip)]
+    pub(crate) option_keys: Vec<String>,
 }
 
 /// An actor's answer to a poll, one of its options word for word.
@@ -90,15 +106,18 @@ pub struct PollAnswer {
     #[serde(skip_serializing_if = "Option::is_none")]
     id: Option<String>,
     actor: String,
-    poll: String,
-    option: String,
+    pub(crate) poll: String,
+    pub(crate) option: String,
+    /// The poll's source key and the option's key, when the answer names them by key.
+    #[serde(skip)]
+    pub(crate) of_source: Option<(String, String)>,
 }
 
 /// A file an actor shares, kept in `assets/`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct File {
     #[serde(skip_serializing_if = "Option::is_none")]
-    id: Option<String>,
+    pub(crate) id: Option<String>,
     actor: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     conversation: Option<String>,
@@ -108,6 +127,8 @@ pub struct File {
     name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     attached_to: Option<String>,
+    #[serde(skip)]
+    pub(crate) source: Option<String>,
 }
 
 /// A tool an actor ran. Its `t` is when it returned.
@@ -187,6 +208,8 @@ impl Message {
             text: text.into(),
             subject: None,
             reply_to: None,
+            source: None,
+            reply_to_source: None,
         }
     }
 
@@ -211,6 +234,19 @@ impl Message {
         self.reply_to = Some(message.into());
         self
     }
+
+    /// The source key of the message this one answers, resolved by the streamer to its id.
+    pub fn reply_to_source(mut self, key: impl Into<String>) -> Self {
+        self.reply_to_source = Some(key.into());
+        self
+    }
+
+    /// The source system's own name for this message, such as a Matrix event id, by which later events can refer to it. The
+    /// streamer never writes it; give the message an id too, as only an event with an id can be referred to.
+    pub fn source(mut self, key: impl Into<String>) -> Self {
+        self.source = Some(key.into());
+        self
+    }
 }
 
 impl Edit {
@@ -220,6 +256,15 @@ impl Edit {
             id: None,
             replaces: replaces.into(),
             text: text.into(),
+            replaces_source: None,
+        }
+    }
+
+    /// Replaces the text of the message with source key `key`, resolved by the streamer to its id.
+    pub fn of_source(key: impl Into<String>, text: impl Into<String>) -> Self {
+        Self {
+            replaces_source: Some(key.into()),
+            ..Self::new(String::new(), text)
         }
     }
 
@@ -235,6 +280,15 @@ impl Redaction {
         Self {
             id: None,
             redacts: redacts.into(),
+            redacts_source: None,
+        }
+    }
+
+    /// Removes the message, file or poll with source key `key`, resolved by the streamer to its id.
+    pub fn of_source(key: impl Into<String>) -> Self {
+        Self {
+            redacts_source: Some(key.into()),
+            ..Self::new(String::new())
         }
     }
 
@@ -280,11 +334,35 @@ impl Poll {
             conversation: None,
             question: question.into(),
             options: options.into_iter().map(Into::into).collect(),
+            source: None,
+            option_keys: Vec::new(),
+        }
+    }
+
+    /// A poll whose options each have a key, the source system's name for the option, given as `(key, label)` pairs. An
+    /// answer by [`PollAnswer::of_source`] names an option by its key and is written with its label.
+    pub fn new_keyed(
+        id: impl Into<String>,
+        actor: impl Into<String>,
+        question: impl Into<String>,
+        options: impl IntoIterator<Item = (impl Into<String>, impl Into<String>)>,
+    ) -> Self {
+        let (option_keys, labels): (Vec<String>, Vec<String>) = options.into_iter().map(|(key, label)| (key.into(), label.into())).unzip();
+        Self {
+            option_keys,
+            ..Self::new(id, actor, question, labels)
         }
     }
 
     pub fn conversation(mut self, conversation: impl Into<String>) -> Self {
         self.conversation = Some(conversation.into());
+        self
+    }
+
+    /// The source system's own name for this poll, such as a Matrix event id, by which later events can refer to it. The
+    /// streamer never writes it; a poll always has an id.
+    pub fn source(mut self, key: impl Into<String>) -> Self {
+        self.source = Some(key.into());
         self
     }
 }
@@ -297,6 +375,17 @@ impl PollAnswer {
             actor: actor.into(),
             poll: poll.into(),
             option: option.into(),
+            of_source: None,
+        }
+    }
+
+    /// `actor` answers the poll with source key `poll_key` with the option keyed `option_key`, resolved by the streamer to the
+    /// poll's id and the option's label. The poll must have been made with [`Poll::new_keyed`]. A vote for several options is
+    /// one answer per option.
+    pub fn of_source(actor: impl Into<String>, poll_key: impl Into<String>, option_key: impl Into<String>) -> Self {
+        Self {
+            of_source: Some((poll_key.into(), option_key.into())),
+            ..Self::new(actor, String::new(), String::new())
         }
     }
 
@@ -317,6 +406,7 @@ impl File {
             mime: mime.into(),
             name: None,
             attached_to: None,
+            source: None,
         }
     }
 
@@ -339,6 +429,13 @@ impl File {
     /// The id of the message the file belongs to, such as a mail it is attached to. Without it, the file stands alone.
     pub fn attached_to(mut self, message: impl Into<String>) -> Self {
         self.attached_to = Some(message.into());
+        self
+    }
+
+    /// The source system's own name for this file, such as a Matrix event id, by which later events can refer to it. The
+    /// streamer never writes it; give the file an id too, as only an event with an id can be referred to.
+    pub fn source(mut self, key: impl Into<String>) -> Self {
+        self.source = Some(key.into());
         self
     }
 }

@@ -63,6 +63,7 @@
 mod assets;
 mod event;
 mod header;
+mod sources;
 mod streamer;
 
 pub use assets::Assets;

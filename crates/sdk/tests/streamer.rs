@@ -40,6 +40,7 @@ fn fault_lines(error: StreamError) -> Vec<usize> {
         StreamError::Faults(faults) => lines(&faults),
         StreamError::Io(error) => panic!("expected faults, got {error}"),
         StreamError::Closed => panic!("expected faults, got `Closed`"),
+        StreamError::SourceKeyReused(key) => panic!("expected faults, got `SourceKeyReused({key})`"),
     }
 }
 

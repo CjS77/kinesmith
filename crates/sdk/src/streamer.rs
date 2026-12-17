@@ -11,7 +11,7 @@ use jiff::Timestamp;
 use kinesmith_chronicle::{ChronicleContext, ChronicleFault, ChronicleTime};
 use serde::Serialize;
 
-use crate::{Event, Header, Marker, event::EventLine};
+use crate::{Event, Header, Marker, event::EventLine, sources::SourceKeys};
 
 /// The line number of the header; events follow it.
 const HEADER_LINE: usize = 1;
@@ -25,6 +25,7 @@ pub struct ChronicleStreamer<W: Write> {
     out: BufWriter<W>,
     log: Option<BufWriter<Box<dyn Write + Send>>>,
     context: ChronicleContext,
+    sources: SourceKeys,
     policy: FaultPolicy,
     clock: ChronicleClock,
     next_line: usize,
@@ -79,6 +80,8 @@ pub enum StreamError {
     Faults(Vec<ChronicleFault>),
     /// An earlier event was refused under [`FaultPolicy::Abort`]; the streamer writes nothing more.
     Closed,
+    /// The event was refused, not written, because an event written earlier has its source key.
+    SourceKeyReused(String),
 }
 
 /// A fault log entry, its keys in `schema/fault-log.md`'s order.
@@ -110,6 +113,7 @@ impl<W: Write> ChronicleStreamer<W> {
             out,
             log: None,
             context: ChronicleContext::after(Some(&parsed)),
+            sources: SourceKeys::default(),
             policy: FaultPolicy::default(),
             clock: ChronicleClock {
                 at_start_s: seconds_between(started, now),
@@ -160,20 +164,27 @@ impl<W: Write> ChronicleStreamer<W> {
     }
 
     /// Writes `event` at the chronicle time `t` the recorder gives, as when replaying a log.
+    ///
+    /// Its references by source key are resolved to ids first; a key no written event has is a fault. Its own source key is
+    /// remembered once it is written, and refused, writing nothing, if a written event already has it.
     pub fn add_at(&mut self, t: f64, event: impl Into<Event>) -> Result<(), StreamError> {
         if self.closed {
             return Err(StreamError::Closed);
         }
-        let event = event.into();
-        let marker = event.marker_id().map(str::to_owned);
+        let mut event = event.into();
+        if let Some(key) = self.sources.reused(&event) {
+            return Err(StreamError::SourceKeyReused(key.to_owned()));
+        }
+        let unknown_keys = self.sources.resolve(self.next_line, &mut event);
         let line = event.line(t);
-        let (parsed, faults) = self.check(&line);
+        let (parsed, check_faults) = self.check(&line);
+        let faults: Vec<_> = unknown_keys.into_iter().chain(check_faults).collect();
         if !faults.is_empty() {
             self.log_fault(EventLine { t, event: &event }, &faults)?;
         }
         match self.policy {
-            _ if faults.is_empty() => self.write_event(&line, parsed, marker),
-            FaultPolicy::Keep => self.write_event(&line, parsed, marker),
+            _ if faults.is_empty() => self.write_event(&event, &line, parsed),
+            FaultPolicy::Keep => self.write_event(&event, &line, parsed),
             FaultPolicy::Replace => self.write_placeholder(t, &faults),
             FaultPolicy::Abort => {
                 self.closed = true;
@@ -213,13 +224,16 @@ impl<W: Write> ChronicleStreamer<W> {
         }
     }
 
-    /// Writes the recorder's event `line`, restarting the numbering of [`next_id`](Self::next_id) if it is a marker.
-    fn write_event(&mut self, line: &str, parsed: Option<kinesmith_chronicle::Event>, marker: Option<String>) -> Result<(), StreamError> {
-        if let Some(marker) = marker {
-            self.latest_marker = Some(marker);
+    /// Writes `event`'s `line` as the next line, remembers its source keys, and restarts the numbering of
+    /// [`next_id`](Self::next_id) if it is a marker.
+    fn write_event(&mut self, event: &Event, line: &str, parsed: Option<kinesmith_chronicle::Event>) -> Result<(), StreamError> {
+        self.write(line, parsed)?;
+        self.sources.remember(event);
+        if let Some(marker) = event.marker_id() {
+            self.latest_marker = Some(marker.to_owned());
             self.numbered = 0;
         }
-        self.write(line, parsed)
+        Ok(())
     }
 
     /// Writes `line` as the next line, admitting `parsed` to the chronicle context.
@@ -273,7 +287,8 @@ fn seconds_between(from: SystemTime, to: SystemTime) -> f64 {
 }
 
 impl fmt::Display for StreamError {
-    /// The I/O error; each fault on its own line, with the line it would have had; or why the streamer is closed.
+    /// The I/O error; each fault on its own line, with the line it would have had; why the streamer is closed; or the
+    /// source key that was refused.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Io(error) => write!(f, "{error}"),
@@ -282,6 +297,7 @@ impl fmt::Display for StreamError {
                 write!(f, "{}", lines.join("\n"))
             }
             Self::Closed => write!(f, "the streamer is closed: an earlier event was refused under Abort"),
+            Self::SourceKeyReused(key) => write!(f, "source key `{key}` is already an event's: the event was not written"),
         }
     }
 }
@@ -290,7 +306,7 @@ impl Error for StreamError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Io(error) => Some(error),
-            Self::Faults(_) | Self::Closed => None,
+            Self::Faults(_) | Self::Closed | Self::SourceKeyReused(_) => None,
         }
     }
 }
