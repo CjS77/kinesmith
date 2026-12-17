@@ -42,6 +42,31 @@ shouldn't start with `fault-`: that prefix is the streamer's, and an id of yours
 
 How to name ids so a storyboard survives a new recording is in [Chronicle: ids and anchors](chronicle.md#ids-and-anchors).
 
+## Source keys
+
+A recorder replaying a log knows each event by the source system's own id, such as a Matrix event id, but an edit, a
+redaction, a reply or a poll answer must name its target by chronicle id. Instead of keeping its own map, the recorder
+can give an event a **source key** and name it by that key later:
+
+```rust,ignore
+streamer.add_at(1.0, Message::new("rita", "Helo").id("turn-1").source("$a1:matrix.org"))?;
+streamer.add_at(2.0, Edit::of_source("$a1:matrix.org", "Hello"))?; // written with "replaces":"turn-1"
+```
+
+- `.source(key)` on a message, file or poll gives it a key. The streamer remembers the key with the event's id once the
+  event is written, so a refused event's key is never remembered. Give the event an id too: an event without one
+  can't be named.
+- `Edit::of_source(key, text)`, `Redaction::of_source(key)` and `Message::reply_to_source(key)` name their target by
+  key, and the streamer writes the target's id.
+- `Poll::new_keyed(id, actor, question, [(key, label), ..])` gives each option a key.
+  `PollAnswer::of_source(actor, poll_key, option_key)` names the poll by its source key and the option by its key, and
+  is written with the poll's id and the option's label. A vote for several options is one answer per option.
+
+A source key is never written to the chronicle, so the rule that ids aren't copied from the source system still holds
+([chronicle §1.4](chronicle.md#ids-and-anchors)). A key no written event has is a fault, handled by the fault policy like
+any other; under `Keep` the event is written with that reference empty. A key used twice is refused with
+`StreamError::SourceKeyReused`, and the second event is not written.
+
 ## The fault log
 
 `.fault_log(writer)` gives the streamer a second writer, which gets one JSONL line per faulty event, in the order the
