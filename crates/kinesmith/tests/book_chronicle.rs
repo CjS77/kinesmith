@@ -1,7 +1,7 @@
 //! The reference pages' examples are checked by kinesmith. The chronicle reference's examples, joined in file-name order, are one whole
 //! chronicle that `kinesmith check` accepts. Each folder under `examples/storyboards/` holds one storyboard over that chronicle in
 //! fragments, joined the same way: the 16:9 one checks, and the 9:16 one is refused only for what v1.0 doesn't draw yet. Every example
-//! is also shown on its reference page.
+//! is also shown on its reference page. Each cookbook recipe's chronicles and storyboards, under `cookbook/files/<recipe>/`, check.
 
 use std::{
     fs,
@@ -12,6 +12,10 @@ use assert_cmd::{Command, assert::Assert};
 
 /// What `kinesmith check` says of each thing a storyboard uses that v1.0 parses but doesn't draw.
 const NOT_DRAWN: &str = "not drawn yet in this version";
+
+fn cookbook_files() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../book/src/cookbook/files")
+}
 
 fn examples_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../book/src/reference/examples")
@@ -116,4 +120,19 @@ fn every_storyboard_fragment_is_included_on_the_storyboard_page() {
         .collect();
     let missing = not_included(&page, &examples, &fragments);
     assert!(missing.is_empty(), "fragments not included on storyboard.md: {missing:?}");
+}
+
+#[test]
+fn every_recipe_file_passes_check() {
+    let recipes: Vec<PathBuf> = fs::read_dir(cookbook_files()).unwrap().map(|entry| entry.unwrap().path()).collect();
+    let files: Vec<PathBuf> = recipes
+        .iter()
+        .flat_map(|recipe| [files_ending(recipe, "jsonl"), files_ending(recipe, "toml")])
+        .flatten()
+        .filter(|file| file.file_name().unwrap() != "kinesmith.toml")
+        .collect();
+    assert!(!files.is_empty(), "no recipe files under {}", cookbook_files().display());
+    files.iter().for_each(|file| {
+        check(file).code(0).stdout(format!("{}: ok\n", file.display()));
+    });
 }

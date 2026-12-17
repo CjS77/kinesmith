@@ -1,0 +1,4 @@
+{"kinesmith": 1, "title": "Hello", "started": "2026-12-14T09:00:00Z", "actors": {"ana": {"name": "Ana"}, "bo": {"name": "Bo"}}, "conversations": {"chat": {"title": "Chat"}}}
+{"t": 0.0, "kind": "marker", "id": "start", "label": "Hello"}
+{"t": 0.5, "kind": "message", "id": "hi", "actor": "ana", "text": "Hello, world!"}
+{"t": 3.0, "kind": "message", "id": "reply", "actor": "bo", "reply_to": "hi", "text": "Hello, Ana."}

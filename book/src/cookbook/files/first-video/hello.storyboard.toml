@@ -1,0 +1,14 @@
+kinesmith = 1
+chronicle = "hello.chronicle.jsonl"
+layout = "16:9"
+
+[[scene]]
+kind = "card"
+text = "Hello, world"
+seconds = 3
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "start"
+to = "reply"
