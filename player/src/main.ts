@@ -9,7 +9,14 @@
  * `?preview`. Play reads the clock with requestAnimationFrame only to choose which `t` to draw next, never how a
  * frame looks.
  */
-import { type Documents, parseChronicle, type RunningOrder, type Storyboard, type StoryboardScene } from "./documents.js";
+import {
+    type Documents,
+    parseChronicle,
+    type RunningOrder,
+    type Storyboard,
+    type StoryboardScene,
+    type Watermark,
+} from "./documents.js";
 import { chatState } from "./chat-state.js";
 import { cardText } from "./span.js";
 import { previewControls } from "./controls.js";
@@ -22,10 +29,11 @@ import { drawPages, loadPagePictures } from "./pages-scene.js";
 import { drawPan } from "./pan.js";
 import { type SceneOnStage, STAGE_HEIGHT, STAGE_WIDTH, sceneStyle, scenesOnStage } from "./stage.js";
 import { TOUCH_S } from "./touch.js";
+import { drawWatermark } from "./watermark.js";
 
 /** What the frame stepper and the preview drive the player through. */
 interface Kinesmith {
-    /** Resolves once the three documents are loaded, every font face has loaded and every still's picture and page picture has decoded. */
+    /** Resolves once the documents are loaded, every font face has loaded and every still's picture and page picture has decoded. */
     ready: Promise<Documents>;
     /** Sets the video time `t`, in seconds, and resolves once the frame for it is drawn. */
     draw(t: number): Promise<void>;
@@ -68,12 +76,13 @@ async function fetchText(url: string): Promise<string> {
 }
 
 async function loadDocuments(): Promise<Documents> {
-    const [chronicle, storyboard, runningOrder] = await Promise.all([
+    const [chronicle, storyboard, runningOrder, watermark] = await Promise.all([
         fetchText("chronicle.jsonl").then(parseChronicle),
         fetchText("storyboard.json").then((text) => JSON.parse(text) as Storyboard),
         fetchText("running-order.json").then((text) => JSON.parse(text) as RunningOrder),
+        fetchText("watermark.json").then((text) => JSON.parse(text) as Watermark),
     ]);
-    return { chronicle, storyboard, runningOrder };
+    return { chronicle, storyboard, runningOrder, watermark };
 }
 
 /** Scales the stage to fit the window above the preview controls, if shown, keeping its aspect ratio. */
@@ -83,11 +92,18 @@ function fitStage(): void {
     stage.style.transform = `scale(${scale})`;
 }
 
-/** Draws the frame for video time `t`: each scene on stage, back to front, in its style. */
+/**
+ * Draws the frame for video time `t`: each scene on stage, back to front, in its style, then the watermark, if any, over them all,
+ * steady through transitions.
+ */
 function drawFrame(documents: Documents, t: number): void {
     stage.dataset.t = String(t);
     const onStage = scenesOnStage(documents.runningOrder, t);
     stage.replaceChildren(...onStage.map((scene, index) => drawStyledScene(documents, scene, onStage[index + 1])));
+    const text = documents.watermark.watermark;
+    if (text !== undefined) {
+        stage.append(drawWatermark(text));
+    }
 }
 
 function drawStyledScene(documents: Documents, onStage: SceneOnStage, inFront?: SceneOnStage): HTMLElement {

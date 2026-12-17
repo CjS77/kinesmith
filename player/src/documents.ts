@@ -1,7 +1,7 @@
 /**
- * The three documents the player draws from, typed from their published languages: the storyboard JSON
- * (`schema/storyboard-json.md`) and the running order JSON (`schema/running-order.md`) field for field, and the
- * chronicle (`schema/chronicle.md`) as far as its header and the event kinds the scenes draw so far.
+ * The documents the player draws from, typed from their published languages: the storyboard JSON
+ * (`schema/storyboard-json.md`), the running order JSON (`schema/running-order.md`) and the watermark JSON
+ * (`schema/watermark.md`) field for field, and the chronicle (`schema/chronicle.md`) as far as its header and the event kinds the scenes draw so far.
  */
 
 /** The chronicle's header, line 1 of the JSONL file (`schema/chronicle.md` §1.1). */
@@ -172,11 +172,18 @@ export type TransitionWindow =
     | { kind: "fade"; start_s: number; end_s: number }
     | { kind: "slide"; direction: "left" | "right" | "up" | "down"; start_s: number; end_s: number };
 
-/** The three documents, together. */
+/** The watermark JSON (`schema/watermark.md`): `watermark` is the text to draw, present only when the print is watermarked. */
+export interface Watermark {
+    kinesmith: number;
+    watermark?: string;
+}
+
+/** The documents the player draws from, together. */
 export interface Documents {
     chronicle: Chronicle;
     storyboard: Storyboard;
     runningOrder: RunningOrder;
+    watermark: Watermark;
 }
 
 /** A timed event's chronicle event: the one with its `id`, or the one on its `line`. */

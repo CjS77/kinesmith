@@ -199,3 +199,20 @@
     background: var(--colour-accent);
     pointer-events: none;
 }
+
+/* The watermark: in the stage's bottom-right corner over every scene, legible over dark scenes and white pages and stills. */
+.watermark {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    padding: 6px 14px;
+    border-radius: var(--radius-small);
+    background: rgba(15, 20, 25, 0.78);
+    color: var(--colour-text);
+    font-family: var(--type-family);
+    font-size: var(--type-size-caption);
+    font-weight: var(--type-weight-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+}

@@ -24,7 +24,7 @@
         position: relative;
     }
     /* Each scene layer draws on the house background itself, over the stage's black, which a fade shows through. */
-    #stage > * {
+    #stage > :not(.watermark) {
         position: absolute;
         inset: 0;
         background: var(--colour-background);
