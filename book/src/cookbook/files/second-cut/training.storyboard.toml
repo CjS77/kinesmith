@@ -1,0 +1,38 @@
+kinesmith = 1
+chronicle = "printer.chronicle.jsonl"
+layout = "16:9"
+
+[pace]
+idle_limit_s = 3.0
+
+[[scene]]
+kind = "card"
+text = "Adding the office printer"
+seconds = 3
+chapter = "Introduction"
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "ask"
+to = "ask.answer"
+chapter = "The question"
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "add"
+to = "add.ok"
+chapter = "Adding it"
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "test"
+to = "test.done"
+chapter = "The test page"
+
+[[scene]]
+kind = "card"
+text = "Real session: {duration}. Shown in {length}."
+seconds = 3

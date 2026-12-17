@@ -1,0 +1,13 @@
+{"kinesmith": 1, "title": "Adding the office printer", "started": "2026-12-16T10:00:00Z", "actors": {"ana": {"name": "Ana"}, "bo": {"name": "Bo"}}, "conversations": {"help": {"title": "IT help"}}}
+{"t": 0.0, "kind": "marker", "id": "ask", "label": "The question"}
+{"t": 0.5, "kind": "message", "id": "ask.how", "actor": "ana", "text": "Hi Bo, how do I print to the office printer?"}
+{"t": 3.0, "kind": "typing", "actor": "bo", "on": true}
+{"t": 7.0, "kind": "typing", "actor": "bo", "on": false}
+{"t": 7.2, "kind": "message", "id": "ask.answer", "actor": "bo", "text": "Two steps: add it, then print a test page."}
+{"t": 10.0, "kind": "marker", "id": "add", "label": "Adding it"}
+{"t": 10.4, "kind": "message", "id": "add.steps", "actor": "bo", "text": "Open Settings, then Printers, then Add. Pick **Office-2F**."}
+{"t": 52.0, "kind": "message", "id": "add.done", "actor": "ana", "text": "Added. It found the driver itself."}
+{"t": 54.5, "kind": "message", "id": "add.ok", "actor": "bo", "reply_to": "add.done", "text": "That's the right one."}
+{"t": 60.0, "kind": "marker", "id": "test", "label": "The test page"}
+{"t": 60.5, "kind": "message", "id": "test.printed", "actor": "ana", "text": "Test page printed!"}
+{"t": 62.0, "kind": "message", "id": "test.done", "actor": "bo", "text": "Then you're done."}

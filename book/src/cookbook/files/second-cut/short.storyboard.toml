@@ -1,0 +1,13 @@
+kinesmith = 1
+chronicle = "printer.chronicle.jsonl"
+layout = "16:9"
+
+[pace]
+idle_limit_s = 1.0
+hold_s = 1.0
+
+[[scene]]
+kind = "chat"
+viewer = "ana"
+from = "add.steps"
+to = "add.ok"
