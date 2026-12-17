@@ -3,11 +3,12 @@
 
 use std::{
     io,
-    path::{Path, PathBuf},
+    path::Path,
     process::ExitCode,
 };
 
-use clap::{Parser, Subcommand};
+use clap::Parser;
+use cli::{Cli, Command};
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
 use kinesmith_running_order::{RunningOrder, VideoTime};
 use kinesmith_speech::caption::captions;
@@ -16,6 +17,7 @@ use narration::{Missing, clip_lengths};
 use render::OutputSources;
 use site::{PagePictures, Site};
 
+mod cli;
 mod narration;
 mod render;
 mod site;
@@ -23,34 +25,6 @@ mod site;
 /// The file endings `check` accepts.
 const CHRONICLE_ENDING: &str = ".chronicle.jsonl";
 const STORYBOARD_ENDING: &str = ".storyboard.toml";
-
-/// Turns a chronicle into a video using a storyboard.
-#[derive(Debug, Parser)]
-#[command(name = "kinesmith", version)]
-struct Cli {
-    #[command(subcommand)]
-    command: Command,
-}
-
-#[derive(Debug, Subcommand)]
-enum Command {
-    /// Check a chronicle or storyboard.
-    Check { path: PathBuf },
-    /// Preview a storyboard in the player.
-    Preview { storyboard: PathBuf },
-    /// Render a storyboard's frames, from video time `--from` to `--to` in seconds, or the whole print and its outputs.
-    Render {
-        storyboard: PathBuf,
-        #[arg(long, value_parser = video_time)]
-        from: Option<VideoTime>,
-        #[arg(long, value_parser = video_time)]
-        to: Option<VideoTime>,
-    },
-}
-
-fn video_time(seconds: &str) -> Result<VideoTime, String> {
-    seconds.parse::<f64>().map_err(|e| e.to_string()).and_then(VideoTime::try_from)
-}
 
 /// Exit codes: 0 when the file checks out, 1 when it has faults, 2 when it cannot be checked, served or rendered at all.
 fn main() -> ExitCode {
@@ -211,7 +185,7 @@ fn report_storyboard_faults(path: &Path, faults: &[StoryboardFault]) -> ExitCode
 mod tests {
     use clap::CommandFactory;
 
-    use super::Cli;
+    use crate::cli::Cli;
 
     #[test]
     fn cli_definition_is_valid() {
