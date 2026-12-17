@@ -34,14 +34,13 @@ What the streamer does with a faulty event is its fault policy, set with `.fault
 |------------------|--------------------------------------------------------------------------------------------------|
 | `Keep` (default) | is written as submitted, as `kinesmith check` would treat it in a file, and streaming carries on |
 | `Replace`        | is replaced by a placeholder, and streaming carries on                                           |
-| `Abort`          | is not written; `add` returns its faults, and the streamer writes nothing more                   |
+| `Abort`          | is not written; `add` or `add_at` returns its faults, and the streamer writes nothing more       |
 
 A **placeholder** is a `marker` with id `fault-<line>` on the line where the event would have been, its `label` the
 faults' messages ([chronicle §1.5](chronicle.md)). It draws nothing unless a storyboard names it. A recorder's own ids
 shouldn't start with `fault-`: that prefix is the streamer's, and an id of yours could collide with a placeholder's.
 
-Name ids for their place in the session (`turn-2`, `turn-2.reply`), not after the source system's ids, so a
-storyboard keeps working over a new recording.
+How to name ids so a storyboard survives a new recording is in [Chronicle: ids and anchors](chronicle.md#ids-and-anchors).
 
 ## The fault log
 
@@ -49,15 +48,6 @@ storyboard keeps working over a new recording.
 events were submitted:
 
 {{#include ../../../schema/fault-log.md:fields}}
-
-Each string in `faults` is the message alone, without the `line N:` that `kinesmith check` puts before it.
-
-```json
-{"line": 9, "action": "replaced", "faults": ["`actor` `bob` is not one of the header's actors"], "event": {"t": 99.1, "kind": "message", "actor": "bob", "conversation": "hq", "text": "On my way."}}
-```
-
-Under `Keep`, the log says what `kinesmith check` would say of the chronicle, apart from assets that don't exist: the
-streamer doesn't look at `assets/`, so only `kinesmith check` tests those.
 
 ## Call `finish`
 

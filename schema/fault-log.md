@@ -15,8 +15,6 @@ line per faulty event, in the order the events were submitted.
 | `action` | string           | `kept`, `replaced` or `aborted`, after the fault policy `Keep`, `Replace` or `Abort`                 |
 | `faults` | array of strings | Each fault's message, in the words `kinesmith check` uses                                            |
 | `event`  | object           | The event as the recorder submitted it, with its `t`                                                 |
-<!-- ANCHOR_END: fields -->
-
 Each string in `faults` is the message alone, not the `line N:` that `kinesmith check` puts before it; `line` gives that.
 
 ```json
@@ -25,3 +23,4 @@ Each string in `faults` is the message alone, not the `line N:` that `kinesmith 
 
 **Under `Keep`,** the log says what `kinesmith check` would say of the chronicle, apart from assets that don't exist: only
 `kinesmith check` tests those, since the streamer does not look at `assets/`.
+<!-- ANCHOR_END: fields -->
