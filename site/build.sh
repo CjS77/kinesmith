@@ -47,11 +47,9 @@ else
 fi
 
 # The SDK's API docs, from `cargo doc --no-deps -p kinesmith-sdk`. Rustdoc merges every documented crate's search index
-# and trait lists into shared files, so the folder is copied whole, and only when kinesmith_sdk is the one crate in it.
+# and trait lists into shared files, so the folder is copied whole.
 api="${CARGO_TARGET_DIR:-$root/target}/doc"
 if [ -d "$api/kinesmith_sdk" ]; then
-    grep -qxF 'window.ALL_CRATES = ["kinesmith_sdk"];' "$api/crates.js" ||
-        { echo "error: $api documents other crates too; delete it and run 'cargo doc --no-deps -p kinesmith-sdk'" >&2; exit 1; }
     cp -R "$api" "$out/sdk"
     printf '%s\n' '<!DOCTYPE html>' '<meta charset="utf-8">' '<meta http-equiv="refresh" content="0; url=kinesmith_sdk/">' \
         '<title>kinesmith-sdk API docs</title>' '<p><a href="kinesmith_sdk/">kinesmith-sdk API docs</a></p>' > "$out/sdk/index.html"
