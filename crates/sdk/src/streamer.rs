@@ -7,8 +7,9 @@ use std::{
 
 use jiff::Timestamp;
 use kinesmith_chronicle::{ChronicleContext, ChronicleFault, ChronicleTime};
+use serde::Serialize;
 
-use crate::{Event, Header, Marker};
+use crate::{Event, Header, Marker, event::EventLine};
 
 /// The line number of the header; events follow it.
 const HEADER_LINE: usize = 1;
@@ -60,6 +61,15 @@ pub enum StreamError {
     Faults(Vec<ChronicleFault>),
     /// An earlier event was refused under [`FaultPolicy::Abort`]; the streamer writes nothing more.
     Closed,
+}
+
+/// A fault log entry, its keys in `schema/fault-log.md`'s order.
+#[derive(Serialize)]
+struct FaultEntry<'a> {
+    line: usize,
+    action: &'static str,
+    faults: Vec<&'a str>,
+    event: EventLine<'a>,
 }
 
 /// Chronicle time now: the time from `started` to the moment the streamer started, plus a monotonic clock since then.
@@ -119,10 +129,11 @@ impl<W: Write> ChronicleStreamer<W> {
         if self.closed {
             return Err(StreamError::Closed);
         }
-        let line = event.into().line(t);
+        let event = event.into();
+        let line = event.line(t);
         let (parsed, faults) = self.check(&line);
         if !faults.is_empty() {
-            self.log_fault(&line, &faults)?;
+            self.log_fault(EventLine { t, event: &event }, &faults)?;
         }
         match self.policy {
             _ if faults.is_empty() => self.write(&line, parsed),
@@ -137,20 +148,22 @@ impl<W: Write> ChronicleStreamer<W> {
 
     /// Flushes what is still buffered, reporting a failure that dropping the streamer would hide.
     pub fn finish(mut self) -> io::Result<()> {
-        self.out.flush()?;
-        self.log.as_mut().map_or(Ok(()), Write::flush)
+        let out = self.out.flush();
+        let log = self.log.as_mut().map_or(Ok(()), Write::flush);
+        out.and(log)
     }
 
-    /// Writes the fault log's entry for the event `line`, refused or kept with `faults` at the next line.
-    fn log_fault(&mut self, line: &str, faults: &[ChronicleFault]) -> Result<(), StreamError> {
+    /// Writes the fault log's entry for `event`, refused or kept with `faults` at the next line.
+    fn log_fault(&mut self, event: EventLine, faults: &[ChronicleFault]) -> Result<(), StreamError> {
         let Some(log) = self.log.as_mut() else { return Ok(()) };
-        let entry = serde_json::json!({
-            "line": self.next_line,
-            "action": self.policy.action(),
-            "faults": faults.iter().map(|fault| fault.message.as_str()).collect::<Vec<_>>(),
-            "event": serde_json::from_str::<serde_json::Value>(line).map_err(io::Error::from)?,
-        });
-        Ok(writeln!(log, "{entry}")?)
+        let entry = FaultEntry {
+            line: self.next_line,
+            action: self.policy.action(),
+            faults: faults.iter().map(|fault| fault.message.as_str()).collect(),
+            event,
+        };
+        serde_json::to_writer(&mut *log, &entry).map_err(io::Error::from)?;
+        Ok(writeln!(log)?)
     }
 
     /// `line` as the next line of the file: the event, if it parsed, and its faults against the chronicle context.

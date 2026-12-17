@@ -147,10 +147,10 @@ impl Event {
 
 /// An event line as written: `t` first, then the event with its `kind`.
 #[derive(Serialize)]
-struct EventLine<'a> {
-    t: f64,
+pub(crate) struct EventLine<'a> {
+    pub(crate) t: f64,
     #[serde(flatten)]
-    event: &'a Event,
+    pub(crate) event: &'a Event,
 }
 
 impl Marker {
