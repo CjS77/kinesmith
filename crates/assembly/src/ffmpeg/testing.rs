@@ -42,3 +42,20 @@ pub(super) fn assert_probed(file: &Path, expected: &[&str]) {
         .iter()
         .for_each(|line| assert!(report.lines().any(|l| l == *line), "no {line} in:\n{report}"));
 }
+
+/// The `comment` tag ffprobe reports of `file`'s container.
+pub(super) fn probed_comment(file: &Path) -> String {
+    let output = process::Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "format_tags=comment",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+        ])
+        .arg(file)
+        .output()
+        .unwrap();
+    String::from_utf8(output.stdout).unwrap().trim_end().to_owned()
+}

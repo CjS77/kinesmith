@@ -5,7 +5,7 @@ use std::{ffi::OsString, path::Path};
 
 use super::{
     colour::{BT709_TAGS, TO_BT709},
-    master::inputs,
+    master::{inputs, metadata_notice},
     run,
 };
 use crate::AssemblyError;
@@ -31,8 +31,9 @@ const WEBM_AUDIO: &str = "-c:a libopus -ar 48000 -b:a 128k";
 /// narration are the same, byte for byte.
 const WEBM_BITEXACT: &str = "-fflags +bitexact";
 
-/// H.264 High at CRF 20, 4:2:0 at 30 fps, with its index at the front so it starts playing before it has fully downloaded.
-const MP4_VIDEO: &str = "-c:v libx264 -profile:v high -crf 20 -pix_fmt yuv420p -r 30 -movflags +faststart";
+/// H.264 High at CRF 20, 4:2:0 at 30 fps, with its index at the front so it starts playing before it has fully downloaded, and its
+/// metadata written as tags.
+const MP4_VIDEO: &str = "-c:v libx264 -profile:v high -crf 20 -pix_fmt yuv420p -r 30 -movflags +faststart+use_metadata_tags";
 
 /// ffmpeg's own AAC encoder at 48 kHz and 160 kb/s.
 const MP4_AUDIO: &str = "-c:a aac -ar 48000 -b:a 160k";
@@ -50,7 +51,7 @@ pub fn encode_mp4(frames: &Path, narration: &Path, out: &Path) -> Result<(), Ass
 }
 
 /// The ffmpeg arguments that encode a web file with the `video` options, then the BT.709 tags, then the options in `rest`, scaled to
-/// 1080p and in BT.709.
+/// 1080p and in BT.709, with the metadata notice.
 fn web_args(frames: &Path, narration: &Path, video: &str, rest: &[&str], out: &Path) -> Vec<OsString> {
     let filter = ["-vf".to_owned(), format!("{TO_1080P},{TO_BT709}")].map(OsString::from);
     let codecs = [video, BT709_TAGS]
@@ -62,6 +63,7 @@ fn web_args(frames: &Path, narration: &Path, video: &str, rest: &[&str], out: &P
         .into_iter()
         .chain(filter)
         .chain(codecs)
+        .chain(metadata_notice())
         .chain([out.into()])
         .collect()
 }
@@ -86,8 +88,10 @@ mod tests {
         "color_primaries=bt709",
     ];
 
-    fn args(line: &str) -> Vec<OsString> {
-        line.split_whitespace().map(OsString::from).collect()
+    /// The whitespace-separated `line`, then the metadata notice and `out`.
+    fn args(line: &str, out: &str) -> Vec<OsString> {
+        let notice = ["-metadata", "comment=Created by Kinesmith. https://kinesmith.sharrock.dev", out];
+        line.split_whitespace().chain(notice).map(OsString::from).collect()
     }
 
     #[test]
@@ -104,9 +108,9 @@ mod tests {
             "-vf scale=1920:1080:flags=lanczos,scale=out_color_matrix=bt709:out_range=tv ",
             "-c:v libsvtav1 -crf 32 -preset 6 -pix_fmt yuv420p -r 30 ",
             "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv ",
-            "-c:a libopus -ar 48000 -b:a 128k -fflags +bitexact web.webm",
+            "-c:a libopus -ar 48000 -b:a 128k -fflags +bitexact",
         );
-        assert_eq!(got, args(expected));
+        assert_eq!(got, args(expected, "web.webm"));
     }
 
     #[test]
@@ -121,11 +125,11 @@ mod tests {
         let expected = concat!(
             "-framerate 30 -i frames/%06d.png -i narration.wav ",
             "-vf scale=1920:1080:flags=lanczos,scale=out_color_matrix=bt709:out_range=tv ",
-            "-c:v libx264 -profile:v high -crf 20 -pix_fmt yuv420p -r 30 -movflags +faststart ",
+            "-c:v libx264 -profile:v high -crf 20 -pix_fmt yuv420p -r 30 -movflags +faststart+use_metadata_tags ",
             "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv ",
-            "-c:a aac -ar 48000 -b:a 160k web.mp4",
+            "-c:a aac -ar 48000 -b:a 160k",
         );
-        assert_eq!(got, args(expected));
+        assert_eq!(got, args(expected, "web.mp4"));
     }
 
     #[test]
@@ -142,6 +146,9 @@ mod tests {
         );
         let mp4_codecs = ["codec_name=h264", "profile=High", "codec_name=aac", "sample_rate=48000"];
         assert_probed(&mp4, &[VIDEO_1080P.as_slice(), &mp4_codecs].concat());
+        [&webm, &mp4]
+            .iter()
+            .for_each(|file| assert_eq!(probed_comment(file), "Created by Kinesmith. https://kinesmith.sharrock.dev"));
         fs::remove_dir_all(folder).unwrap();
     }
 

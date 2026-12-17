@@ -24,8 +24,11 @@ const VIDEO: &str = "-c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -r 30
 /// ffmpeg's own AAC encoder at 48 kHz and 192 kb/s.
 const AUDIO: &str = "-c:a aac -ar 48000 -b:a 192k";
 
-/// Moves the MP4's index to the front, so the master starts playing before it has fully downloaded.
-const FASTSTART: &str = "-movflags +faststart";
+/// Moves the MP4's index to the front, so the master starts playing before it has fully downloaded, and writes its metadata as tags.
+const FASTSTART: &str = "-movflags +faststart+use_metadata_tags";
+
+/// The metadata notice (spec §9) as ffmpeg's `-metadata` value: written into every output's `comment` tag, whatever the build.
+const METADATA_NOTICE: &str = "comment=Created by Kinesmith. https://kinesmith.sharrock.dev";
 
 /// Encodes the master to `out` from the frames in `frames` (`<n:06>.png`, 30 to a second) and the narration in the WAV file
 /// `narration`.
@@ -37,7 +40,17 @@ pub fn encode_master(frames: &Path, narration: &Path, out: &Path) -> Result<(), 
 fn master_args(frames: &Path, narration: &Path, out: &Path) -> Vec<OsString> {
     let codecs = [VIDEO, BT709_TAGS, AUDIO, FASTSTART].into_iter().flat_map(str::split_whitespace);
     let encoding = ["-vf", TO_BT709].into_iter().chain(codecs).map(OsString::from);
-    inputs(frames, narration).into_iter().chain(encoding).chain([out.into()]).collect()
+    inputs(frames, narration)
+        .into_iter()
+        .chain(encoding)
+        .chain(metadata_notice())
+        .chain([out.into()])
+        .collect()
+}
+
+/// The ffmpeg arguments that write the metadata notice into the output's `comment` tag.
+pub(super) fn metadata_notice() -> [OsString; 2] {
+    ["-metadata", METADATA_NOTICE].map(OsString::from)
 }
 
 /// The ffmpeg arguments that read the frames in `frames`, 30 to a second, and the narration in the WAV file `narration`.
@@ -69,9 +82,15 @@ mod tests {
             "-framerate 30 -i frames/%06d.png -i narration.wav -vf scale=out_color_matrix=bt709:out_range=tv ",
             "-c:v libx264 -profile:v high -crf 16 -pix_fmt yuv420p -r 30 ",
             "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv ",
-            "-c:a aac -ar 48000 -b:a 192k -movflags +faststart master.mp4",
+            "-c:a aac -ar 48000 -b:a 192k -movflags +faststart+use_metadata_tags",
         );
-        assert_eq!(args, expected.split_whitespace().map(OsString::from).collect::<Vec<_>>());
+        let notice = [
+            "-metadata",
+            "comment=Created by Kinesmith. https://kinesmith.sharrock.dev",
+            "master.mp4",
+        ];
+        let wanted: Vec<_> = expected.split_whitespace().chain(notice).map(OsString::from).collect();
+        assert_eq!(args, wanted);
     }
 
     /// The middle pixel of `file`'s first frame, decoded back to RGB with the BT.709 matrix from limited range.
@@ -105,6 +124,7 @@ mod tests {
             "sample_rate=48000",
         ];
         assert_probed(&master, &expected);
+        assert_eq!(probed_comment(&master), "Created by Kinesmith. https://kinesmith.sharrock.dev");
 
         let decoded = first_frame_colour(&folder, &master);
         let wanted = [0x33, 0x66, 0xCC];
