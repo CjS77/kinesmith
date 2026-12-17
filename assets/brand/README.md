@@ -16,7 +16,7 @@ reference page in. The book's theme (`book/kinesmith.css`) and the landing page 
 | `lockup-light.svg`, `lockup-dark.svg` | The mark and the wordmark together, for light and dark grounds |
 | `social.svg`, `social.png` | The 1280x640 Open Graph image, and its source |
 | `tokens.css` | The palette and type as CSS custom properties, with the `@font-face` rules |
-| `fonts/` | The display face, its licence, and links to the player's Inter |
+| `fonts/` | The display face, its licence, and links to the player's Inter and its licence |
 | `contrast.py` | Checks every text and background pair in the palette against WCAG AA |
 
 Every SVG is written by hand: plain paths, no embedded raster, no `<text>`. None of the art here was made with a
@@ -80,8 +80,8 @@ python3 assets/brand/contrast.py
 
 ```text
 pass  15.50:1           ink on paper         body text, light
-pass  16.88:1           ink on card          sidebar and search, light
-pass  13.70:1           ink on chalk         inline code and table heads, light
+pass  16.88:1           ink on card          sidebar, search and popups, light
+pass  13.70:1           ink on chalk         inline code, table heads and popup hover, light
 pass  13.09:1           ink on marquee-wash  search hits, light
 pass   6.62:1     ink-muted on paper         secondary text, light
 pass   7.21:1     ink-muted on card          sidebar labels, light
@@ -90,11 +90,11 @@ pass   5.77:1  marquee-deep on paper         links and reel numbers, light
 pass   6.29:1  marquee-deep on card          the active sidebar link, light
 pass   5.10:1  marquee-deep on chalk         links in table heads, light
 pass  15.74:1        silver on screen        body text, dark; the menu bar
-pass  14.50:1        silver on house         sidebar and code, dark
-pass  12.49:1        silver on aisle         inline code and table heads, dark
+pass  14.50:1        silver on house         sidebar, code and popups, dark
+pass  12.49:1        silver on aisle         inline code, table heads and popup hover, dark; the copy button on hover
 pass   8.27:1        silver on marquee-dusk  search hits, dark
 pass   7.16:1           ash on screen        secondary text, dark; menu bar icons
-pass   6.60:1           ash on house         sidebar labels; code comments
+pass   6.60:1           ash on house         sidebar labels; code comments; the copy button
 pass   5.68:1           ash on aisle         secondary text in table heads, dark
 pass   9.77:1       marquee on screen        links and reel numbers, dark; the menu bar
 pass   9.01:1       marquee on house         the active sidebar link; code keywords
@@ -116,7 +116,7 @@ All are free-licensed and served from this repository; nothing is fetched from a
 | Use | Typeface | Files | Licence |
 |-----|----------|-------|---------|
 | Display: the wordmark, headings, labels, in capitals | Barlow Condensed SemiBold 600, v1.408 | `fonts/BarlowCondensed-SemiBold.woff2` | SIL Open Font License 1.1, `fonts/OFL-BarlowCondensed.txt` |
-| Body: running text and UI | Inter 4.1, variable, roman and italic | `fonts/InterVariable*.woff2`, links to `player/fonts/` | SIL Open Font License 1.1, `player/fonts/OFL.txt` |
+| Body: running text and UI | Inter 4.1, variable, roman and italic | `fonts/InterVariable*.woff2`, links to `player/fonts/` | SIL Open Font License 1.1, `fonts/OFL-Inter.txt`, a link to `player/fonts/OFL.txt` |
 | Code | The reader's system monospace (`ui-monospace`, SF Mono, Cascadia Mono, Menlo, Consolas) | none | not shipped |
 
 Barlow Condensed is from [google/fonts](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) at commit

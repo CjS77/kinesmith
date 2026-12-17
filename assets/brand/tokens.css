@@ -6,7 +6,7 @@
 
 /* Typefaces, self-hosted, all under the SIL Open Font License 1.1:
      Barlow Condensed SemiBold   display: the wordmark, headings, labels (fonts/OFL-BarlowCondensed.txt)
-     Inter                       body: running text and UI (the player's copy, player/fonts/OFL.txt) */
+     Inter                       body: running text and UI (the player's copy, fonts/OFL-Inter.txt) */
 @font-face {
     font-family: "Barlow Condensed";
     src: url("fonts/BarlowCondensed-SemiBold.woff2") format("woff2");
