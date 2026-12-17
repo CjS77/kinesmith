@@ -3,7 +3,7 @@
 kinesmith is free and open source, under the [Mozilla Public License 2.0](../../../LICENSE). You may do as you like
 with it. There are no license keys.
 
-*Every command on this page was run on kinesmith 0.1.0, built from commit `89f9d1f`.*
+*Every command on this page was run on kinesmith 0.1.0.*
 
 ## The watermark
 
@@ -11,7 +11,7 @@ The watermark is the text "Created by Kinesmith vNN.nn", where `NN.nn` is the ma
 it in the bottom-right of each frame. This is the bottom-right corner of a frame from
 [Your first video](../cookbook/first-video.md), rendered with a default build:
 
-![The watermark, "Created by Kinesmith v0.1", in the bottom-right corner of a frame](../images/watermark.png)
+![The watermark, "Created by Kinesmith v0.1", in the bottom-right corner of a frame](images/watermark.png)
 
 ## When it's drawn
 
@@ -31,6 +31,7 @@ Turn off the default features:
 
 ```console
 $ cargo install --path crates/kinesmith --no-default-features
+...
     Finished `release` profile [optimized] target(s) in 13.78s
   Installing ~/.cargo/bin/kinesmith
    Installed package `kinesmith v0.1.0 (crates/kinesmith)` (executable `kinesmith`)
@@ -45,13 +46,6 @@ $ kinesmith render --help
 
 With this build, `kinesmith render hello.storyboard.toml` draws no watermark, and
 `kinesmith render --watermark hello.storyboard.toml` draws it.
-
-Where kinesmith is a dependency, set `default-features = false`:
-
-```toml
-[dependencies]
-kinesmith = { path = "crates/kinesmith", default-features = false }
-```
 
 ## The metadata notice
 
