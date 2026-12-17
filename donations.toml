@@ -1,0 +1,19 @@
+# If you find Kinesmith useful, or want to remove the watermark from your videos, then please
+# donate to the project.
+#
+# How much?
+#
+# I recommend $100. But anything over $10 would be appreciated.
+#
+# Donations of $100 or more can be credited by sending a signed message carrying the transaction id of the donation and
+# the name of the donor (or the public viewkey if a Monero transaction)
+
+[addresses]
+btc = "placeholder"
+usdt = "placeholder"
+usdc = "placeholder"
+xmr = "placeholder"
+
+# Thank you to these donors!
+[donors]
+johndoe = { name = "John Doe", email = "", value = 100 }
