@@ -1,4 +1,5 @@
 //! The chronicle reference's examples, joined in file-name order, are one whole chronicle that `kinesmith check` accepts.
+//! Every example is also shown on the chronicle reference page.
 
 use std::{
     fs,
@@ -11,15 +12,20 @@ fn examples_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../book/src/reference/examples")
 }
 
-/// The example lines, from every `.jsonl` file in the folder, in file-name order.
-fn joined_examples(folder: &Path) -> String {
+/// Every `.jsonl` file in the folder, in file-name order.
+fn example_files(folder: &Path) -> Vec<PathBuf> {
     let mut parts: Vec<PathBuf> = fs::read_dir(folder)
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .filter(|path| path.extension().is_some_and(|ending| ending == "jsonl"))
         .collect();
     parts.sort();
-    parts.iter().map(|part| fs::read_to_string(part).unwrap()).collect()
+    parts
+}
+
+/// The example lines, from every `.jsonl` file in the folder, in file-name order.
+fn joined_examples(folder: &Path) -> String {
+    example_files(folder).iter().map(|part| fs::read_to_string(part).unwrap()).collect()
 }
 
 /// Writes the joined chronicle into a fresh folder, with a copy of the examples' assets beside it, and returns its path.
@@ -46,4 +52,16 @@ fn reference_examples_form_a_chronicle_that_passes_check() {
         .assert()
         .code(0)
         .stdout(format!("{}: ok\n", chronicle.display()));
+}
+
+#[test]
+fn every_example_is_included_on_the_reference_page() {
+    let examples = examples_folder();
+    let page = fs::read_to_string(examples.join("../chronicle.md")).unwrap();
+    let missing: Vec<String> = example_files(&examples)
+        .iter()
+        .map(|part| part.file_name().unwrap().to_string_lossy().into_owned())
+        .filter(|name| !page.contains(&format!("{{{{#include examples/{name}}}}}")))
+        .collect();
+    assert!(missing.is_empty(), "examples not included on chronicle.md: {missing:?}");
 }
