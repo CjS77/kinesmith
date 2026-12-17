@@ -1,0 +1,107 @@
+//! The builder: holds a chronicle in memory while a recorder replays its logs, and writes it sorted by time at the end.
+
+use std::io::Write;
+
+use crate::{Actor, ChronicleStreamer, Event, FaultPolicy, Header, StreamError};
+
+/// Holds a chronicle's header and events in memory, and at [`finish`](Self::finish) writes them sorted by `t` through a
+/// [`ChronicleStreamer`], with its checks, fault policy and fault log.
+///
+/// It is for a recorder that replays logs: their events come from several sources on their own clocks, so they arrive out of
+/// time order, and the recorder learns who the actors are as it reads. The builder takes events in any order, and actors and
+/// conversations until the end. It holds every event in memory, so a live capture uses the streamer instead.
+///
+/// Nothing is checked until `finish`. There, events at equal `t` keep the order they were added in, and line numbers in faults,
+/// placeholders and the fault log are lines of the written file, in time order.
+///
+/// ```
+/// use kinesmith_sdk::{Actor, ChronicleBuilder, Header, Message};
+///
+/// let mut builder = ChronicleBuilder::new(Header::new("Standup", None));
+/// builder.add_at(
+///     4.5,
+///     Message::new("sam", "Let's ask the team.").reply_to("turn-1"),
+/// );
+/// builder.add_at(
+///     1.0,
+///     Message::new("rita", "Shall we ship today?").id("turn-1"),
+/// );
+/// builder.actor("rita", Actor::named("Rita"));
+/// builder.actor("sam", Actor::named("Sam"));
+///
+/// let mut out = Vec::new();
+/// builder.finish(&mut out)?;
+/// let text = String::from_utf8(out).unwrap();
+/// assert!(text.lines().nth(1).unwrap().starts_with(r#"{"t":1.0,"#));
+/// # Ok::<(), kinesmith_sdk::StreamError>(())
+/// ```
+pub struct ChronicleBuilder {
+    header: Header,
+    events: Vec<(f64, Event)>,
+    policy: FaultPolicy,
+    log: Option<Box<dyn Write + Send>>,
+}
+
+impl ChronicleBuilder {
+    /// A builder for a chronicle with `header`, which may name no actors yet. Nothing is checked or written until
+    /// [`finish`](Self::finish).
+    pub fn new(header: Header) -> Self {
+        Self {
+            header,
+            events: Vec::new(),
+            policy: FaultPolicy::default(),
+            log: None,
+        }
+    }
+
+    /// Sets what the streamer does with a faulty event, as [`ChronicleStreamer::fault_policy`] does.
+    pub fn fault_policy(self, policy: FaultPolicy) -> Self {
+        Self { policy, ..self }
+    }
+
+    /// Sets the fault log, as [`ChronicleStreamer::fault_log`] does. Its entries are written at `finish`, in time order.
+    pub fn fault_log(self, log: impl Write + Send + 'static) -> Self {
+        Self {
+            log: Some(Box::new(log)),
+            ..self
+        }
+    }
+
+    /// Names an actor in the header. Naming an id again replaces its actor where it stands, so the header never repeats an id.
+    pub fn actor(&mut self, id: impl Into<String>, actor: Actor) {
+        self.header.set_actor(id.into(), actor);
+    }
+
+    /// Names a conversation in the header. Naming an id again replaces its title where it stands.
+    pub fn conversation(&mut self, id: impl Into<String>, title: impl Into<String>) {
+        self.header.set_conversation(id.into(), title.into());
+    }
+
+    /// Holds `event` at the chronicle time `t`. It is checked at `finish`, against the events that sort before it.
+    pub fn add_at(&mut self, t: f64, event: impl Into<Event>) {
+        self.events.push((t, event.into()));
+    }
+
+    /// Sorts the events by `t`, equal times in the order added, and writes them to `out` through a streamer. A header with
+    /// `started: None` gets the time `finish` runs.
+    ///
+    /// It fails as the streamer would: with the header's fault, writing nothing; or with the first error an event meets in time
+    /// order, such as its faults under [`FaultPolicy::Abort`] or a reused source key, after flushing the lines before it.
+    pub fn finish<W: Write>(self, out: W) -> Result<(), StreamError> {
+        let Self {
+            header,
+            mut events,
+            policy,
+            log,
+        } = self;
+        events.sort_by(|(a, _), (b, _)| a.total_cmp(b));
+        let streamer = ChronicleStreamer::start(header, out)?.fault_policy(policy);
+        let mut streamer = match log {
+            Some(log) => streamer.fault_log(log),
+            None => streamer,
+        };
+        let written = events.into_iter().try_for_each(|(t, event)| streamer.add_at(t, event));
+        let flushed = streamer.finish();
+        written.and(flushed.map_err(StreamError::from))
+    }
+}

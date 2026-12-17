@@ -41,6 +41,10 @@
 //!
 //! The same program is `examples/hello_chronicle.rs`.
 //!
+//! A recorder that replays logs, whose events arrive out of time order and name actors it learns of as it reads, uses a
+//! [`ChronicleBuilder`] instead. The builder holds the header and every event in memory, takes actors and conversations until the
+//! end, and at [`finish`](ChronicleBuilder::finish) writes the events sorted by `t` through a streamer, with the same checks.
+//!
 //! # Fault policies
 //!
 //! What the streamer does with a faulty event is its [`FaultPolicy`]:
@@ -55,18 +59,21 @@
 //!
 //! - **Call [`finish`](ChronicleStreamer::finish) at the end.** Events are buffered, not flushed one by one, so a crash can lose the last
 //!   few kilobytes of the chronicle and leave its last line cut short.
-//! - **The header comes first.** Every actor and conversation must be named in it before streaming begins.
+//! - **The header comes first.** Every actor and conversation must be named in it before streaming begins. A [`ChronicleBuilder`] takes
+//!   them until [`finish`](ChronicleBuilder::finish).
 //! - **Ids are the recorder's to choose.** Name them for their place in the session (`turn-2`, `turn-2.reply`), not after the source
 //!   system's ids, so a storyboard keeps working over a new recording (chronicle §1.4). Don't start an id with `fault-`: that prefix is the
 //!   streamer's, for placeholders (chronicle §1.5).
 
 mod assets;
+mod builder;
 mod event;
 mod header;
 mod sources;
 mod streamer;
 
 pub use assets::Assets;
+pub use builder::ChronicleBuilder;
 pub use event::{Edit, Event, File, Marker, Message, Poll, PollAnswer, Redaction, Terminal, ToolCall, Typing};
 pub use header::{Actor, Header};
 pub use streamer::{ChronicleStreamer, FaultPolicy, StreamError};

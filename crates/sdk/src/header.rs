@@ -74,6 +74,16 @@ impl Header {
         self
     }
 
+    /// Names the actor `id`, replacing in its place an actor the header already has with that id.
+    pub(crate) fn set_actor(&mut self, id: String, actor: Actor) {
+        set(&mut self.actors, id, actor);
+    }
+
+    /// Names the conversation `id`, replacing in its place a conversation the header already has with that id.
+    pub(crate) fn set_conversation(&mut self, id: String, title: String) {
+        set(&mut self.conversations, id, Conversation { title });
+    }
+
     /// The start time asked for, or `None` for "when the streamer starts".
     pub(crate) fn started(&self) -> Option<SystemTime> {
         self.started
@@ -119,6 +129,14 @@ impl Actor {
     pub fn handle(mut self, text: impl Into<String>) -> Self {
         self.handle = Some(text.into());
         self
+    }
+}
+
+/// Sets the value of `id` in `entries`: in its place if `id` is there, or at the end if not.
+fn set<V>(entries: &mut Vec<(String, V)>, id: String, value: V) {
+    match entries.iter_mut().find(|(key, _)| *key == id) {
+        Some((_, held)) => *held = value,
+        None => entries.push((id, value)),
     }
 }
 
