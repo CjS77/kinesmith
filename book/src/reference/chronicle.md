@@ -21,7 +21,8 @@ It is JSON lines: one JSON object per line, with no line breaks inside an object
 Files the events refer to, such as an attachment or a terminal recording, sit in an `assets/` folder beside the
 chronicle (see [Assets](#assets)).
 
-The examples on this page are one whole chronicle, a header and then every line in order. An agent, Naomi, is asked by
+The examples on this page are the lines of one whole chronicle, grouped by event kind. Put in `t` order, a header and
+then every event, they form the chronicle; the example files are numbered in that order. An agent, Naomi, is asked by
 Rita for last week's sales, gets Rita's approval, and mails the figures to Charlie. A test runs `kinesmith check` on it,
 so every example here is a line kinesmith accepts.
 
@@ -72,6 +73,12 @@ has no actor.
 
 ```json
 {{#include examples/02-marker.jsonl}}
+```
+
+A later marker starts the session's second part.
+
+```json
+{{#include examples/10-marker.jsonl}}
 ```
 
 ### `message`
