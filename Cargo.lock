@@ -579,7 +579,9 @@ version = "0.1.0"
 dependencies = [
  "kinesmith-storyboard",
  "serde",
+ "serde_json",
  "sha2",
+ "tiny_http",
  "toml",
 ]
 

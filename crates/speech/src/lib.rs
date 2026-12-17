@@ -2,8 +2,10 @@
 
 pub mod clip_store;
 pub mod settings;
+mod speak;
 
 use kinesmith_storyboard::{scene::Narration, transition::Length};
+pub use speak::{SpeechError, speak};
 
 /// Tenths of a second one word takes at 2.5 words a second (150 a minute).
 const TENTHS_PER_WORD: u64 = 4;
