@@ -20,6 +20,7 @@ const HEADER_LINE: usize = 1;
 /// last line cut short. Call [`finish`](Self::finish) to write out the rest and learn whether that worked.
 pub struct ChronicleStreamer<W: Write> {
     out: BufWriter<W>,
+    log: Option<BufWriter<Box<dyn Write + Send>>>,
     context: ChronicleContext,
     policy: FaultPolicy,
     clock: ChronicleClock,
@@ -39,6 +40,17 @@ pub enum FaultPolicy {
     Replace,
     /// Writes nothing, returns the event's faults and closes the streamer.
     Abort,
+}
+
+impl FaultPolicy {
+    /// The fault log's `action` for an event this policy handles.
+    fn action(self) -> &'static str {
+        match self {
+            Self::Keep => "kept",
+            Self::Replace => "replaced",
+            Self::Abort => "aborted",
+        }
+    }
 }
 
 /// Why the streamer could not write.
@@ -68,6 +80,7 @@ impl<W: Write> ChronicleStreamer<W> {
         writeln!(out, "{line}")?;
         Ok(Self {
             out,
+            log: None,
             context: ChronicleContext::after(Some(&parsed)),
             policy: FaultPolicy::default(),
             clock: ChronicleClock {
@@ -84,6 +97,17 @@ impl<W: Write> ChronicleStreamer<W> {
         Self { policy, ..self }
     }
 
+    /// Sets the fault log, a second writer that gets one JSONL line per faulty event: its line, the action taken, its faults
+    /// and the event as submitted (`schema/fault-log.md`). Like the chronicle it is buffered, not flushed per event, so a crash
+    /// can lose its last entries; [`finish`](Self::finish) flushes it.
+    pub fn fault_log(self, log: impl Write + Send + 'static) -> Self {
+        let log: Box<dyn Write + Send> = Box::new(log);
+        Self {
+            log: Some(BufWriter::new(log)),
+            ..self
+        }
+    }
+
     /// Writes `event` stamped with the chronicle time now, rounded to milliseconds.
     pub fn add(&mut self, event: impl Into<Event>) -> Result<(), StreamError> {
         let t = self.clock.now_s();
@@ -97,6 +121,9 @@ impl<W: Write> ChronicleStreamer<W> {
         }
         let line = event.into().line(t);
         let (parsed, faults) = self.check(&line);
+        if !faults.is_empty() {
+            self.log_fault(&line, &faults)?;
+        }
         match self.policy {
             _ if faults.is_empty() => self.write(&line, parsed),
             FaultPolicy::Keep => self.write(&line, parsed),
@@ -110,7 +137,20 @@ impl<W: Write> ChronicleStreamer<W> {
 
     /// Flushes what is still buffered, reporting a failure that dropping the streamer would hide.
     pub fn finish(mut self) -> io::Result<()> {
-        self.out.flush()
+        self.out.flush()?;
+        self.log.as_mut().map_or(Ok(()), Write::flush)
+    }
+
+    /// Writes the fault log's entry for the event `line`, refused or kept with `faults` at the next line.
+    fn log_fault(&mut self, line: &str, faults: &[ChronicleFault]) -> Result<(), StreamError> {
+        let Some(log) = self.log.as_mut() else { return Ok(()) };
+        let entry = serde_json::json!({
+            "line": self.next_line,
+            "action": self.policy.action(),
+            "faults": faults.iter().map(|fault| fault.message.as_str()).collect::<Vec<_>>(),
+            "event": serde_json::from_str::<serde_json::Value>(line).map_err(io::Error::from)?,
+        });
+        Ok(writeln!(log, "{entry}")?)
     }
 
     /// `line` as the next line of the file: the event, if it parsed, and its faults against the chronicle context.
