@@ -10,11 +10,15 @@ use std::{
     process::{Command, Output},
 };
 
-pub use self::master::{MASTER_ENCODERS, encode_master};
+pub use self::{
+    master::{MASTER_ENCODERS, encode_master},
+    narration_track::make_narration_track,
+};
 use crate::AssemblyError;
 
 mod colour;
 mod master;
+mod narration_track;
 mod poster;
 
 pub use poster::poster;
