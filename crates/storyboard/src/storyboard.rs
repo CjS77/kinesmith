@@ -127,7 +127,8 @@ impl Storyboard {
     pub fn load(path: impl AsRef<Path>) -> io::Result<Result<Self, StoryboardFault>> {
         let path = path.as_ref();
         let text = fs::read_to_string(path)?;
-        Ok(Self::parse(&text, path.parent().unwrap_or(Path::new(""))))
+        let folder = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        Ok(Self::parse(&text, folder))
     }
 
     /// Parses a storyboard's text; `folder` is the storyboard's own folder, which every path it names is relative to.
