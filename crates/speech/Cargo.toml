@@ -5,6 +5,5 @@ edition.workspace = true
 
 [dependencies]
 kinesmith-storyboard = { path = "../storyboard" }
-
-[dev-dependencies]
+serde.workspace = true
 toml.workspace = true

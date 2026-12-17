@@ -1,5 +1,7 @@
 //! Speech: turns each scene's narration into a clip in the storyboard's voice through the speech provider, and makes the captions.
 
+pub mod settings;
+
 use kinesmith_storyboard::{scene::Narration, transition::Length};
 
 /// Tenths of a second one word takes at 2.5 words a second (150 a minute).

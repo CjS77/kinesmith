@@ -575,6 +575,7 @@ name = "kinesmith-speech"
 version = "0.1.0"
 dependencies = [
  "kinesmith-storyboard",
+ "serde",
  "toml",
 ]
 
