@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MPL-2.0
 # Renders every print in the gallery from its storyboard, with the build's default watermark, and copies its web videos,
-# poster and, when it has narration, captions into site/gallery/assets/. Each render folder is removed once its files
-# are copied.
+# poster and, when it has narration, captions into site/gallery/assets/. Each render folder is removed afterwards, even
+# when a step fails.
 #
 #   site/gallery/render.sh                          # with kinesmith on PATH
 #   KINESMITH=target/release/kinesmith site/gallery/render.sh
@@ -24,12 +24,16 @@ prints=(
 )
 
 mkdir -p "$assets"
+# The render folder being worked on, removed on exit too, so a failed render or copy leaves none behind.
+render=""
+trap 'rm -rf "$render"' EXIT
 for entry in "${prints[@]}"; do
     read -r storyboard poster_s <<< "$entry"
     name="$(basename "$storyboard" .storyboard.toml)"
     render="$root/$(dirname "$storyboard")/$name.render"
     "$kinesmith" render "$root/$storyboard"
     cp "$render/$name.web.webm" "$render/$name.web.mp4" "$assets/"
+    # A print without narration still gets a .vtt, holding only its header; its .srt is empty, so that is the test.
     if [ -s "$render/$name.srt" ]; then cp "$render/$name.vtt" "$assets/"; fi
     if [ -f "$render/$name.poster.jpg" ]; then
         cp "$render/$name.poster.jpg" "$assets/"
