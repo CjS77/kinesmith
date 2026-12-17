@@ -22,9 +22,24 @@ impl Preview {
 
     /// Starts `kinesmith preview` on `storyboard` with the options in `options`.
     fn start_with(storyboard: &str, options: &[&str]) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_kinesmith"))
-            .args(["preview", storyboard])
-            .args(options)
+        Self::spawn(
+            Command::new(env!("CARGO_BIN_EXE_kinesmith"))
+                .args(["preview", storyboard])
+                .args(options),
+        )
+    }
+
+    /// Starts `kinesmith preview` on `storyboard`, a path relative to `folder`, run from `folder`.
+    fn start_in(folder: &str, storyboard: &str) -> Self {
+        Self::spawn(
+            Command::new(env!("CARGO_BIN_EXE_kinesmith"))
+                .current_dir(folder)
+                .args(["preview", storyboard]),
+        )
+    }
+
+    fn spawn(command: &mut Command) -> Self {
+        let mut child = command
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
@@ -146,6 +161,13 @@ fn serves_the_page_pictures_and_the_storyboards_files() {
     assert_eq!(report.get("/page-pictures/assets/report-v1.pdf/3.png").0, 404);
 
     let meeting = Preview::start(&workspace_file("examples/ua-5-meeting/ua-5.storyboard.toml"));
+    let calendar = std::fs::read(workspace_file("examples/ua-5-meeting/assets/calendar.png")).unwrap();
+    assert_eq!(meeting.get("/storyboard/assets/calendar.png"), (200, calendar));
+}
+
+#[test]
+fn a_storyboard_named_by_its_bare_file_name_serves_its_files() {
+    let meeting = Preview::start_in(&workspace_file("examples/ua-5-meeting"), "ua-5.storyboard.toml");
     let calendar = std::fs::read(workspace_file("examples/ua-5-meeting/assets/calendar.png")).unwrap();
     assert_eq!(meeting.get("/storyboard/assets/calendar.png"), (200, calendar));
 }
