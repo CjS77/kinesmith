@@ -2,7 +2,7 @@
 
 use std::io::Write;
 
-use crate::{Actor, ChronicleStreamer, Event, FaultPolicy, Header, StreamError};
+use crate::{Actor, ChronicleStreamer, Event, FaultPolicy, Header, StreamError, UnknownSourceKeyPolicy};
 
 /// Holds a chronicle's header and events in memory, and at [`finish`](Self::finish) writes them sorted by `t` through a
 /// [`ChronicleStreamer`], with its checks, fault policy and fault log.
@@ -39,6 +39,7 @@ pub struct ChronicleBuilder {
     header: Header,
     events: Vec<(f64, Event)>,
     policy: FaultPolicy,
+    unknown_key_policy: UnknownSourceKeyPolicy,
     log: Option<Box<dyn Write + Send>>,
 }
 
@@ -50,6 +51,7 @@ impl ChronicleBuilder {
             header,
             events: Vec::new(),
             policy: FaultPolicy::default(),
+            unknown_key_policy: UnknownSourceKeyPolicy::default(),
             log: None,
         }
     }
@@ -57,6 +59,16 @@ impl ChronicleBuilder {
     /// Sets what the streamer does with a faulty event, as [`ChronicleStreamer::fault_policy`] does.
     pub fn fault_policy(self, policy: FaultPolicy) -> Self {
         Self { policy, ..self }
+    }
+
+    /// Sets what the streamer does with a reference to an unknown source key, as
+    /// [`ChronicleStreamer::unknown_source_key_policy`] does. Whether a key is unknown is decided at `finish`, after the sort,
+    /// so it follows the order of the written file, not the order events were added in.
+    pub fn unknown_source_key_policy(self, policy: UnknownSourceKeyPolicy) -> Self {
+        Self {
+            unknown_key_policy: policy,
+            ..self
+        }
     }
 
     /// Sets the fault log, as [`ChronicleStreamer::fault_log`] does. Its entries are written at `finish`, in time order.
@@ -92,10 +104,13 @@ impl ChronicleBuilder {
             header,
             mut events,
             policy,
+            unknown_key_policy,
             log,
         } = self;
         events.sort_by(|(a, _), (b, _)| a.total_cmp(b));
-        let streamer = ChronicleStreamer::start(header, out)?.fault_policy(policy);
+        let streamer = ChronicleStreamer::start(header, out)?
+            .fault_policy(policy)
+            .unknown_source_key_policy(unknown_key_policy);
         let mut streamer = match log {
             Some(log) => streamer.fault_log(log),
             None => streamer,

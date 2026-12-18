@@ -14,7 +14,7 @@ use serde::Serialize;
 use crate::{
     Event, Header, Marker,
     event::EventLine,
-    sources::{SourceKeys, with_stand_in},
+    sources::{SourceKeys, with_stand_in, without_unknown_reference},
 };
 
 /// The line number of the header; events follow it.
@@ -31,6 +31,7 @@ pub struct ChronicleStreamer<W: Write> {
     context: ChronicleContext,
     sources: SourceKeys,
     policy: FaultPolicy,
+    unknown_key_policy: UnknownSourceKeyPolicy,
     clock: ChronicleClock,
     next_line: usize,
     closed: bool,
@@ -63,6 +64,19 @@ impl FaultPolicy {
             Self::Abort => "aborted",
         }
     }
+}
+
+/// What the streamer does with a reference to an unknown source key: one that no event written before it has, or a poll
+/// answer's option key that its poll lacks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum UnknownSourceKeyPolicy {
+    /// Reports the reference as a fault, its event's only fault for that reference, handled by the [`FaultPolicy`].
+    #[default]
+    Fault,
+    /// Leaves out an edit, redaction or poll answer with the reference, and writes a message whose `reply_to_source` is
+    /// unknown without `reply_to`, checking the rest of it as usual. The fault log gets an entry with action `dropped` for
+    /// each.
+    Drop,
 }
 
 /// Why the streamer could not write.
@@ -123,6 +137,7 @@ impl<W: Write> ChronicleStreamer<W> {
             context: ChronicleContext::after(Some(&parsed)),
             sources: SourceKeys::default(),
             policy: FaultPolicy::default(),
+            unknown_key_policy: UnknownSourceKeyPolicy::default(),
             clock: ChronicleClock {
                 at_start_s: seconds_between(started, now),
                 since,
@@ -137,6 +152,17 @@ impl<W: Write> ChronicleStreamer<W> {
     /// Sets what the streamer does with a faulty event; [`FaultPolicy::Keep`] unless set.
     pub fn fault_policy(self, policy: FaultPolicy) -> Self {
         Self { policy, ..self }
+    }
+
+    /// Sets what the streamer does with a reference to an unknown source key; [`UnknownSourceKeyPolicy::Fault`] unless set.
+    ///
+    /// A key is unknown when no event written before this one has it, so [`UnknownSourceKeyPolicy::Drop`] leaves out exactly
+    /// the references that [`UnknownSourceKeyPolicy::Fault`] would report.
+    pub fn unknown_source_key_policy(self, policy: UnknownSourceKeyPolicy) -> Self {
+        Self {
+            unknown_key_policy: policy,
+            ..self
+        }
     }
 
     /// Sets the fault log, a second writer that gets one JSONL line per faulty event: its line, the action taken, its faults
@@ -173,10 +199,11 @@ impl<W: Write> ChronicleStreamer<W> {
 
     /// Writes `event` at the chronicle time `t` the recorder gives, as when replaying a log.
     ///
-    /// Its references by source key are resolved to ids first; a key no written event has is a fault, the only one reported
-    /// for that reference, and the reference is written empty. Its own source key is remembered once it is written. Whatever
-    /// the fault policy, nothing is written and a [`StreamError`] names the key when the event has a source key but no id, a
-    /// written event already has its source key, or a keyed poll gives an option key twice.
+    /// Its references by source key are resolved to ids first. A key no written event has is a fault, the only one reported
+    /// for that reference, and the reference is written empty; under [`UnknownSourceKeyPolicy::Drop`] the reference is
+    /// dropped instead. Its own source key is remembered once it is written. Whatever the fault policy, nothing is written
+    /// and a [`StreamError`] names the key when the event has a source key but no id, a written event already has its source
+    /// key, or a keyed poll gives an option key twice.
     pub fn add_at(&mut self, t: f64, event: impl Into<Event>) -> Result<(), StreamError> {
         if self.closed {
             return Err(StreamError::Closed);
@@ -186,6 +213,29 @@ impl<W: Write> ChronicleStreamer<W> {
             return Err(refusal);
         }
         let unknown_keys = self.sources.resolve(self.next_line, &mut event);
+        if self.unknown_key_policy == UnknownSourceKeyPolicy::Drop && !unknown_keys.is_empty() {
+            return self.drop_unknown_reference(t, event, &unknown_keys);
+        }
+        self.write_checked(t, event, unknown_keys)
+    }
+
+    /// Flushes what is still buffered, reporting a failure that dropping the streamer would hide.
+    pub fn finish(mut self) -> io::Result<()> {
+        let out = self.out.flush();
+        let log = self.log.as_mut().map_or(Ok(()), Write::flush);
+        out.and(log)
+    }
+
+    /// Logs `event`'s reference to an unknown key as `dropped`, then writes what is left of it: a message without `reply_to`,
+    /// or nothing.
+    fn drop_unknown_reference(&mut self, t: f64, event: Event, unknown_keys: &[ChronicleFault]) -> Result<(), StreamError> {
+        self.log_fault(EventLine { t, event: &event }, "dropped", unknown_keys)?;
+        without_unknown_reference(event).map_or(Ok(()), |event| self.write_checked(t, event, Vec::new()))
+    }
+
+    /// Checks `event`, whose references to unknown keys are `unknown_keys`, and writes it, or handles its faults by the fault
+    /// policy.
+    fn write_checked(&mut self, t: f64, event: Event, unknown_keys: Vec<ChronicleFault>) -> Result<(), StreamError> {
         let line = event.line(t);
         let (parsed, faults) = if unknown_keys.is_empty() {
             self.check(&line)
@@ -199,7 +249,7 @@ impl<W: Write> ChronicleStreamer<W> {
             )
         };
         if !faults.is_empty() {
-            self.log_fault(EventLine { t, event: &event }, &faults)?;
+            self.log_fault(EventLine { t, event: &event }, self.policy.action(), &faults)?;
         }
         match self.policy {
             _ if faults.is_empty() => self.write_event(&event, &line, parsed),
@@ -212,19 +262,12 @@ impl<W: Write> ChronicleStreamer<W> {
         }
     }
 
-    /// Flushes what is still buffered, reporting a failure that dropping the streamer would hide.
-    pub fn finish(mut self) -> io::Result<()> {
-        let out = self.out.flush();
-        let log = self.log.as_mut().map_or(Ok(()), Write::flush);
-        out.and(log)
-    }
-
-    /// Writes the fault log's entry for `event`, refused or kept with `faults` at the next line.
-    fn log_fault(&mut self, event: EventLine, faults: &[ChronicleFault]) -> Result<(), StreamError> {
+    /// Writes the fault log's entry for `event`, handled with `action` for its `faults` at the next line.
+    fn log_fault(&mut self, event: EventLine, action: &'static str, faults: &[ChronicleFault]) -> Result<(), StreamError> {
         let Some(log) = self.log.as_mut() else { return Ok(()) };
         let entry = FaultEntry {
             line: self.next_line,
-            action: self.policy.action(),
+            action,
             faults: faults.iter().map(|fault| fault.message.as_str()).collect(),
             event,
         };

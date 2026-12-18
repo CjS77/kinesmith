@@ -145,6 +145,18 @@ pub(crate) fn with_stand_in(event: &Event) -> Event {
     event
 }
 
+/// What [`UnknownSourceKeyPolicy::Drop`](crate::UnknownSourceKeyPolicy::Drop) writes of `event`, whose reference by source key
+/// [`SourceKeys::resolve`] found unknown: a message without its `reply_to`, or nothing.
+pub(crate) fn without_unknown_reference(event: Event) -> Option<Event> {
+    match event {
+        Event::Message(mut message) => {
+            message.reply_to = None;
+            Some(message.into())
+        }
+        _ => None,
+    }
+}
+
 /// The first option key a keyed poll gives a second time.
 fn repeated_option_key(event: &Event) -> Option<String> {
     let Event::Poll(poll) = event else { return None };
