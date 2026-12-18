@@ -516,7 +516,7 @@ checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
 
 [[package]]
 name = "kinesmith"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -535,14 +535,14 @@ dependencies = [
 
 [[package]]
 name = "kinesmith-assembly"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "kinesmith-running-order",
 ]
 
 [[package]]
 name = "kinesmith-chronicle"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "jiff",
  "serde",
@@ -551,7 +551,7 @@ dependencies = [
 
 [[package]]
 name = "kinesmith-frame-stepper"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "data-encoding",
  "kinesmith-running-order",
@@ -563,11 +563,11 @@ dependencies = [
 
 [[package]]
 name = "kinesmith-page-pictures"
-version = "1.1.0"
+version = "1.1.1"
 
 [[package]]
 name = "kinesmith-running-order"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "kinesmith-chronicle",
  "kinesmith-storyboard",
@@ -578,7 +578,7 @@ dependencies = [
 
 [[package]]
 name = "kinesmith-sdk"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "jiff",
  "kinesmith-chronicle",
@@ -588,7 +588,7 @@ dependencies = [
 
 [[package]]
 name = "kinesmith-speech"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "kinesmith-chronicle",
  "kinesmith-running-order",
@@ -602,7 +602,7 @@ dependencies = [
 
 [[package]]
 name = "kinesmith-storyboard"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "kinesmith-chronicle",
  "lopdf",

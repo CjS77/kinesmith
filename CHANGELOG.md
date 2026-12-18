@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.1 (2026-12-18)
 
 ### Chronicle
 
@@ -12,6 +12,11 @@
 
 - `Reaction::new(actor, reacts_to, emoji)`, with `.id(..)` and `.source(key)`, and `Reaction::of_source(actor, key,
   emoji)` to name the target by source key. `Redaction::of_source` removes a keyed reaction.
+- `.unknown_source_key_policy(UnknownSourceKeyPolicy::Drop)` on the streamer or builder leaves out an edit, redaction,
+  reaction or poll answer that names an unknown source key, and writes a message whose `reply_to_source` is unknown
+  without `reply_to`; each is logged with action `dropped`. `Fault` stays the default.
+- `ChronicleBuilder::unknown_source_keys` lists each source key unknown to the events held so far, in the order
+  `finish` writes in, including a reaction's `reacts_to_source`.
 
 ### Player
 
@@ -21,6 +26,8 @@
 ### Documentation and site
 
 - The chronicle reference's example has Naomi swap 👀 for ✅ on Rita's message, with a picture of the chat scene.
+- The SDK reference and glossary cover the unknown-source-key policy, the `dropped` fault log action and
+  `unknown_source_keys`.
 
 ## v1.1.0 (2026-12-18)
 
