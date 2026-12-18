@@ -157,6 +157,18 @@ pub(crate) fn without_unknown_reference(event: Event) -> Option<Event> {
     }
 }
 
+/// The source key `event` names its target by: a reply's, an edit's or a redaction's, or a poll answer's poll key. An option
+/// key is its poll's, not a source key, so it is not one of them.
+pub(crate) fn named_source(event: &Event) -> Option<&str> {
+    match event {
+        Event::Message(message) => message.reply_to_source.as_deref(),
+        Event::Edit(edit) => edit.replaces_source.as_deref(),
+        Event::Redaction(redaction) => redaction.redacts_source.as_deref(),
+        Event::PollAnswer(answer) => answer.of_source.as_ref().map(|(poll, _)| poll.as_str()),
+        _ => None,
+    }
+}
+
 /// The first option key a keyed poll gives a second time.
 fn repeated_option_key(event: &Event) -> Option<String> {
     let Event::Poll(poll) = event else { return None };
@@ -165,7 +177,7 @@ fn repeated_option_key(event: &Event) -> Option<String> {
 }
 
 /// The source key of a message, file or poll.
-fn source(event: &Event) -> Option<&str> {
+pub(crate) fn source(event: &Event) -> Option<&str> {
     match event {
         Event::Message(message) => message.source.as_deref(),
         Event::File(file) => file.source.as_deref(),
