@@ -100,7 +100,7 @@ pub enum StreamError {
     Closed,
     /// The event was refused, not written, because an event written earlier has its source key.
     SourceKeyReused(String),
-    /// The message or file was refused, not written, because it has a source key but no id for the key to stand for.
+    /// The message, file or reaction was refused, not written, because it has a source key but no id for the key to stand for.
     SourceKeyWithoutId(String),
     /// The keyed poll was refused, not written, because it gives this option key to two options.
     OptionKeyReused(String),

@@ -10,7 +10,7 @@ use std::{
 
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
 use kinesmith_sdk::{
-    Actor, ChronicleStreamer, Edit, Event, FaultPolicy, File, Header, Message, Poll, PollAnswer, Redaction, StreamError,
+    Actor, ChronicleStreamer, Edit, Event, FaultPolicy, File, Header, Message, Poll, PollAnswer, Reaction, Redaction, StreamError,
     UnknownSourceKeyPolicy,
 };
 use serde_json::Value;
@@ -171,6 +171,41 @@ fn a_poll_answer_by_source_keys_names_the_poll_by_id_and_the_option_by_label() {
 }
 
 #[test]
+fn a_reaction_by_id_reacts_to_that_id() {
+    let reaction = Reaction::new("sam", "hello", "👀").id("hello.seen");
+    let text = streamed(FaultPolicy::Keep, vec![hello(), reaction.into()]);
+    assert_eq!(
+        event_line(&text, 2),
+        r#"{"t":1.0,"kind":"reaction","id":"hello.seen","actor":"sam","reacts_to":"hello","emoji":"👀"}"#
+    );
+    load("reaction", &text).unwrap();
+}
+
+#[test]
+fn a_reaction_by_source_key_reacts_to_the_messages_id() {
+    let text = streamed(FaultPolicy::Keep, vec![hello(), Reaction::of_source("sam", KEY, "👀").into()]);
+    assert!(event_line(&text, 2).contains(r#""reacts_to":"hello","emoji":"👀""#), "{text}");
+    load("reaction-of-source", &text).unwrap();
+}
+
+#[test]
+fn a_keyed_reaction_is_removed_by_redaction_of_source() {
+    let seen = Reaction::of_source("sam", KEY, "👀")
+        .id("hello.seen")
+        .source("$seen:matrix.example");
+    let events = vec![
+        hello(),
+        seen.into(),
+        Redaction::of_source("$seen:matrix.example").into(),
+        Reaction::of_source("sam", KEY, "✅").into(),
+    ];
+    let text = streamed(FaultPolicy::Abort, events);
+    assert_eq!(event_line(&text, 3), r#"{"t":2.0,"kind":"redaction","redacts":"hello.seen"}"#);
+    assert!(!text.contains("matrix.example"), "{text}");
+    load("reaction-redacted", &text).unwrap();
+}
+
+#[test]
 fn a_source_key_is_never_written() {
     let text = streamed(FaultPolicy::Keep, vec![hello(), keyed_poll()]);
     assert!(!text.contains("matrix.example") && !text.contains("opt-a"), "{text}");
@@ -186,10 +221,11 @@ fn a_file_by_source_key_is_redacted_by_its_id() {
 #[test]
 fn each_unknown_key_is_its_references_only_fault() {
     let unknown = |field: &str| format!("`{field}` names a source key no event was written with");
-    let cases: [(Event, String); 5] = [
+    let cases: [(Event, String); 6] = [
         (Message::new("sam", "Hi").reply_to_source(KEY).into(), unknown("reply_to")),
         (Edit::of_source(KEY, "Hello!").into(), unknown("replaces")),
         (Redaction::of_source(KEY).into(), unknown("redacts")),
+        (Reaction::of_source("rita", KEY, "👀").into(), unknown("reacts_to")),
         (PollAnswer::of_source("rita", KEY, "opt-a").into(), unknown("poll")),
         (
             PollAnswer::of_source("rita", POLL_KEY, "opt-z").into(),
@@ -269,9 +305,10 @@ fn under_abort_an_unknown_key_writes_nothing_and_is_logged_once() {
 
 #[test]
 fn a_source_key_without_an_id_is_refused_under_any_policy() {
-    let keyless: [fn() -> Event; 2] = [
+    let keyless: [fn() -> Event; 3] = [
         || Message::new("rita", "Hello").source(KEY).into(),
         || File::new("rita", "assets/notes.pdf", "application/pdf").source(KEY).into(),
+        || Reaction::new("rita", "hello", "👀").source(KEY).into(),
     ];
     POLICIES.into_iter().for_each(|policy| {
         keyless.iter().for_each(|event| {

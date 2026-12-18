@@ -95,7 +95,7 @@ How to name ids so a storyboard survives a new recording is in [Chronicle: ids a
 ## Source keys
 
 A recorder replaying a log knows each event by the source system's own id, such as a Matrix event id, but an edit, a
-redaction, a reply or a poll answer must name its target by chronicle id. Instead of keeping its own map, the recorder
+redaction, a reply, a poll answer or a reaction must name its target by chronicle id. Instead of keeping its own map, the recorder
 can give an event a **source key** and name it by that key later:
 
 ```rust,ignore
@@ -103,15 +103,24 @@ streamer.add_at(1.0, Message::new("rita", "Helo").id("turn-1").source("$a1:matri
 streamer.add_at(2.0, Edit::of_source("$a1:matrix.org", "Hello"))?; // written with "replaces":"turn-1"
 ```
 
-- `.source(key)` on a message, file or poll gives it a key. The streamer remembers the key with the event's id once the
-  event is written, so a refused event's key is never remembered. Give a message or file an id too: one with a key but
-  no id can't be named, and is refused with `StreamError::SourceKeyWithoutId`.
-- `Edit::of_source(key, text)`, `Redaction::of_source(key)` and `Message::reply_to_source(key)` name their target by
-  key, and the streamer writes the target's id.
+- `.source(key)` on a message, file, poll or reaction gives it a key. The streamer remembers the key with the event's id
+  once the event is written, so a refused event's key is never remembered. Give a message, file or reaction an id too:
+  one with a key but no id can't be named, and is refused with `StreamError::SourceKeyWithoutId`.
+- `Edit::of_source(key, text)`, `Redaction::of_source(key)`, `Message::reply_to_source(key)` and
+  `Reaction::of_source(actor, key, emoji)` name their target by key, and the streamer writes the target's id.
 - `Poll::new_keyed(id, actor, question, [(key, label), ..])` gives each option a key. A poll that gives two options the
   same key is refused with `StreamError::OptionKeyReused`.
   `PollAnswer::of_source(actor, poll_key, option_key)` names the poll by its source key and the option by its key, and
   is written with the poll's id and the option's label. A vote for several options is one answer per option.
+
+A chat app's reaction that is later taken back, such as an agent's 👀 swapped for ✅ once it is done, is a keyed
+reaction and a redaction by the same key:
+
+```rust,ignore
+streamer.add_at(3.0, Reaction::of_source("naomi", "$a1:matrix.org", "👀").id("turn-1.seen").source("$r1:matrix.org"))?;
+streamer.add_at(9.0, Redaction::of_source("$r1:matrix.org"))?; // written with "redacts":"turn-1.seen"
+streamer.add_at(9.0, Reaction::of_source("naomi", "$a1:matrix.org", "✅"))?;
+```
 
 A source key is never written to the chronicle, so the rule that ids aren't copied from the source system still holds
 ([chronicle §1.4](chronicle.md#ids-and-anchors)). A key no written event has is a fault, handled by the fault policy like

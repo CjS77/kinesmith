@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 use kinesmith_chronicle::ChronicleFault;
 
-use crate::{Edit, Event, Message, PollAnswer, Redaction, StreamError};
+use crate::{Edit, Event, Message, PollAnswer, Reaction, Redaction, StreamError};
 
 /// The id a reference left empty by an unknown key is checked with, so that the rest of its event can be checked.
 const STAND_IN: &str = "source-key";
@@ -58,6 +58,11 @@ impl SourceKeys {
                 redacts,
                 ..
             }) => self.settle(line, "redacts", key, redacts),
+            Event::Reaction(Reaction {
+                reacts_to_source: Some(key),
+                reacts_to,
+                ..
+            }) => self.settle(line, "reacts_to", key, reacts_to),
             Event::PollAnswer(answer) => self.resolve_answer(line, answer),
             _ => Vec::new(),
         }
@@ -139,6 +144,7 @@ pub(crate) fn with_stand_in(event: &Event) -> Event {
         Event::Message(message) => message.reply_to = None,
         Event::Edit(edit) => edit.replaces = STAND_IN.to_owned(),
         Event::Redaction(redaction) => redaction.redacts = STAND_IN.to_owned(),
+        Event::Reaction(reaction) => reaction.reacts_to = STAND_IN.to_owned(),
         Event::PollAnswer(answer) => (answer.poll, answer.option) = (STAND_IN.to_owned(), STAND_IN.to_owned()),
         _ => {}
     }
@@ -176,22 +182,24 @@ fn repeated_option_key(event: &Event) -> Option<String> {
     poll.option_keys.iter().find(|key| !seen.insert(*key)).cloned()
 }
 
-/// The source key of a message, file or poll.
+/// The source key of a message, file, poll or reaction.
 pub(crate) fn source(event: &Event) -> Option<&str> {
     match event {
         Event::Message(message) => message.source.as_deref(),
         Event::File(file) => file.source.as_deref(),
         Event::Poll(poll) => poll.source.as_deref(),
+        Event::Reaction(reaction) => reaction.source.as_deref(),
         _ => None,
     }
 }
 
-/// The id of a message, file or poll.
+/// The id of a message, file, poll or reaction.
 fn id(event: &Event) -> Option<&str> {
     match event {
         Event::Message(message) => message.id.as_deref(),
         Event::File(file) => file.id.as_deref(),
         Event::Poll(poll) => Some(&poll.id),
+        Event::Reaction(reaction) => reaction.id.as_deref(),
         _ => None,
     }
 }

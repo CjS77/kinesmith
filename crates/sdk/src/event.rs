@@ -1,4 +1,4 @@
-//! The SDK's drafts of the ten event kinds, and their serialisation to an event line (chronicle §1.3).
+//! The SDK's drafts of the eleven event kinds, and their serialisation to an event line (chronicle §1.3).
 //!
 //! A draft is not checked as it is built, and no id is made up for it: an event without an id is written without one, since
 //! numbered ids would change from one recording to the next (chronicle §1.4). A recorder that wants them anyway asks the
@@ -20,6 +20,7 @@ pub enum Event {
     Typing(Typing),
     Poll(Poll),
     PollAnswer(PollAnswer),
+    Reaction(Reaction),
     File(File),
     ToolCall(ToolCall),
     Terminal(Terminal),
@@ -63,7 +64,7 @@ pub struct Edit {
     pub(crate) replaces_source: Option<String>,
 }
 
-/// The removal of a message, file or poll.
+/// The removal of a message, file, poll or reaction.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Redaction {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -111,6 +112,20 @@ pub struct PollAnswer {
     /// The poll's source key and the option's key, when the answer names them by key.
     #[serde(skip)]
     pub(crate) of_source: Option<(String, String)>,
+}
+
+/// An actor's emoji on a message, file or poll.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Reaction {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) id: Option<String>,
+    actor: String,
+    pub(crate) reacts_to: String,
+    emoji: String,
+    #[serde(skip)]
+    pub(crate) source: Option<String>,
+    #[serde(skip)]
+    pub(crate) reacts_to_source: Option<String>,
 }
 
 /// A file an actor shares, kept in `assets/`.
@@ -279,7 +294,7 @@ impl Edit {
 }
 
 impl Redaction {
-    /// Removes the message, file or poll `redacts`.
+    /// Removes the message, file, poll or reaction `redacts`.
     pub fn new(redacts: impl Into<String>) -> Self {
         Self {
             id: None,
@@ -288,7 +303,7 @@ impl Redaction {
         }
     }
 
-    /// Removes the message, file or poll with source key `key`, resolved by the streamer to its id.
+    /// Removes the message, file, poll or reaction with source key `key`, resolved by the streamer to its id.
     pub fn of_source(key: impl Into<String>) -> Self {
         Self {
             redacts_source: Some(key.into()),
@@ -396,6 +411,41 @@ impl PollAnswer {
 
     pub fn id(mut self, id: impl Into<String>) -> Self {
         self.id = Some(id.into());
+        self
+    }
+}
+
+impl Reaction {
+    /// `actor` reacts with `emoji`, usually one emoji but any short text, to the message, file or poll `reacts_to`.
+    pub fn new(actor: impl Into<String>, reacts_to: impl Into<String>, emoji: impl Into<String>) -> Self {
+        Self {
+            id: None,
+            actor: actor.into(),
+            reacts_to: reacts_to.into(),
+            emoji: emoji.into(),
+            source: None,
+            reacts_to_source: None,
+        }
+    }
+
+    /// `actor` reacts with `emoji` to the message, file or poll with source key `key`, resolved by the streamer to its id.
+    pub fn of_source(actor: impl Into<String>, key: impl Into<String>, emoji: impl Into<String>) -> Self {
+        Self {
+            reacts_to_source: Some(key.into()),
+            ..Self::new(actor, String::new(), emoji)
+        }
+    }
+
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    /// The source system's own name for this reaction, such as a Matrix event id, by which a later redaction can remove it. The
+    /// streamer never writes it, and refuses a reaction with a source key but no id, as only an event with an id can be referred
+    /// to.
+    pub fn source(mut self, key: impl Into<String>) -> Self {
+        self.source = Some(key.into());
         self
     }
 }
@@ -510,7 +560,9 @@ macro_rules! into_event {
     };
 }
 
-into_event!(Marker, Message, Edit, Redaction, Typing, Poll, PollAnswer, File, ToolCall, Terminal);
+into_event!(
+    Marker, Message, Edit, Redaction, Typing, Poll, PollAnswer, Reaction, File, ToolCall, Terminal
+);
 
 #[cfg(test)]
 mod tests {
@@ -669,6 +721,34 @@ mod tests {
             panic!()
         };
         assert_eq!(id(full.id.as_ref()), Some("a1"));
+    }
+
+    #[test]
+    fn a_reaction_round_trips() {
+        let EventKind::Reaction(bare) = parse(Reaction::new("naomi", "m1", "👀")) else {
+            panic!()
+        };
+        assert_eq!(
+            (
+                id(bare.id.as_ref()),
+                bare.actor.as_str(),
+                bare.reacts_to.as_str(),
+                bare.emoji.as_str()
+            ),
+            (None, "naomi", "m1", "👀")
+        );
+        let EventKind::Reaction(full) = parse(Reaction::new("naomi", "m1", "✅").id("m1.done")) else {
+            panic!()
+        };
+        assert_eq!((id(full.id.as_ref()), full.emoji.as_str()), (Some("m1.done"), "✅"));
+    }
+
+    #[test]
+    fn a_reaction_line_keeps_the_field_order_of_the_schema() {
+        assert_eq!(
+            line(Reaction::new("naomi", "m1", "👀").id("m1.seen")),
+            r#"{"t":12.5,"kind":"reaction","id":"m1.seen","actor":"naomi","reacts_to":"m1","emoji":"👀"}"#
+        );
     }
 
     #[test]

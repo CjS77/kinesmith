@@ -77,6 +77,6 @@ mod streamer;
 
 pub use assets::Assets;
 pub use builder::ChronicleBuilder;
-pub use event::{Edit, Event, File, Marker, Message, Poll, PollAnswer, Redaction, Terminal, ToolCall, Typing};
+pub use event::{Edit, Event, File, Marker, Message, Poll, PollAnswer, Reaction, Redaction, Terminal, ToolCall, Typing};
 pub use header::{Actor, Header};
 pub use streamer::{ChronicleStreamer, FaultPolicy, StreamError, UnknownSourceKeyPolicy};
