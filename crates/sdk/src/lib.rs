@@ -55,6 +55,9 @@
 //! | [`Replace`](FaultPolicy::Replace)     | is replaced by a `fault-<line>` marker, and streaming carries on        |
 //! | [`Abort`](FaultPolicy::Abort)         | is not written; the streamer returns its faults and writes nothing more |
 //!
+//! A reference to a source key no earlier event has is one such fault, unless the [`UnknownSourceKeyPolicy`] is
+//! [`Drop`](UnknownSourceKeyPolicy::Drop): then the reference is left out, and the fault log notes it as `dropped`.
+//!
 //! # Things to know
 //!
 //! - **Call [`finish`](ChronicleStreamer::finish) at the end.** Events are buffered, not flushed one by one, so a crash can lose the last

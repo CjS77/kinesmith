@@ -101,6 +101,11 @@ Open the address in a browser to watch it in the player. The port differs on eac
 - **`` `actor` `x` is not one of the header's actors ``.** Every actor and conversation must be in the header before
   the first event. A recorder that learns of actors as it reads a log can use a `ChronicleBuilder`, which takes them
   until `finish`: see [SDK: building from logs](../reference/sdk.md#building-from-logs).
+- **`` `redacts` names a source key no event was written with ``.** A reference by source key names an event the
+  recorder never wrote, such as one from before the recording began. Before `finish`, a `ChronicleBuilder`'s
+  `unknown_source_keys()` lists each such key with the events that name it. To leave those references out instead of
+  faulting, set `.unknown_source_key_policy(UnknownSourceKeyPolicy::Drop)` on the streamer or builder; each one dropped
+  gets a fault log entry with action `dropped`. See [SDK: unknown source keys](../reference/sdk.md#unknown-source-keys).
 
 ## Reference
 

@@ -9,12 +9,17 @@ A streamer can write a fault log beside the chronicle it writes. It is optional.
 line per faulty event, in the order the events were submitted.
 
 <!-- ANCHOR: fields -->
-| Field    | Type             | Meaning                                                                                              |
-|----------|------------------|------------------------------------------------------------------------------------------------------|
-| `line`   | integer          | The chronicle line the event, or its placeholder, is on. Under `Abort`, the line it would have had   |
-| `action` | string           | `kept`, `replaced` or `aborted`, after the fault policy `Keep`, `Replace` or `Abort`                 |
-| `faults` | array of strings | Each fault's message, in the words `kinesmith check` uses                                            |
-| `event`  | object           | The event as the recorder submitted it, with its `t`                                                 |
+| Field    | Type             | Meaning                                                                                                   |
+|----------|------------------|-----------------------------------------------------------------------------------------------------------|
+| `line`   | integer          | The chronicle line the event, or its placeholder, is on. If it is not written, the line it would have had |
+| `action` | string           | `kept`, `replaced` or `aborted`, after the fault policy `Keep`, `Replace` or `Abort`; or `dropped`        |
+| `faults` | array of strings | Each fault's message, in the words `kinesmith check` uses                                                 |
+| `event`  | object           | The event as the recorder submitted it, with its `t`                                                      |
+
+An entry with action `dropped` is for a reference to an unknown source key under the unknown-source-key policy `Drop`:
+the event was left out, or, for a message, written without `reply_to`. Its `faults` are that reference's alone; a message
+whose other fields are faulty gets a second entry, with the fault policy's action, for those.
+
 Each string in `faults` is the message alone, not the `line N:` that `kinesmith check` puts before it; `line` gives that.
 
 ```json

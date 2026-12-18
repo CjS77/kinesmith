@@ -58,6 +58,20 @@ builder.finish(File::create("chat.chronicle.jsonl")?)?;
 - **Source keys resolve in time order.** A reference by [source key](#source-keys) resolves when its target sorts
   before it, whatever order the two were added in. A refusal, such as a key used twice, stops `finish` at the event
   refused, and `finish` returns it after flushing the lines before it.
+- **You can see the loose ends before `finish`.** `unknown_source_keys()` returns a map from each source key that
+  is unknown to at least one held event to those events, each with its `t`, in the order they were added. It follows
+  the order `finish` writes in, so it lists the references `finish` would find unknown. `.unknown_source_key_policy(..)`
+  sets [what happens to them](#unknown-source-keys), as on the streamer, and is applied at `finish`, after the sort:
+
+  ```rust,ignore
+  for (key, events) in builder.unknown_source_keys() {
+      eprintln!("{key} is named by {} events but no event before them has it", events.len());
+  }
+  let builder = builder.unknown_source_key_policy(UnknownSourceKeyPolicy::Drop);
+  ```
+
+  The map counts a held event's key as known even when `finish` will leave that event out, as a fault policy or `Drop`
+  may.
 - **There is no `add` or `next_id`.** `add` stamps the time now, which means nothing when replaying. `next_id` numbers
   under the latest marker written, but which marker an event falls under is known only after the sort, and can change
   when another log's events are added later. A recorder that wants numbered ids keeps its own counter.
@@ -105,6 +119,29 @@ any other. It is the only fault reported for that reference, and the rest of the
 the event is written with that reference empty (for a poll answer, both `poll` and `option`), so the line never loads. A
 key used twice is refused with `StreamError::SourceKeyReused`. Each refusal happens whatever the fault policy, and the
 refused event is not written.
+
+### Unknown source keys
+
+A recorder replaying a log meets references it can't resolve: to an event from before the recording began, to one it
+doesn't record, or to a poll option the poll doesn't have. A key is **unknown** when no event written before the
+reference has it; an option key is unknown when its poll lacks it. What the streamer does with such a reference is its
+unknown-source-key policy, set with `.unknown_source_key_policy(..)`:
+
+| Policy            | A reference to an unknown key                                                                              |
+|-------------------|------------------------------------------------------------------------------------------------------------|
+| `Fault` (default) | is a fault, handled by the fault policy as described above                                                 |
+| `Drop`            | is left out: an edit, redaction or poll answer is not written, and a message is written without `reply_to` |
+
+```rust,ignore
+let mut streamer = ChronicleStreamer::start(header, out)?
+    .fault_policy(FaultPolicy::Abort)
+    .unknown_source_key_policy(UnknownSourceKeyPolicy::Drop);
+streamer.add_at(1.0, Redaction::of_source("$before-the-recording:matrix.org"))?; // left out; streaming carries on
+```
+
+`Drop` leaves out exactly the references `Fault` would report, no more and no fewer. A message whose `reply_to` it
+clears is otherwise checked as usual, so its other faults still go to the fault policy. Each reference dropped gets a
+fault log entry with action `dropped`. The refusals above still apply under `Drop`.
 
 ## The fault log
 
