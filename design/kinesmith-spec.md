@@ -79,8 +79,8 @@ never happened written from scratch. kinesmith doesn't care which.
 ```
 
 - **Event kinds in v1:** `marker`, `message`, `edit`, `redaction`, `typing`, `poll`
-  (question and options), `poll_answer`, `file`, `tool_call` and `terminal` (an asciicast in
-  `assets/`).
+  (question and options), `poll_answer`, `reaction` (an emoji on a message, file or poll),
+  `file`, `tool_call` and `terminal` (an asciicast in `assets/`).
 - **Ids are optional,** but anything a storyboard refers to needs one. Markers always have
   one.
 - **Hand-written times** may be rough. A storyboard's pacing decides what the viewer sees.
@@ -256,6 +256,9 @@ The device belongs to one actor, the scene's **`viewer`**. Their messages sit on
   edits so reads as a reply being written.
 - **Polls.** A poll is a card in the conversation: its question, then one button for each
   option. When a `poll_answer` arrives, the chosen option fills and the others dim.
+- **Reactions.** A `chat` scene draws a message's, file's or poll's reactions under it, as
+  chat apps do: one chip for each emoji, with a count when several actors chose it. A
+  redaction takes a reaction away. A `mail` scene draws no reactions.
 - **File chips.** A file with an image `mime` is drawn as a picture in the bubble. Any other
   file is a chip: an icon for its type, and its name. There are three icons: one for a PDF,
   one for a calendar (`text/calendar`), and one for any other type. A file `attached_to` a
