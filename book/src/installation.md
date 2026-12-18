@@ -46,7 +46,7 @@ kinesmith --version
 ```
 
 ```text
-kinesmith 1.0.0
+kinesmith 1.1.0
 ```
 
 Then check one of the examples, from the repository root:

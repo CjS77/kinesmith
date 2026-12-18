@@ -1,5 +1,33 @@
 # Changelog
 
+## v1.1.0 (2026-12-18)
+
+### SDK
+
+- `ChronicleBuilder` takes events in any order, including late actors and conversations, and writes them sorted by
+  time at finish, stably and with the streamer's faults.
+- Source keys: give a message, file or poll a key with `.source(key)`, and name earlier events by key with
+  `Edit::of_source`, `Redaction::of_source`, `Message::reply_to_source` and `PollAnswer::of_source`. `Poll::new_keyed`
+  gives options keys. Keys are never written to the chronicle.
+- An unknown source key is its reference's only fault; the event's other faults are still found. A reused key, a
+  keyed event without an id, and a keyed poll that repeats an option key are refused up front.
+- `Assets` copies a recorder's files into `assets/` and returns the paths to write.
+- `ChronicleStreamer::next_id` proposes numbered ids under the latest marker.
+- `Display` and `Error` for `StreamError`.
+
+### Speech
+
+- A voice's optional style is sent to Venice as its prompt and hashed into the clip key.
+
+### Documentation and site
+
+- The SDK reference covers source keys and building a chronicle from logs with `ChronicleBuilder`.
+- The settings page lists a voice's style and which Venice models honour it; the glossary adds builder, source key
+  and style.
+- The hello-chronicle example and its recipe share release notes through `Assets`, and the book ships the release
+  notes the write-from-rust recipe names.
+- The watermark pictures are redrawn at half opacity.
+
 ## v1.0.0 (2026-12-17)
 
 The first release. Kinesmith turns a chronicle into a 16:9 video using a storyboard.
