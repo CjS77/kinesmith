@@ -9,10 +9,11 @@
  * a composing window the composer's text field holds the chat state's composer text; at the message's video time the
  * field empties, the bubble arrives and the viewer's touch plays on the send button. A poll sits among the messages, in the
  * order it arrived, as its poll panel on its actor's side, and grows in as a bubble does. A working block sits among them
- * in the same way, on its actor's side. A scene's `tap` touch plays on the chip of the file it names, else on the bubble of
- * the message it names. Everything is worked out from the video time alone.
+ * in the same way, on its actor's side. A message's, file's or poll's reactions sit under its bubble, file chip or poll
+ * panel as reaction chips. A scene's `tap` touch plays on the chip of the file it names, else on the bubble of the message
+ * it names. Everything is worked out from the video time alone.
  */
-import type { ChatItem, ChatMessage, ChatPoll, ChatState, WorkingBlock } from "./chat-state.js";
+import type { ChatItem, ChatMessage, ChatPoll, ChatState, ReactionCount, WorkingBlock } from "./chat-state.js";
 import { clockTime } from "./clock-time.js";
 import type { Chronicle } from "./documents.js";
 import { fileChip } from "./file-chip.js";
@@ -23,6 +24,9 @@ import { drawWorkingBlock } from "./working-block.js";
 
 /** How long a new bubble takes to grow into the message list, in seconds. */
 export const EASE_IN_S = 0.25;
+
+/** The chat state's reactions, by the id of the message, file or poll they name. */
+type Reactions = ChatState["reactions"];
 
 /** A scene's `tap`: the id of the file or message the viewer touches, and the video time the touch starts. */
 export interface Tap {
@@ -38,7 +42,7 @@ export function drawPhone(conversation: string, chronicle: Chronicle, state: Cha
     const titleBar = element("title-bar", chronicle.header.conversations[conversation].title);
     const messageList = element("message-list");
     messageList.append(
-        ...state.items.map((item) => itemRow(item, chronicle, t)),
+        ...state.items.map((item) => itemRow(item, chronicle, state.reactions, t)),
         ...state.typing.map((actor) => typingRow(chronicle.header.actors[actor].name)),
     );
     const touch = tap && drawTouch(tap.start_s, t);
@@ -69,47 +73,57 @@ export function initials(name: string): string {
     return ends.map((word) => Array.from(word)[0].toUpperCase()).join("");
 }
 
-/** A message's row in the list: its bubble on its side, cut to the height it has grown to by `t`. */
+/** The text of a reaction chip: its emoji, then its count when more than one actor chose it. */
+export function reactionChipText({ emoji, count }: ReactionCount): string {
+    return count > 1 ? `${emoji} ${count}` : emoji;
+}
+
 /** An item's row in the list, drawn by its kind. */
-function itemRow(item: ChatItem, chronicle: Chronicle, t: number): HTMLElement {
+function itemRow(item: ChatItem, chronicle: Chronicle, reactions: Reactions, t: number): HTMLElement {
     switch (item.kind) {
         case "poll":
-            return pollRow(item, chronicle, t);
+            return pollRow(item, chronicle, reactions, t);
         case "working-block":
             return workingBlockRow(item, chronicle, t);
         case "message":
-            return messageRow(item, chronicle, t);
+            return messageRow(item, chronicle, reactions, t);
     }
 }
 
-function messageRow(message: ChatMessage, chronicle: Chronicle, t: number): HTMLElement {
+/** A message's row in the list: its bubble on its side, cut to the height it has grown to by `t`. */
+function messageRow(message: ChatMessage, chronicle: Chronicle, reactions: Reactions, t: number): HTMLElement {
     const row = element("message-row");
     const grown = grownIn(message.at_s, t);
     if (grown < 1) {
         row.style.gridTemplateRows = `${grown}fr`;
     }
-    row.append(message.viewers ? viewerMessage(message, chronicle) : otherMessage(message, chronicle));
+    const drawn = [bubble(message, chronicle, reactions), ...reactionChips(reactions, message.id)];
+    row.append(message.viewers ? viewerSide(drawn) : otherSide(chronicle.header.actors[message.actor].name, drawn));
     return row;
 }
 
-/** A poll's row in the list: its poll panel on its actor's side, under their name and beside their avatar if not the viewer's. */
-function pollRow(poll: ChatPoll, chronicle: Chronicle, t: number): HTMLElement {
+/** A poll's row in the list: its poll panel and reactions on its actor's side, under their name and beside their avatar if not the
+ *  viewer's. */
+function pollRow(poll: ChatPoll, chronicle: Chronicle, reactions: Reactions, t: number): HTMLElement {
     const row = element("message-row");
     const grown = grownIn(poll.at_s, t);
     if (grown < 1) {
         row.style.gridTemplateRows = `${grown}fr`;
     }
-    const name = chronicle.header.actors[poll.actor].name;
-    const side = element(poll.viewers ? "message viewer" : "message other");
-    if (poll.viewers) {
-        side.append(drawPollPanel(poll, t));
-    } else {
-        const column = element("message-column");
-        column.append(element("actor-name", name), drawPollPanel(poll, t));
-        side.append(element("avatar", initials(name)), column);
-    }
-    row.append(side);
+    const drawn = [drawPollPanel(poll, t), ...reactionChips(reactions, poll.id)];
+    row.append(poll.viewers ? viewerSide(drawn) : otherSide(chronicle.header.actors[poll.actor].name, drawn));
     return row;
+}
+
+/** The reaction chips under the message, file or poll `id`: one for each emoji, in a row; none when it has no reactions. */
+function reactionChips(reactions: Reactions, id: string | undefined): HTMLElement[] {
+    const counts = id === undefined ? undefined : reactions?.[id];
+    if (!counts) {
+        return [];
+    }
+    const chips = element("reactions");
+    chips.append(...counts.map((reaction) => element("reaction-chip", reactionChipText(reaction))));
+    return [chips];
 }
 
 /** The drawn element `id` names: its file's chip, else its message's bubble. */
@@ -153,32 +167,36 @@ function typingRow(name: string): HTMLElement {
     return row;
 }
 
-function viewerMessage(message: ChatMessage, chronicle: Chronicle): HTMLElement {
+/** The viewer's side of the list, holding `drawn` one under another. */
+function viewerSide(drawn: HTMLElement[]): HTMLElement {
+    const column = element("message-column");
+    column.append(...drawn);
     const side = element("message viewer");
-    side.append(bubble(message, chronicle));
+    side.append(column);
     return side;
 }
 
-function otherMessage(message: ChatMessage, chronicle: Chronicle): HTMLElement {
-    const name = chronicle.header.actors[message.actor].name;
+/** The side of the list of the actor named `name`, holding `drawn` under their name and beside their avatar. */
+function otherSide(name: string, drawn: HTMLElement[]): HTMLElement {
     const column = element("message-column");
-    column.append(element("actor-name", name), bubble(message, chronicle));
+    column.append(element("actor-name", name), ...drawn);
     const side = element("message other");
     side.append(element("avatar", initials(name)), column);
     return side;
 }
 
-/** A bubble holding the message's latest text, its files' chips, and the clock time it was sent in its corner. */
-function bubble(message: ChatMessage, chronicle: Chronicle): HTMLElement {
+/** A bubble holding the message's latest text, its files' chips each with its reactions under it, and the clock time it was sent
+ *  in its corner. */
+function bubble(message: ChatMessage, chronicle: Chronicle, reactions: Reactions): HTMLElement {
     const { started, time_zone } = chronicle.header;
     const text = element("message-text");
     text.innerHTML = messageHtml(message.text);
     const bubble = element("bubble");
     bubble.dataset.id = message.id ?? "";
-    const chips = (message.files ?? []).map((file) => {
+    const chips = (message.files ?? []).flatMap((file) => {
         const chip = fileChip(file);
         chip.dataset.id = file.id ?? "";
-        return chip;
+        return [chip, ...reactionChips(reactions, file.id)];
     });
     bubble.append(text, ...chips, element("clock-time", clockTime(started, time_zone, message.chronicle_t)));
     return bubble;

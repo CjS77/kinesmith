@@ -198,6 +198,22 @@
         align-items: flex-start;
         min-width: 0;
     }
+    .phone .message.viewer .message-column {
+        align-items: flex-end;
+    }
+    /* A message's, file's or poll's reactions, under it: one chip for each emoji. */
+    .phone .reactions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        margin-top: var(--space-1);
+    }
+    .phone .reaction-chip {
+        padding: 2px var(--space-1);
+        border-radius: var(--radius-pill);
+        background: var(--colour-surface);
+        font-size: var(--type-size-caption);
+    }
     .phone .actor-name {
         padding: 0 var(--space-2);
         font-size: var(--type-size-caption);

@@ -74,6 +74,20 @@ export interface PollAnswerEvent extends EventFields {
     option: string;
 }
 
+/** An actor's `emoji` on the message, file or poll named in `reacts_to`: usually one emoji, but any short text. */
+export interface ReactionEvent extends EventFields {
+    kind: "reaction";
+    actor: string;
+    reacts_to: string;
+    emoji: string;
+}
+
+/** The removal of the message, file, poll or reaction named in `redacts`. */
+export interface RedactionEvent extends EventFields {
+    kind: "redaction";
+    redacts: string;
+}
+
 /** A tool call, written when it returned: its `t` is when it returned, and `duration_s` how long it ran. */
 export interface ToolCallEvent extends EventFields {
     kind: "tool_call";
@@ -96,12 +110,21 @@ export interface FileEvent extends EventFields {
 
 /** An event of a kind no scene draws yet, typed only as far as the fields every event has. */
 export interface UndrawnEvent extends EventFields {
-    kind: "marker" | "redaction" | "terminal";
+    kind: "marker" | "terminal";
 }
 
 /** A chronicle event (`schema/chronicle.md` §1.3), told apart by its `kind`. */
 export type ChronicleEvent =
-    | MessageEvent | EditEvent | TypingEvent | PollEvent | PollAnswerEvent | ToolCallEvent | FileEvent | UndrawnEvent;
+    | MessageEvent
+    | EditEvent
+    | TypingEvent
+    | PollEvent
+    | PollAnswerEvent
+    | ReactionEvent
+    | RedactionEvent
+    | ToolCallEvent
+    | FileEvent
+    | UndrawnEvent;
 
 /** A chronicle: its header, then its events in line order, so event `i` is on line `i + 2`. */
 export interface Chronicle {

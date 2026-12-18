@@ -181,3 +181,27 @@ describe("chatState's files", () => {
         assert.deepEqual(after.files.map((file) => file.id), ["turn-1.pdf"]);
     });
 });
+
+describe("chatState's reactions", () => {
+    const header = { kinesmith: 1, title: "T", started: "2026-12-14T09:12:03Z", actors: {}, conversations: { hq: { title: "HQ" } } };
+    const events = [
+        { t: 1, kind: "message", id: "ask", actor: "owner", conversation: "hq", text: "Hi" },
+        { t: 2, kind: "reaction", id: "ask.seen", actor: "naomi", reacts_to: "ask", emoji: "👀" },
+        { t: 3, kind: "reaction", actor: "sam", reacts_to: "ask", emoji: "👍" },
+        { t: 4, kind: "reaction", actor: "rita", reacts_to: "ask", emoji: "👀" },
+        { t: 5, kind: "redaction", redacts: "ask.seen" },
+        { t: 5, kind: "reaction", actor: "naomi", reacts_to: "ask", emoji: "✅" },
+    ];
+    const reactions = { header, events };
+    /** One video second for each chronicle second. */
+    const scene = { start_s: 0, end_s: 10, events: events.map((event, i) => ({ line: i + 2, at_s: event.t })), skips: [] };
+    const reactionsAt = (t) => chatState(scene, reactions, "owner", true, t).reactions;
+
+    test("there are none before the first arrives", () => assert.equal(reactionsAt(1.5), undefined));
+    test("each emoji is counted once for each actor who chose it", () => {
+        assert.deepEqual(reactionsAt(4), { ask: [{ emoji: "👀", count: 2 }, { emoji: "👍", count: 1 }] });
+    });
+    test("a redaction takes away the reaction it names", () => {
+        assert.deepEqual(reactionsAt(5), { ask: [{ emoji: "👍", count: 1 }, { emoji: "👀", count: 1 }, { emoji: "✅", count: 1 }] });
+    });
+});

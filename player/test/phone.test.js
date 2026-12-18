@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { EASE_IN_S, grownIn, initials } from "../dist/phone.js";
+import { EASE_IN_S, grownIn, initials, reactionChipText } from "../dist/phone.js";
 
 describe("grownIn", () => {
     test("a bubble has not grown at all as it arrives", () => assert.equal(grownIn(10, 10), 0));
@@ -18,4 +18,9 @@ describe("grownIn", () => {
 describe("initials", () => {
     test("one word gives its first letter", () => assert.equal(initials("Naomi"), "N"));
     test("several words give the first letters of the first and last", () => assert.equal(initials("rita de sousa"), "RS"));
+});
+
+describe("reactionChipText", () => {
+    test("an emoji one actor chose shows alone", () => assert.equal(reactionChipText({ emoji: "👀", count: 1 }), "👀"));
+    test("an emoji several actors chose shows their count", () => assert.equal(reactionChipText({ emoji: "👍", count: 3 }), "👍 3"));
 });

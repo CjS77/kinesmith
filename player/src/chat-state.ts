@@ -4,7 +4,8 @@
  */
 import { chronicleEvent } from "./documents.js";
 import type {
-    Chronicle, ChronicleEvent, EditEvent, FileEvent, MessageEvent, PollAnswerEvent, PollEvent, SceneTiming, Skip, TimedEvent,
+    Chronicle, ChronicleEvent, EditEvent, FileEvent, MessageEvent, PollAnswerEvent, PollEvent, ReactionEvent, SceneTiming, Skip,
+    TimedEvent,
 } from "./documents.js";
 
 /** An arrived message: its id where it has one, its actor, whether it is the viewer's, its latest text, its arrived files
@@ -62,9 +63,18 @@ export interface WorkingBlock {
 /** An item in the conversation: a message, a poll or a working block. */
 export type ChatItem = ChatMessage | ChatPoll | WorkingBlock;
 
+/** One emoji on a message, file or poll, and how many actors chose it. */
+export interface ReactionCount {
+    emoji: string;
+    count: number;
+}
+
 export interface ChatState {
     /** The arrived messages, polls and working blocks, in the order they arrived. */
     items: ChatItem[];
+    /** The arrived reactions not taken away by an arrived redaction, by the id of the message, file or poll they name; each
+     *  id's emoji in the order they first arrived. Absent when there are none. */
+    reactions?: Record<string, ReactionCount[]>;
     /** The actors other than the viewer whose last `typing` is `on`. */
     typing: string[];
     /** The composer's text: the start of the viewer's message as typed so far, or empty outside a composing window. */
@@ -99,8 +109,10 @@ export function chatState(scene: SceneTiming, chronicle: Chronicle, viewer: stri
     const skipChip = showSkips ? skipShowing(scene, t) : undefined;
     const items = arrivedItems(arrivedPlaced, viewer);
     const sendTouch_s = items.filter((item) => item.kind === "message" && item.viewers).at(-1)?.at_s;
+    const reactions = reactionsOn(arrived);
     return {
         items,
+        ...(Object.keys(reactions).length > 0 && { reactions }),
         typing: typingActors(arrived, viewer),
         composer: composerText(placed, t),
         ...(sendTouch_s !== undefined && { sendTouch_s }),
@@ -188,6 +200,25 @@ function workingBlock(run: PlacedEvent[], actor: string, viewer: string): Workin
         event.kind === "tool_call" ? [{ tool: event.tool, summary: event.summary, ok: event.ok, at_s: timed.at_s }] : [],
     );
     return { kind: "working-block", actor, viewers: actor === viewer, calls, at_s: calls[0].at_s };
+}
+
+/** The arrived reactions that no arrived redaction names, counted by the id they react to. */
+function reactionsOn(arrived: ChronicleEvent[]): Record<string, ReactionCount[]> {
+    const redacted = new Set(arrived.flatMap((event) => (event.kind === "redaction" ? [event.redacts] : [])));
+    const reactions = arrived.filter(
+        (event): event is ReactionEvent => event.kind === "reaction" && (event.id === undefined || !redacted.has(event.id)),
+    );
+    const targets = new Set(reactions.map((reaction) => reaction.reacts_to));
+    return Object.fromEntries([...targets].map((target) => [target, counted(reactions.filter(({ reacts_to }) => reacts_to === target))]));
+}
+
+/** Each emoji among `reactions`, in the order it first arrived, with the number of actors who chose it. */
+function counted(reactions: ReactionEvent[]): ReactionCount[] {
+    const emojis = new Set(reactions.map(({ emoji }) => emoji));
+    return [...emojis].map((emoji) => ({
+        emoji,
+        count: new Set(reactions.filter((reaction) => reaction.emoji === emoji).map(({ actor }) => actor)).size,
+    }));
 }
 
 /** The actors other than the viewer whose last arrived `typing` is `on`, in the order they first typed. */
