@@ -163,13 +163,14 @@ pub(crate) fn without_unknown_reference(event: Event) -> Option<Event> {
     }
 }
 
-/// The source key `event` names its target by: a reply's, an edit's or a redaction's, or a poll answer's poll key. An option
-/// key is its poll's, not a source key, so it is not one of them.
+/// The source key `event` names its target by: a reply's, an edit's, a redaction's or a reaction's, or a poll answer's poll
+/// key. An option key is its poll's, not a source key, so it is not one of them.
 pub(crate) fn named_source(event: &Event) -> Option<&str> {
     match event {
         Event::Message(message) => message.reply_to_source.as_deref(),
         Event::Edit(edit) => edit.replaces_source.as_deref(),
         Event::Redaction(redaction) => redaction.redacts_source.as_deref(),
+        Event::Reaction(reaction) => reaction.reacts_to_source.as_deref(),
         Event::PollAnswer(answer) => answer.of_source.as_ref().map(|(poll, _)| poll.as_str()),
         _ => None,
     }

@@ -118,9 +118,9 @@ impl ChronicleBuilder {
     /// were added: the references to unknown keys that `finish` would find, so a recorder can see its loose ends first.
     ///
     /// A key is unknown to an event when no held event with that key sorts before it in `finish`'s order: by `t`, and at equal
-    /// `t` in the order added. The keys listed are those named by `reply_to_source`, `replaces_source`, `redacts_source` and a
-    /// poll answer's poll key. A poll answer's option key is not a source key, so an option its poll lacks is not listed. A held
-    /// event's key counts as known even if `finish` will leave that event out, as a fault policy or
+    /// `t` in the order added. The keys listed are those named by `reply_to_source`, `replaces_source`, `redacts_source`,
+    /// `reacts_to_source` and a poll answer's poll key. A poll answer's option key is not a source key, so an option its poll
+    /// lacks is not listed. A held event's key counts as known even if `finish` will leave that event out, as a fault policy or
     /// [`UnknownSourceKeyPolicy::Drop`] may.
     pub fn unknown_source_keys(&self) -> &BTreeMap<String, Vec<(f64, Event)>> {
         &self.keys.unknown

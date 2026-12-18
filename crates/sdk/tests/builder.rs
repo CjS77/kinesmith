@@ -8,8 +8,8 @@ use std::{
 
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
 use kinesmith_sdk::{
-    Actor, ChronicleBuilder, ChronicleStreamer, Edit, Event, FaultPolicy, Header, Message, Poll, PollAnswer, Redaction, StreamError,
-    UnknownSourceKeyPolicy,
+    Actor, ChronicleBuilder, ChronicleStreamer, Edit, Event, FaultPolicy, Header, Message, Poll, PollAnswer, Reaction, Redaction,
+    StreamError, UnknownSourceKeyPolicy,
 };
 
 const KEY: &str = "$hello:matrix.example";
@@ -190,6 +190,17 @@ fn unknown_source_keys_lists_each_key_named_and_never_had_with_its_events_in_the
             ("$poll", vec![(0.5, answer.into())]),
         ]
     );
+}
+
+#[test]
+fn unknown_source_keys_lists_a_reactions_key_until_an_event_with_it_sorts_before_the_reaction() {
+    let seen: (f64, Event) = (2.0, Reaction::of_source("sam", KEY, "👀").into());
+    let mut builder = holding(vec![seen.clone()]);
+    let listed: Vec<_> = builder.unknown_source_keys().iter().collect();
+    assert_eq!(listed, [(&KEY.to_owned(), &vec![seen])]);
+    let (t, message) = hello(1.0);
+    builder.add_at(t, message);
+    assert!(builder.unknown_source_keys().is_empty());
 }
 
 #[test]
