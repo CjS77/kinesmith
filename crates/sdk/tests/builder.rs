@@ -8,10 +8,12 @@ use std::{
 
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
 use kinesmith_sdk::{
-    Actor, ChronicleBuilder, ChronicleStreamer, Edit, FaultPolicy, Header, Message, Redaction, StreamError, UnknownSourceKeyPolicy,
+    Actor, ChronicleBuilder, ChronicleStreamer, Edit, Event, FaultPolicy, Header, Message, Poll, PollAnswer, Redaction, StreamError,
+    UnknownSourceKeyPolicy,
 };
 
 const KEY: &str = "$hello:matrix.example";
+const OTHER_KEY: &str = "$other:matrix.example";
 
 /// A header with a fixed start time that names no actors.
 fn bare_header() -> Header {
@@ -138,4 +140,100 @@ fn under_drop_a_reference_is_left_out_when_its_target_sorts_after_it() {
     let text = built(builder);
     assert_eq!(text.lines().count(), 2, "{text}");
     assert!(!text.contains("redaction"), "{text}");
+}
+
+/// A builder that has been handed `events` in the order given.
+fn holding(events: Vec<(f64, Event)>) -> ChronicleBuilder {
+    let mut builder = ChronicleBuilder::new(bare_header());
+    events.into_iter().for_each(|(t, event)| builder.add_at(t, event));
+    builder
+}
+
+/// The keys `builder` lists as unknown, each with the `t` of the events listed under it.
+fn unknown_at(builder: &ChronicleBuilder) -> Vec<(&str, Vec<f64>)> {
+    builder
+        .unknown_source_keys()
+        .iter()
+        .map(|(key, events)| (key.as_str(), events.iter().map(|(t, _)| *t).collect()))
+        .collect()
+}
+
+fn hello(t: f64) -> (f64, Event) {
+    (t, Message::new("rita", "Hello").id("hello").source(KEY).into())
+}
+
+fn redacting(t: f64) -> (f64, Event) {
+    (t, Redaction::of_source(KEY).into())
+}
+
+#[test]
+fn unknown_source_keys_lists_each_key_named_and_never_had_with_its_events_in_the_order_added() {
+    let reply = Message::new("sam", "Hi").reply_to_source(KEY);
+    let edit = Edit::of_source(OTHER_KEY, "Hello!");
+    let answer = PollAnswer::of_source("rita", "$poll", "opt-a");
+    let builder = holding(vec![
+        redacting(3.0),
+        (1.0, reply.clone().into()),
+        (2.0, edit.clone().into()),
+        (0.5, answer.clone().into()),
+    ]);
+    let listed: Vec<_> = builder
+        .unknown_source_keys()
+        .iter()
+        .map(|(key, events)| (key.as_str(), events.clone()))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            (KEY, vec![redacting(3.0), (1.0, reply.into())]),
+            (OTHER_KEY, vec![(2.0, edit.into())]),
+            ("$poll", vec![(0.5, answer.into())]),
+        ]
+    );
+}
+
+#[test]
+fn unknown_source_keys_does_not_list_an_option_key_its_poll_lacks() {
+    let poll = Poll::new_keyed("ship", "sam", "Ship today?", [("opt-a", "Yes")]).source("$poll");
+    let answer = PollAnswer::of_source("rita", "$poll", "opt-z");
+    let builder = holding(vec![(0.0, poll.into()), (1.0, answer.into())]);
+    assert!(builder.unknown_source_keys().is_empty());
+}
+
+#[test]
+fn unknown_source_keys_drops_a_reference_once_its_key_sorts_before_it_in_either_order_of_adding() {
+    assert!(holding(vec![hello(1.0), redacting(2.0)]).unknown_source_keys().is_empty());
+    assert!(holding(vec![redacting(2.0), hello(1.0)]).unknown_source_keys().is_empty());
+}
+
+#[test]
+fn unknown_source_keys_keeps_a_reference_whose_key_sorts_after_it_in_either_order_of_adding() {
+    assert_eq!(unknown_at(&holding(vec![hello(2.0), redacting(1.0)])), [(KEY, vec![1.0])]);
+    assert_eq!(unknown_at(&holding(vec![redacting(1.0), hello(2.0)])), [(KEY, vec![1.0])]);
+}
+
+#[test]
+fn unknown_source_keys_at_equal_t_lists_a_reference_only_when_added_before_its_key() {
+    assert_eq!(unknown_at(&holding(vec![redacting(1.0), hello(1.0)])), [(KEY, vec![1.0])]);
+    assert!(holding(vec![hello(1.0), redacting(1.0)]).unknown_source_keys().is_empty());
+}
+
+#[test]
+fn unknown_source_keys_keeps_the_references_that_sort_before_a_key_added_between_them() {
+    let builder = holding(vec![redacting(3.0), redacting(1.0), hello(2.0)]);
+    assert_eq!(unknown_at(&builder), [(KEY, vec![1.0])]);
+}
+
+#[test]
+fn unknown_source_keys_lists_what_finish_drops() {
+    let reply = Message::new("sam", "Hi").reply_to_source(OTHER_KEY);
+    let mut builder = holding(vec![redacting(3.0), redacting(1.0), hello(2.0), (4.0, reply.into())])
+        .unknown_source_key_policy(UnknownSourceKeyPolicy::Drop);
+    builder.actor("rita", Actor::named("Rita"));
+    builder.actor("sam", Actor::named("Sam"));
+    assert_eq!(unknown_at(&builder), [(KEY, vec![1.0]), (OTHER_KEY, vec![4.0])]);
+    let text = built(builder);
+    assert_eq!(text.matches("redaction").count(), 1, "{text}");
+    assert!(!text.contains("reply_to"), "{text}");
+    load("unknown-source-keys", &text).unwrap();
 }
