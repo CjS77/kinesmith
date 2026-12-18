@@ -408,6 +408,23 @@ fn under_drop_an_edit_redaction_or_answer_with_an_unknown_key_is_left_out_and_lo
 }
 
 #[test]
+fn under_drop_a_reaction_with_an_unknown_key_is_left_out_and_logged_as_dropped() {
+    let events = vec![
+        Reaction::of_source("sam", KEY, "👀").into(),
+        Message::new("sam", "Still here").into(),
+    ];
+    let run = Run::with(FaultPolicy::Abort, UnknownSourceKeyPolicy::Drop, events);
+    assert!(run.results.iter().all(Result::is_ok), "{:?}", run.results);
+    assert_eq!(run.text.lines().count(), 2, "{}", run.text);
+    assert!(event_line(&run.text, 1).contains("Still here"), "{}", run.text);
+    assert_eq!(
+        run.logged(2, "dropped"),
+        ["`reacts_to` names a source key no event was written with"]
+    );
+    load("drop-reaction", &run.text).unwrap();
+}
+
+#[test]
 fn under_drop_a_message_with_an_unknown_reply_is_written_without_reply_to() {
     let run = Run::with(
         FaultPolicy::Abort,

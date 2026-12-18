@@ -73,8 +73,8 @@ pub enum UnknownSourceKeyPolicy {
     /// Reports the reference as a fault, its event's only fault for that reference, handled by the [`FaultPolicy`].
     #[default]
     Fault,
-    /// Leaves out an edit, redaction or poll answer with the reference, and writes a message whose `reply_to_source` is
-    /// unknown without `reply_to`, checking the rest of it as usual. The fault log gets an entry with action `dropped` for
+    /// Leaves out an edit, redaction, reaction or poll answer with the reference, and writes a message whose `reply_to_source`
+    /// is unknown without `reply_to`, checking the rest of it as usual. The fault log gets an entry with action `dropped` for
     /// each.
     Drop,
 }
