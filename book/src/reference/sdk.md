@@ -136,10 +136,10 @@ doesn't record, or to a poll option the poll doesn't have. A key is **unknown** 
 reference has it; an option key is unknown when its poll lacks it. What the streamer does with such a reference is its
 unknown-source-key policy, set with `.unknown_source_key_policy(..)`:
 
-| Policy            | A reference to an unknown key                                                                              |
-|-------------------|------------------------------------------------------------------------------------------------------------|
-| `Fault` (default) | is a fault, handled by the fault policy as described above                                                 |
-| `Drop`            | is left out: an edit, redaction or poll answer is not written, and a message is written without `reply_to` |
+| Policy            | A reference to an unknown key                                                                                        |
+|-------------------|----------------------------------------------------------------------------------------------------------------------|
+| `Fault` (default) | is a fault, handled by the fault policy as described above                                                           |
+| `Drop`            | is left out: an edit, redaction, reaction or poll answer is not written, and a message is written without `reply_to` |
 
 ```rust,ignore
 let mut streamer = ChronicleStreamer::start(header, out)?
