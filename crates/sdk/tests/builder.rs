@@ -7,7 +7,9 @@ use std::{
 };
 
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
-use kinesmith_sdk::{Actor, ChronicleBuilder, ChronicleStreamer, Edit, FaultPolicy, Header, Message, StreamError};
+use kinesmith_sdk::{
+    Actor, ChronicleBuilder, ChronicleStreamer, Edit, FaultPolicy, Header, Message, Redaction, StreamError, UnknownSourceKeyPolicy,
+};
 
 const KEY: &str = "$hello:matrix.example";
 
@@ -124,4 +126,16 @@ fn a_reference_by_source_key_resolves_to_a_target_that_sorts_before_it() {
     let text = built(builder);
     assert!(text.lines().nth(2).unwrap().contains(r#""replaces":"hello""#), "{text}");
     load("source-keys", &text).unwrap();
+}
+
+#[test]
+fn under_drop_a_reference_is_left_out_when_its_target_sorts_after_it() {
+    let mut builder = ChronicleBuilder::new(bare_header().actor("rita", Actor::named("Rita")))
+        .fault_policy(FaultPolicy::Abort)
+        .unknown_source_key_policy(UnknownSourceKeyPolicy::Drop);
+    builder.add_at(1.0, Message::new("rita", "Hello").id("hello").source(KEY));
+    builder.add_at(0.0, Redaction::of_source(KEY));
+    let text = built(builder);
+    assert_eq!(text.lines().count(), 2, "{text}");
+    assert!(!text.contains("redaction"), "{text}");
 }

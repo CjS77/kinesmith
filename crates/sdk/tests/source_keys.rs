@@ -9,7 +9,10 @@ use std::{
 };
 
 use kinesmith_chronicle::{Chronicle, ChronicleFault};
-use kinesmith_sdk::{Actor, ChronicleStreamer, Edit, Event, FaultPolicy, File, Header, Message, Poll, PollAnswer, Redaction, StreamError};
+use kinesmith_sdk::{
+    Actor, ChronicleStreamer, Edit, Event, FaultPolicy, File, Header, Message, Poll, PollAnswer, Redaction, StreamError,
+    UnknownSourceKeyPolicy,
+};
 use serde_json::Value;
 
 const KEY: &str = "$hello:matrix.example";
@@ -41,10 +44,16 @@ struct Run {
 impl Run {
     /// Streams `events` under `policy`, one second apart, with a fault log, and finishes.
     fn of(policy: FaultPolicy, events: Vec<Event>) -> Self {
+        Self::with(policy, UnknownSourceKeyPolicy::Fault, events)
+    }
+
+    /// Streams `events` under `policy` and `unknown_key_policy`, one second apart, with a fault log, and finishes.
+    fn with(policy: FaultPolicy, unknown_key_policy: UnknownSourceKeyPolicy, events: Vec<Event>) -> Self {
         let (mut out, log) = (Vec::new(), Shared::default());
         let mut streamer = ChronicleStreamer::start(header(), &mut out)
             .unwrap()
             .fault_policy(policy)
+            .unknown_source_key_policy(unknown_key_policy)
             .fault_log(log.clone());
         let results = events
             .into_iter()
@@ -328,4 +337,103 @@ fn a_key_used_twice_is_refused_and_not_written() {
     let text = String::from_utf8(out).unwrap();
     assert_eq!(text.lines().count(), 3, "{text}");
     assert!(event_line(&text, 2).contains(r#""replaces":"hello""#), "{text}");
+}
+
+#[test]
+fn under_drop_an_edit_redaction_or_answer_with_an_unknown_key_is_left_out_and_logged_as_dropped() {
+    let cases: [(Event, &str); 4] = [
+        (
+            Edit::of_source(KEY, "Hello!").into(),
+            "`replaces` names a source key no event was written with",
+        ),
+        (
+            Redaction::of_source(KEY).into(),
+            "`redacts` names a source key no event was written with",
+        ),
+        (
+            PollAnswer::of_source("rita", KEY, "opt-a").into(),
+            "`poll` names a source key no event was written with",
+        ),
+        (
+            PollAnswer::of_source("rita", POLL_KEY, "opt-z").into(),
+            "`option` names an option key poll `ship` does not have",
+        ),
+    ];
+    cases.into_iter().for_each(|(event, message)| {
+        let after = Message::new("sam", "Still here").into();
+        let run = Run::with(FaultPolicy::Abort, UnknownSourceKeyPolicy::Drop, vec![keyed_poll(), event, after]);
+        assert!(run.results.iter().all(Result::is_ok), "{:?}", run.results);
+        assert_eq!(run.text.lines().count(), 3, "{}", run.text);
+        assert!(event_line(&run.text, 2).contains("Still here"), "{}", run.text);
+        assert_eq!(run.logged(3, "dropped"), [message]);
+        load("drop-left-out", &run.text).unwrap();
+    });
+}
+
+#[test]
+fn under_drop_a_message_with_an_unknown_reply_is_written_without_reply_to() {
+    let run = Run::with(
+        FaultPolicy::Abort,
+        UnknownSourceKeyPolicy::Drop,
+        vec![Message::new("sam", "Hi").reply_to_source(KEY).into()],
+    );
+    assert!(run.results.iter().all(Result::is_ok), "{:?}", run.results);
+    assert_eq!(event_line(&run.text, 1), r#"{"t":0.0,"kind":"message","actor":"sam","text":"Hi"}"#);
+    assert_eq!(run.logged(2, "dropped"), [UNKNOWN_REPLY]);
+    load("drop-reply", &run.text).unwrap();
+}
+
+#[test]
+fn under_drop_the_rest_of_a_message_without_its_reply_is_still_checked() {
+    let run = Run::with(
+        FaultPolicy::Replace,
+        UnknownSourceKeyPolicy::Drop,
+        vec![Message::new("ghost", "Boo").reply_to_source(KEY).into()],
+    );
+    let ghost = "`actor` `ghost` is not one of the header's actors";
+    let logged: Vec<_> = run
+        .log
+        .iter()
+        .map(|entry| (entry["action"].as_str(), entry["faults"].clone()))
+        .collect();
+    assert_eq!(
+        logged,
+        [
+            (Some("dropped"), serde_json::json!([UNKNOWN_REPLY])),
+            (Some("replaced"), serde_json::json!([ghost]))
+        ]
+    );
+    assert!(event_line(&run.text, 1).contains(r#""id":"fault-2""#), "{}", run.text);
+}
+
+#[test]
+fn under_drop_a_known_key_resolves_as_under_fault() {
+    let events = || vec![hello(), Edit::of_source(KEY, "Hello!").into()];
+    let dropping = Run::with(FaultPolicy::Abort, UnknownSourceKeyPolicy::Drop, events());
+    assert_eq!(dropping.text, streamed(FaultPolicy::Abort, events()));
+    assert!(dropping.log.is_empty());
+}
+
+#[test]
+fn fault_set_explicitly_reports_an_unknown_key_as_the_default_does() {
+    let events = || vec![Redaction::of_source(KEY).into()];
+    let explicit = Run::with(FaultPolicy::Keep, UnknownSourceKeyPolicy::Fault, events());
+    let default = Run::of(FaultPolicy::Keep, events());
+    assert_eq!((explicit.text, explicit.log), (default.text, default.log));
+}
+
+#[test]
+fn under_drop_key_misuse_is_still_refused() {
+    let run = Run::with(
+        FaultPolicy::Keep,
+        UnknownSourceKeyPolicy::Drop,
+        vec![
+            Message::new("rita", "Hello").source(KEY).into(),
+            hello(),
+            Message::new("sam", "Hi").id("hi").source(KEY).into(),
+        ],
+    );
+    assert!(matches!(&run.results[0], Err(StreamError::SourceKeyWithoutId(key)) if key == KEY));
+    assert!(matches!(&run.results[2], Err(StreamError::SourceKeyReused(key)) if key == KEY));
+    assert!(run.log.is_empty() && run.text.lines().count() == 2, "{}", run.text);
 }
