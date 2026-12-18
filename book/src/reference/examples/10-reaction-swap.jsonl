@@ -1,0 +1,2 @@
+{"t": 20.1, "kind": "redaction", "redacts": "part-1.ask.seen"}
+{"t": 20.1, "kind": "reaction", "id": "part-1.ask.done", "actor": "naomi", "reacts_to": "part-1.ask", "emoji": "✅"}

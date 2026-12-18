@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Chronicle
+
+- An eleventh event kind, `reaction`: an actor's `emoji` on the message, file or poll named in `reacts_to`, in that
+  event's conversation. `kinesmith check` refuses a `reacts_to` that names no earlier message, file or poll, and a
+  `redaction` may name a reaction to take it away.
+
+### SDK
+
+- `Reaction::new(actor, reacts_to, emoji)`, with `.id(..)` and `.source(key)`, and `Reaction::of_source(actor, key,
+  emoji)` to name the target by source key. `Redaction::of_source` removes a keyed reaction.
+
+### Player
+
+- A `chat` scene draws reactions as chips under the message, file or poll they name, one for each emoji with a count
+  when several actors chose it. A redaction takes a reaction away. A `mail` scene draws none.
+
+### Documentation and site
+
+- The chronicle reference's example has Naomi swap 👀 for ✅ on Rita's message, with a picture of the chat scene.
+
 ## v1.1.0 (2026-12-18)
 
 ### SDK

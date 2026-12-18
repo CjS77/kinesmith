@@ -61,7 +61,7 @@ time of what happened, not of the video. A storyboard decides how long each part
 
 ## Event kinds
 
-There are ten kinds. Each line names its kind in `kind`.
+There are eleven kinds. Each line names its kind in `kind`.
 
 {{#include ../../../schema/chronicle.md:kinds}}
 
@@ -78,7 +78,7 @@ has no actor.
 A later marker starts the session's second part.
 
 ```json
-{{#include examples/10-marker.jsonl}}
+{{#include examples/12-marker.jsonl}}
 ```
 
 ### `message`
@@ -92,13 +92,13 @@ Something an actor says in a conversation. `text` is Markdown.
 Give a mail its `subject`. It is shown when the conversation is drawn as mail.
 
 ```json
-{{#include examples/11-mail.jsonl}}
+{{#include examples/13-mail.jsonl}}
 ```
 
 `reply_to` names the message being answered.
 
 ```json
-{{#include examples/13-reply.jsonl}}
+{{#include examples/15-reply.jsonl}}
 ```
 
 ### `edit`
@@ -107,16 +107,16 @@ A message's text changed after it was sent. `text` is the whole new text, not th
 first message, even when it has been edited before.
 
 ```json
-{{#include examples/04-edit.jsonl}}
+{{#include examples/05-edit.jsonl}}
 ```
 
 ### `redaction`
 
-A message, file or poll taken back. The thing named in `redacts` is removed. Use it when the source system deleted
+A message, file, poll or reaction taken back. The thing named in `redacts` is removed. Use it when the source system deleted
 something, as Rita does here with a message sent to the wrong chat.
 
 ```json
-{{#include examples/14-redaction.jsonl}}
+{{#include examples/16-redaction.jsonl}}
 ```
 
 ### `typing`
@@ -124,7 +124,7 @@ something, as Rita does here with a message sent to the wrong chat.
 An actor starts (`"on": true`) or stops (`"on": false`) typing in a conversation.
 
 ```json
-{{#include examples/05-typing.jsonl}}
+{{#include examples/06-typing.jsonl}}
 ```
 
 ### `poll`
@@ -133,7 +133,7 @@ A question put to a conversation, with fixed answers. Use it for an approval: an
 always has an id, so its answers can name it.
 
 ```json
-{{#include examples/08-poll.jsonl}}
+{{#include examples/09-poll.jsonl}}
 ```
 
 ### `poll_answer`
@@ -142,8 +142,30 @@ An actor's answer to a poll. `option` must be one of the poll's `options`, word 
 `conversation`; it is in its poll's.
 
 ```json
-{{#include examples/09-poll-answer.jsonl}}
+{{#include examples/11-poll-answer.jsonl}}
 ```
+
+### `reaction`
+
+An actor's emoji on a message, file or poll, as chat apps allow. `reacts_to` names what it is on, and `emoji` is the
+reaction as shown: usually one emoji, but any short text. A reaction has no `conversation`; it is in the conversation
+of what it reacts to. Naomi marks Rita's message with 👀 as she takes it on:
+
+```json
+{{#include examples/04-reaction.jsonl}}
+```
+
+A reaction that is taken back is removed by a `redaction`, so give it an `id`. When Naomi has asked for approval, she
+swaps the 👀 for ✅:
+
+```json
+{{#include examples/10-reaction-swap.jsonl}}
+```
+
+A `chat` scene draws reactions under the message, file or poll they are on, one chip for each emoji, with a count
+when several actors chose it. A `mail` scene doesn't draw them.
+
+![The chat scene: Rita's message with Naomi's 👀 under it, and Naomi's sales.query chip](images/reaction.jpg)
 
 ### `file`
 
@@ -152,7 +174,7 @@ picture, anything else as a file chip showing `name`. Give it `attached_to` when
 mail's attachment; leave that out for a file sent on its own.
 
 ```json
-{{#include examples/12-file.jsonl}}
+{{#include examples/14-file.jsonl}}
 ```
 
 ### `tool_call`
@@ -162,7 +184,7 @@ A tool an actor ran, such as a search or a database query, told in one line. Wri
 order.
 
 ```json
-{{#include examples/06-tool-call.jsonl}}
+{{#include examples/07-tool-call.jsonl}}
 ```
 
 ### `terminal`
@@ -170,7 +192,7 @@ order.
 A terminal session, recorded by asciinema as an asciicast in `assets/`. Its `t` is when the session began.
 
 ```json
-{{#include examples/07-terminal.jsonl}}
+{{#include examples/08-terminal.jsonl}}
 ```
 
 ## Assets

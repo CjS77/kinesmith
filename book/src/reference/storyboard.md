@@ -118,14 +118,14 @@ The 16:9 example's `mail` scene has all of them but `transition_out`:
 
 **`chat`** draws the conversation as a messaging app on the device. The viewer's messages are on the right, everyone
 else's on the left with their initials. Who is typing is shown; an edit changes a bubble's text in place; a tool call
-is a one-line chip; a poll is a card with its options, and the viewer's answer is drawn as a touch. Each of the
-viewer's own messages is typed into the compose bar before it is sent.
+is a one-line chip; a poll is a card with its options, and the viewer's answer is drawn as a touch; reactions sit
+under what they react to. Each of the viewer's own messages is typed into the compose bar before it is sent.
 
 ```toml
 {{#include examples/storyboards/sales/04-chat.toml}}
 ```
 
-![The chat scene: Rita's message, Naomi's sales.query chip and the poll, with Rita's touch on Send](images/chat.jpg)
+![The chat scene: Rita's message with Naomi's ✅ under it, Naomi's sales.query chip and the poll, with Rita's touch on Send](images/chat.jpg)
 
 **`mail`** draws the conversation as a mail thread: each mail with its sender, subject, text and attachments, the
 newest at the bottom. Here the viewer is Charlie, on a browser, and the `tap` on the spreadsheet's chip leads into the
