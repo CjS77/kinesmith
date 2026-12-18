@@ -3,7 +3,7 @@
 use std::{fs, io, path::Path};
 
 use crate::{
-    ChronicleFault, ConversationId, Edit, Event, EventId, EventKind, Header, PollAnswer, Redaction,
+    ChronicleFault, ConversationId, Edit, Event, EventId, EventKind, Header, PollAnswer, Reaction, Redaction,
     asset::{asset_path, check_shape},
     rules,
 };
@@ -45,13 +45,14 @@ impl Chronicle {
             .map(|(line, event)| (*line, event))
     }
 
-    /// The conversation `event` is in. An edit, a redaction or a poll answer is in the conversation of the event it names; a
-    /// marker is in none.
+    /// The conversation `event` is in. An edit, a redaction, a poll answer or a reaction is in the conversation of the event it
+    /// names; a marker is in none.
     pub fn conversation_of<'a>(&'a self, event: &'a Event) -> Option<&'a ConversationId> {
         match &event.kind {
             EventKind::Edit(Edit { replaces: id, .. })
             | EventKind::Redaction(Redaction { redacts: id, .. })
-            | EventKind::PollAnswer(PollAnswer { poll: id, .. }) => self.event(id).and_then(|(_, named)| self.conversation_of(named)),
+            | EventKind::PollAnswer(PollAnswer { poll: id, .. })
+            | EventKind::Reaction(Reaction { reacts_to: id, .. }) => self.event(id).and_then(|(_, named)| self.conversation_of(named)),
             kind => kind.conversation().and_then(Option::as_ref),
         }
     }
@@ -207,14 +208,18 @@ mod tests {
         let poll = r#"{"t": 2, "kind": "poll", "id": "p1", "actor": "ana", "question": "Q?", "options": ["Yes", "No"]}"#;
         let answer = r#"{"t": 3, "kind": "poll_answer", "actor": "ana", "poll": "p1", "option": "Yes"}"#;
         let edit = r#"{"t": 4, "kind": "edit", "id": "e1", "replaces": "m1", "text": "Hey"}"#;
+        let reaction = r#"{"t": 5, "kind": "reaction", "actor": "ana", "reacts_to": "m1", "emoji": "👀"}"#;
         let message = MESSAGE.replace(r#""kind": "message","#, r#""kind": "message", "id": "m1","#);
-        let chronicle = from_text(&chronicle(&[HEADER, MARKER, &message, poll, answer, edit])).unwrap();
+        let chronicle = from_text(&chronicle(&[HEADER, MARKER, &message, poll, answer, edit, reaction])).unwrap();
         let conversation = |line: usize| {
             chronicle
                 .conversation_of(&chronicle.events()[line - 2].1)
                 .map(ConversationId::as_str)
         };
-        assert_eq!([2, 3, 5, 6].map(conversation), [None, Some("hq"), Some("hq"), Some("hq")]);
+        assert_eq!(
+            [2, 3, 5, 6, 7].map(conversation),
+            [None, Some("hq"), Some("hq"), Some("hq"), Some("hq")]
+        );
     }
 
     #[test]

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    ChronicleFault, ChronicleTime, ConversationId, Edit, Event, EventId, EventKind, File, Header, Message, PollAnswer, Redaction,
+    ChronicleFault, ChronicleTime, ConversationId, Edit, Event, EventId, EventKind, File, Header, Message, PollAnswer, Reaction, Redaction,
     asset::{asset_path, check_shape},
 };
 
@@ -184,8 +184,9 @@ fn reference(kind: &EventKind) -> Option<Reference<'_>> {
         EventKind::Message(Message { reply_to: Some(id), .. }) => ("reply_to", id, A_MESSAGE),
         EventKind::Edit(Edit { replaces, .. }) => ("replaces", replaces, A_MESSAGE),
         EventKind::File(File { attached_to: Some(id), .. }) => ("attached_to", id, A_MESSAGE),
-        EventKind::Redaction(Redaction { redacts, .. }) => ("redacts", redacts, &["message", "file", "poll"]),
+        EventKind::Redaction(Redaction { redacts, .. }) => ("redacts", redacts, &["message", "file", "poll", "reaction"]),
         EventKind::PollAnswer(PollAnswer { poll, .. }) => ("poll", poll, &["poll"]),
+        EventKind::Reaction(Reaction { reacts_to, .. }) => ("reacts_to", reacts_to, &["message", "file", "poll"]),
         _ => return None,
     };
     Some(Reference { field, id, kinds })
@@ -255,9 +256,10 @@ mod tests {
     const MESSAGE: &str = r#"{"t": 1, "kind": "message", "actor": "ana", "text": "Hi"}"#;
     const POLL: &str = r#"{"t": 2, "kind": "poll", "id": "p1", "actor": "ana", "question": "Q?", "options": ["Yes", "No"]}"#;
     const ANSWER: &str = r#"{"t": 3, "kind": "poll_answer", "actor": "ana", "poll": "p1", "option": "Yes"}"#;
+    const REACTION: &str = r#"{"t": 1, "kind": "reaction", "id": "x1", "actor": "ana", "reacts_to": "ID", "emoji": "👀"}"#;
 
     /// A line of each kind with a reference, naming `ID`, with the kind of line each may name.
-    const REFERRING: [(&str, &str, &str); 5] = [
+    const REFERRING: [(&str, &str, &str); 6] = [
         (
             "reply_to",
             r#"{"t": 1, "kind": "message", "actor": "ana", "text": "Hi", "reply_to": "ID"}"#,
@@ -279,6 +281,7 @@ mod tests {
             r#"{"t": 1, "kind": "poll_answer", "actor": "ana", "poll": "ID", "option": "Yes"}"#,
             "poll",
         ),
+        ("reacts_to", REACTION, "message"),
     ];
 
     /// A line of `kind` with the id `x`, at `t` 2.
@@ -444,7 +447,7 @@ mod tests {
     #[test]
     fn says_which_kinds_a_reference_may_name() {
         let faults = faults(ONE_CONVERSATION, &[MARKER, &REFERRING[3].1.replace("ID", "m0")]);
-        assert_one_fault(&faults, 3, "but it must name a `message`, `file` or `poll`");
+        assert_one_fault(&faults, 3, "but it must name a `message`, `file`, `poll` or `reaction`");
     }
 
     #[test]
@@ -456,6 +459,20 @@ mod tests {
             POLL,
             r#"{"t": 3, "kind": "redaction", "redacts": "f1"}"#,
             r#"{"t": 3, "kind": "redaction", "redacts": "p1"}"#,
+        ];
+        assert!(check_lines(ONE_CONVERSATION, &lines).is_ok());
+    }
+
+    #[test]
+    fn reacts_to_may_name_a_file_or_a_poll_and_redacts_a_reaction() {
+        let file = REFERRING[2].1.replace(r#""attached_to": "ID""#, r#""id": "f1""#);
+        let lines = [
+            MARKER,
+            &file,
+            POLL,
+            &REACTION.replace("ID", "f1").replace(r#""t": 1"#, r#""t": 3"#),
+            &REACTION.replace("ID", "p1").replace(r#""t": 1"#, r#""t": 3"#).replace("x1", "x2"),
+            r#"{"t": 4, "kind": "redaction", "redacts": "x1"}"#,
         ];
         assert!(check_lines(ONE_CONVERSATION, &lines).is_ok());
     }

@@ -29,6 +29,7 @@ pub enum EventKind {
     Typing(Typing),
     Poll(Poll),
     PollAnswer(PollAnswer),
+    Reaction(Reaction),
     File(File),
     ToolCall(ToolCall),
     Terminal(Terminal),
@@ -63,7 +64,7 @@ pub struct Edit {
     pub text: String,
 }
 
-/// Removes the message, file or poll named in `redacts`.
+/// Removes the message, file, poll or reaction named in `redacts`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Redaction {
@@ -100,6 +101,16 @@ pub struct PollAnswer {
     pub actor: ActorId,
     pub poll: EventId,
     pub option: String,
+}
+
+/// An actor's `emoji` on the message, file or poll named in `reacts_to`. It has no conversation of its own: it is in its target's.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reaction {
+    pub id: Option<EventId>,
+    pub actor: ActorId,
+    pub reacts_to: EventId,
+    pub emoji: String,
 }
 
 /// A file put into a conversation, standing alone or belonging to the message named in `attached_to`.
@@ -156,6 +167,7 @@ impl EventKind {
             Self::Typing(_) => "typing",
             Self::Poll(_) => "poll",
             Self::PollAnswer(_) => "poll_answer",
+            Self::Reaction(_) => "reaction",
             Self::File(_) => "file",
             Self::ToolCall(_) => "tool_call",
             Self::Terminal(_) => "terminal",
@@ -172,6 +184,7 @@ impl EventKind {
             | Self::Redaction(Redaction { id, .. })
             | Self::Typing(Typing { id, .. })
             | Self::PollAnswer(PollAnswer { id, .. })
+            | Self::Reaction(Reaction { id, .. })
             | Self::File(File { id, .. })
             | Self::ToolCall(ToolCall { id, .. })
             | Self::Terminal(Terminal { id, .. }) => id.as_ref(),
@@ -186,6 +199,7 @@ impl EventKind {
             Self::Message(Message { actor, .. })
             | Self::Typing(Typing { actor, .. })
             | Self::PollAnswer(PollAnswer { actor, .. })
+            | Self::Reaction(Reaction { actor, .. })
             | Self::File(File { actor, .. })
             | Self::ToolCall(ToolCall { actor, .. })
             | Self::Terminal(Terminal { actor, .. }) => Some(actor),
@@ -195,7 +209,7 @@ impl EventKind {
     /// The `conversation` field: `None` for a kind that belongs to no conversation, `Some(None)` for one whose line left it out.
     pub(crate) fn conversation(&self) -> Option<&Option<ConversationId>> {
         match self {
-            Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) | Self::PollAnswer(_) => None,
+            Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) | Self::PollAnswer(_) | Self::Reaction(_) => None,
             Self::Message(Message { conversation, .. })
             | Self::Typing(Typing { conversation, .. })
             | Self::Poll(Poll { conversation, .. })
@@ -208,7 +222,7 @@ impl EventKind {
     /// The `conversation` field to fill in, for the kinds that belong to a conversation.
     pub(crate) fn conversation_mut(&mut self) -> Option<&mut Option<ConversationId>> {
         match self {
-            Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) | Self::PollAnswer(_) => None,
+            Self::Marker(_) | Self::Edit(_) | Self::Redaction(_) | Self::PollAnswer(_) | Self::Reaction(_) => None,
             Self::Message(Message { conversation, .. })
             | Self::Typing(Typing { conversation, .. })
             | Self::Poll(Poll { conversation, .. })
@@ -286,7 +300,7 @@ mod tests {
     const UA_5: &str = include_str!("../../../examples/ua-5-meeting/ua-5.chronicle.jsonl");
 
     /// One valid line of each kind, giving every field the kind takes.
-    const EACH_KIND: [&str; 10] = [
+    const EACH_KIND: [&str; 11] = [
         r#"{"t": 0, "kind": "marker", "id": "part-1", "label": "Start"}"#,
         r#"{"t": 1, "kind": "message", "id": "m1", "actor": "ana", "conversation": "hq", "text": "Hi", "subject": "S", "reply_to": "m0"}"#,
         r#"{"t": 2, "kind": "edit", "id": "e1", "replaces": "m1", "text": "Hello"}"#,
@@ -294,6 +308,7 @@ mod tests {
         r#"{"t": 4, "kind": "typing", "id": "y1", "actor": "naomi", "conversation": "hq", "on": true}"#,
         r#"{"t": 5, "kind": "poll", "id": "p1", "actor": "naomi", "conversation": "hq", "question": "Q?", "options": ["Yes", "No"]}"#,
         r#"{"t": 6, "kind": "poll_answer", "id": "a1", "actor": "owner", "poll": "p1", "option": "Yes"}"#,
+        r#"{"t": 6.5, "kind": "reaction", "id": "x1", "actor": "owner", "reacts_to": "m1", "emoji": "👀"}"#,
         r#"{"t": 7, "kind": "file", "id": "f1", "actor": "naomi", "conversation": "hq", "path": "assets/a.pdf", "mime": "application/pdf",
             "name": "a.pdf", "attached_to": "m1"}"#,
         r#"{"t": 8, "kind": "tool_call", "id": "c1", "actor": "naomi", "conversation": "hq", "tool": "shell", "summary": "ls", "ok": true,
@@ -337,7 +352,7 @@ mod tests {
 
     #[test]
     fn reads_t_and_the_kind_fields() {
-        let event = Event::parse(1, EACH_KIND[8]).unwrap();
+        let event = Event::parse(1, EACH_KIND[9]).unwrap();
         assert_eq!(event.t.seconds(), 8.0);
         let EventKind::ToolCall(call) = event.kind else {
             panic!("{:?}", event.kind)
@@ -362,6 +377,7 @@ mod tests {
             r#"{"t": 3, "kind": "redaction", "redacts": "m1"}"#,
             r#"{"t": 4, "kind": "typing", "actor": "naomi", "on": false}"#,
             r#"{"t": 6, "kind": "poll_answer", "actor": "owner", "poll": "p1", "option": "Yes"}"#,
+            r#"{"t": 6.5, "kind": "reaction", "actor": "owner", "reacts_to": "m1", "emoji": "✅"}"#,
             r#"{"t": 7, "kind": "file", "actor": "naomi", "path": "assets/a.pdf", "mime": "application/pdf"}"#,
             r#"{"t": 8, "kind": "tool_call", "actor": "naomi", "tool": "shell", "summary": "ls", "ok": false}"#,
             r#"{"t": 9, "kind": "terminal", "actor": "naomi", "path": "assets/s.cast"}"#,
@@ -405,6 +421,7 @@ mod tests {
             (EACH_KIND[2], "conversation"),
             (EACH_KIND[3], "actor"),
             (EACH_KIND[6], "conversation"),
+            (EACH_KIND[7], "conversation"),
         ]
         .iter()
         .for_each(|(text, field)| {
@@ -440,6 +457,10 @@ mod tests {
         assert_refused(r#"{"t": 4, "kind": "typing", "on": true}"#, "missing field `actor`");
         assert_refused(
             r#"{"t": 6, "kind": "poll_answer", "poll": "p1", "option": "Yes"}"#,
+            "missing field `actor`",
+        );
+        assert_refused(
+            r#"{"t": 6, "kind": "reaction", "reacts_to": "m1", "emoji": "👀"}"#,
             "missing field `actor`",
         );
     }

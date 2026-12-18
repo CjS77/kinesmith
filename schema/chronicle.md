@@ -76,7 +76,7 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 | `conversation` | conversation id | varies | Where. May be left out when the header has one conversation    |
 
 - **An id is needed** on a marker, a poll, and anything another line or a storyboard refers to.
-- **A reference** (`replaces`, `redacts`, `poll`, `reply_to`, `attached_to`) names the id of an earlier line.
+- **A reference** (`replaces`, `redacts`, `poll`, `reacts_to`, `reply_to`, `attached_to`) names the id of an earlier line.
 - **Lines are in time order,** so a chronicle can be written while the session happens, and a misplaced line is caught.
 <!-- ANCHOR_END: event-fields -->
 
@@ -90,10 +90,11 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 | `marker`      | neither       | `id`; `label` (optional), a chapter's default title                                 |
 | `message`     | all           | `text`; `subject` (optional), a mail's subject; `reply_to` (optional), a message's id |
 | `edit`        | neither       | `replaces`, a message's id; `text`, the message's whole new text                    |
-| `redaction`   | neither       | `redacts`, the id of a message, file or poll, which is removed                       |
+| `redaction`   | neither       | `redacts`, the id of a message, file, poll or reaction, which is removed             |
 | `typing`      | all           | `on`, true or false                                                                |
 | `poll`        | all           | `id`; `question`; `options`, two or more different strings                          |
 | `poll_answer` | `actor` only  | `poll`, a poll's id; `option`, one of that poll's options, word for word             |
+| `reaction`    | `actor` only  | `reacts_to`, the id of a message, file or poll; `emoji`, the reaction as shown       |
 | `file`        | all           | `path`, in `assets/`; `mime`; `name` (optional), the name shown; `attached_to` (optional), a message's id |
 | `tool_call`   | all           | `tool`; `summary`, one line; `ok`, true or false; `duration_s` (optional)            |
 | `terminal`    | all           | `path`, an asciicast in `assets/`                                                   |
@@ -105,6 +106,8 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 - **A `terminal`'s `t` is when its session began.**
 - **A `file` with `attached_to`** belongs to that message: a mail's attachment, or a picture sent with a caption. Without it, the file 
   stands alone.
+- **A `reaction` is in the conversation of what it `reacts_to`,** as a `poll_answer` is in its poll's. Its `emoji` is a string: usually
+  one emoji, but any short text, as Matrix allows. Give it an `id` when a `redaction` removes it.
 <!-- ANCHOR_END: kinds -->
 
 ```json
@@ -115,6 +118,7 @@ A conversation doesn't say whether it is chat or mail. The scene that draws it d
 {"t": 80.4, "kind": "message", "id": "h2", "actor": "owner", "conversation": "hq", "reply_to": "h1", "text": "Yes, that's fine, but make it 4:30 instead."}
 {"t": 95.0, "kind": "poll", "id": "p1", "actor": "naomi", "conversation": "hq", "question": "Send this email to Charlie Reis?", "options": ["Approve", "Deny"]}
 {"t": 99.1, "kind": "poll_answer", "actor": "owner", "poll": "p1", "option": "Approve"}
+{"t": 99.4, "kind": "reaction", "id": "h2.seen", "actor": "naomi", "reacts_to": "h2", "emoji": "👀"}
 ```
 
 ### 1.4 Ids that survive a new recording
