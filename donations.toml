@@ -9,11 +9,10 @@
 # the name of the donor (or the public viewkey if a Monero transaction)
 
 [addresses]
-btc = "placeholder"
-usdt = "placeholder"
-usdc = "placeholder"
-xmr = "placeholder"
+btc = "bc1qg7nnmcjdwggte0785702hs7qhhhuq493h4qe7q"
+usdt = "0xA2c50b58483C2132D7d3a4Ca947D7561E57b2Cc4"
+usdc = "0xA2c50b58483C2132D7d3a4Ca947D7561E57b2Cc4"
+xmr = "47SBHVhWU3cQ7ZLRwW9o7F628FbpCCY91HunncMu8AL5d34KxnN9yr931h6MUzefmHJgX35pco3YaH5hbeK4sLsa9a4PtN4"
 
 # Thank you to these donors!
 [donors]
-johndoe = { name = "John Doe", email = "", value = 100 }
